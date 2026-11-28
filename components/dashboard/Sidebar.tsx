@@ -7,7 +7,8 @@ import { getSectionByPathname, SECTION_META } from "./data";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { projects, sidebarOpen, setSidebarOpen } = useDashboard();
+  const { projects, sidebarOpen, sidebarCollapsed, setSidebarOpen } =
+    useDashboard();
   const activeSection = getSectionByPathname(pathname);
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -21,12 +22,12 @@ export function Sidebar() {
       />
 
       <aside
-        className={`sidebar${sidebarOpen ? " is-open" : ""}`}
+        className={`sidebar${sidebarOpen ? " is-open" : ""}${sidebarCollapsed ? " is-collapsed" : ""}`}
         id="sidebar"
         aria-label="Workspace navigation"
       >
         <div className="sidebar-brand-row">
-          <Link href="/" className="brand" aria-label="Nova home">
+          <Link href="/" className="brand" aria-label="Nova home" title="Nova">
             <svg
               className="brand-mark"
               viewBox="0 0 38 26"
@@ -56,6 +57,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.beranda.href}
                   className="nav-btn"
+                  title="Beranda"
                   aria-current={
                     activeSection.slug === "beranda" ? "page" : undefined
                   }
@@ -83,6 +85,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.keuangan.href}
                   className="nav-btn"
+                  title="Keuangan"
                   aria-current={
                     activeSection.slug === "keuangan" ? "page" : undefined
                   }
@@ -113,6 +116,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META["command-center"].href}
                   className="nav-btn"
+                  title="Command Center"
                   aria-current={
                     activeSection.slug === "command-center" ? "page" : undefined
                   }
@@ -144,6 +148,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META["daftar-tugas"].href}
                   className="nav-btn"
+                  title="Daftar Tugas"
                   aria-current={
                     activeSection.slug === "daftar-tugas" ? "page" : undefined
                   }
@@ -169,6 +174,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.stok.href}
                   className="nav-btn"
+                  title="Stok"
                   aria-current={
                     activeSection.slug === "stok" ? "page" : undefined
                   }
@@ -198,6 +204,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.arsip.href}
                   className="nav-btn"
+                  title="Arsip"
                   aria-current={
                     activeSection.slug === "arsip" ? "page" : undefined
                   }
@@ -228,6 +235,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META["katalog-agent"].href}
                   className="nav-btn"
+                  title="Katalog Agent"
                   aria-current={
                     activeSection.slug === "katalog-agent" ? "page" : undefined
                   }
@@ -264,6 +272,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.profile.href}
                   className="nav-btn"
+                  title="Profile"
                   aria-current={
                     activeSection.slug === "profile" ? "page" : undefined
                   }
@@ -292,6 +301,7 @@ export function Sidebar() {
                 <Link
                   href={SECTION_META.settings.href}
                   className="nav-btn"
+                  title="Settings"
                   aria-current={
                     activeSection.slug === "settings" ? "page" : undefined
                   }
@@ -329,7 +339,7 @@ export function Sidebar() {
               <p className="profile-role">Workspace Admin</p>
             </div>
           </div>
-          <Link href="/" className="back-link">
+          <Link href="/" className="back-link" title="Back to Landing Page">
             <svg
               width="14"
               height="14"

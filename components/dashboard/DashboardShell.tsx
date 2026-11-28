@@ -4,10 +4,27 @@ import { AmbientBackdrop } from "./AmbientBackdrop";
 import { CommandPalette } from "./CommandPalette";
 import { Content } from "./Content";
 import { CreateProjectDialog } from "./CreateProjectDialog";
-import { DashboardProvider } from "./DashboardContext";
+import { DashboardProvider, useDashboard } from "./DashboardContext";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { Toast } from "./Toast";
+
+function ShellFrame({ children }: { children: React.ReactNode }) {
+  const { sidebarCollapsed } = useDashboard();
+
+  return (
+    <div
+      className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}
+    >
+      <Sidebar />
+
+      <div className="workspace-col">
+        <Header />
+        <Content>{children}</Content>
+      </div>
+    </div>
+  );
+}
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
@@ -18,14 +35,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <AmbientBackdrop />
 
-      <div className="app-shell">
-        <Sidebar />
-
-        <div className="workspace-col">
-          <Header />
-          <Content>{children}</Content>
-        </div>
-      </div>
+      <ShellFrame>{children}</ShellFrame>
 
       <CreateProjectDialog />
       <CommandPalette />

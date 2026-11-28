@@ -27,11 +27,13 @@ interface DashboardContextValue {
   projects: ProjectItem[];
   loading: boolean;
   sidebarOpen: boolean;
+  sidebarCollapsed: boolean;
   createDialogOpen: boolean;
   cmdDialogOpen: boolean;
   toast: ToastState;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  toggleSidebarCollapsed: () => void;
   openCreateDialog: () => void;
   closeCreateDialog: () => void;
   openCmdDialog: () => void;
@@ -55,6 +57,7 @@ export function DashboardProvider({
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [cmdDialogOpen, setCmdDialogOpen] = useState(false);
   const [toast, setToast] = useState<ToastState>({
@@ -96,6 +99,10 @@ export function DashboardProvider({
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
+  }, []);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => !prev);
   }, []);
 
   const openCreateDialog = useCallback(() => setCreateDialogOpen(true), []);
@@ -230,11 +237,13 @@ export function DashboardProvider({
         projects,
         loading,
         sidebarOpen,
+        sidebarCollapsed,
         createDialogOpen,
         cmdDialogOpen,
         toast,
         setSidebarOpen,
         toggleSidebar,
+        toggleSidebarCollapsed,
         openCreateDialog,
         closeCreateDialog,
         openCmdDialog,

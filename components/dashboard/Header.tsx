@@ -8,25 +8,35 @@ export function Header() {
   const pathname = usePathname();
   const {
     sidebarOpen,
+    sidebarCollapsed,
     toggleSidebar,
+    toggleSidebarCollapsed,
     openCmdDialog,
     triggerRefresh,
-    openCreateDialog,
   } = useDashboard();
 
   const section = getSectionByPathname(pathname);
+
+  const handleToggleNav = () => {
+    if (window.innerWidth <= 960) {
+      toggleSidebar();
+    } else {
+      toggleSidebarCollapsed();
+    }
+  };
 
   return (
     <header className="topbar">
       <div className="topbar-left">
         <button
           type="button"
-          className="mobile-menu-btn"
+          className="sidebar-toggle-btn"
           id="mobile-menu-btn"
-          aria-label="Open navigation"
-          aria-expanded={sidebarOpen}
+          aria-label="Toggle navigation"
+          aria-expanded={sidebarOpen || !sidebarCollapsed}
           aria-controls="sidebar"
-          onClick={toggleSidebar}
+          title={sidebarCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+          onClick={handleToggleNav}
         >
           <svg
             width="18"
@@ -35,11 +45,19 @@ export function Header() {
             fill="none"
             aria-hidden="true"
           >
-            <path
-              d="M3 6H17M3 10H17M3 14H17"
+            <rect
+              x="2.5"
+              y="3.5"
+              width="15"
+              height="13"
+              rx="2.2"
               stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M7.5 3.5V16.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
             />
           </svg>
         </button>
@@ -109,29 +127,6 @@ export function Header() {
               strokeLinejoin="round"
             />
           </svg>
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          id="open-create-btn"
-          onClick={openCreateDialog}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M8 3.2V12.8M3.2 8H12.8"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>New Project</span>
         </button>
       </div>
     </header>

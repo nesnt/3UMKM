@@ -7,8 +7,7 @@ import { getSectionByPathname, SECTION_META } from "./data";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { projects, sidebarOpen, sidebarCollapsed, setSidebarOpen } =
-    useDashboard();
+  const { sidebarOpen, sidebarCollapsed, setSidebarOpen } = useDashboard();
   const activeSection = getSectionByPathname(pathname);
 
   const closeSidebar = () => setSidebarOpen(false);
@@ -165,7 +164,7 @@ export function Sidebar() {
                   </svg>
                   <span>Daftar Tugas</span>
                   <span className="nav-count" id="nav-task-count">
-                    5
+                    0
                   </span>
                 </Link>
               </li>
@@ -195,7 +194,7 @@ export function Sidebar() {
                   </svg>
                   <span>Stok</span>
                   <span className="nav-count" id="nav-project-count">
-                    {projects.length}
+                    0
                   </span>
                 </Link>
               </li>
@@ -259,7 +258,7 @@ export function Sidebar() {
                     />
                   </svg>
                   <span>Katalog Agent</span>
-                  <span className="nav-count">6</span>
+                  <span className="nav-count">0</span>
                 </Link>
               </li>
             </ul>

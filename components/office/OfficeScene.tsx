@@ -408,10 +408,22 @@ export default function OfficeScene({
 
     // ---------- camera ----------
     let portrait = false;
-    const fit = () => {
+    let lastW = 0;
+    let lastH = 0;
+    let resizeTimer = 0;
+
+    const applyRendererSize = (w: number, h: number) => {
+      if (w === lastW && h === lastH) return;
+      lastW = w;
+      lastH = h;
+      renderer.setSize(w, h, false);
+      live.current.dirty = true;
+      if (manual || reduce) redraw?.();
+    };
+
+    const fit = (immediate = false) => {
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
-      renderer.setSize(w, h, false);
       const aspect = w / h;
       // Portrait full screen (reels): the camera turns toward the long side, so the office runs down the screen.
       portrait = !!cinematic && aspect < 0.8;
@@ -428,14 +440,21 @@ export default function OfficeScene({
       camera.bottom = -halfH;
       camera.updateProjectionMatrix();
       live.current.dirty = true;
-      // Rekam (manual): ukuran kanvas berubah = kanvas terhapus, jadi gambar ulang frame terakhir.
-      redraw?.();
+
+      if (immediate || manual) {
+        applyRendererSize(w, h);
+      } else {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          applyRendererSize(el.clientWidth || 1, el.clientHeight || 1);
+        }, 180);
+      }
     };
     let redraw: (() => void) | null = null;
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
     const reduce = !manual && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fit(true);
+    const ro = new ResizeObserver(() => fit(false));
+    ro.observe(el);
     // The director (cinematic): a wide shot, then close-ups that glide from agent to agent, every SHOT seconds.
     const SHOT = 3.2;
     const home = target.clone();
@@ -1104,6 +1123,7 @@ export default function OfficeScene({
       if (driveRef) driveRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       window.clearInterval(poll);
+      window.clearTimeout(resizeTimer);
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);

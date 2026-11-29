@@ -192,7 +192,8 @@
   z-index: 1;
   padding-left: var(--sidebar-w);
   min-height: 100dvh;
-  transition: padding-left var(--dur-short) var(--ease-out);
+  transition: padding-left 260ms var(--ease-out);
+  will-change: padding-left;
 }
 
 .app-shell.is-sidebar-collapsed {
@@ -212,85 +213,45 @@
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
   border-right: 1px solid var(--border-glass);
-  padding: 1.25rem 1rem 1.15rem;
+  padding: 1.25rem 16px 1.15rem;
   gap: 1.35rem;
   z-index: 30;
-  transition: width var(--dur-short) var(--ease-out), padding var(--dur-short) var(--ease-out);
+  overflow-x: hidden;
+  contain: layout style;
+  will-change: width;
+  transition: width 260ms var(--ease-out);
 }
 
 .sidebar.is-collapsed {
   width: var(--sidebar-collapsed-w);
-  padding: 1.25rem 0.65rem 1.15rem;
-  align-items: center;
-}
-
-.sidebar.is-collapsed .sidebar-brand-row {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.sidebar.is-collapsed .brand-name,
-.sidebar.is-collapsed .brand-env,
-.sidebar.is-collapsed .nav-group-label,
-.sidebar.is-collapsed .nav-btn span,
-.sidebar.is-collapsed .profile-meta,
-.sidebar.is-collapsed .back-link span {
-  display: none;
-}
-
-.sidebar.is-collapsed .sidebar-nav {
-  width: 100%;
-  align-items: center;
-}
-
-.sidebar.is-collapsed .nav-list {
-  align-items: center;
-}
-
-.sidebar.is-collapsed .nav-btn {
-  width: 44px;
-  justify-content: center;
-  padding: 0.58rem;
-}
-
-.sidebar.is-collapsed .sidebar-footer {
-  width: 100%;
-  align-items: center;
-}
-
-.sidebar.is-collapsed .profile-chip {
-  width: 44px;
-  justify-content: center;
-  padding: 0.45rem;
-}
-
-.sidebar.is-collapsed .back-link {
-  width: 44px;
-  justify-content: center;
-  padding: 0.48rem;
 }
 
 .sidebar-brand-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-inline: 0.4rem;
+  padding-inline: 0;
+  min-height: 36px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   text-decoration: none;
   color: var(--ink-primary);
   border-radius: 8px;
-  padding: 0.2rem 0.25rem;
+  padding: 0.2rem 8px;
+  flex-shrink: 0;
 }
 
 .brand-mark {
   width: 28px;
   height: auto;
   display: block;
+  flex-shrink: 0;
 }
 
 .brand-name {
@@ -298,6 +259,8 @@
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1;
+  white-space: nowrap;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .brand-env {
@@ -308,6 +271,9 @@
   border-radius: var(--radius-pill);
   background-color: var(--glass-control);
   border: 1px solid var(--border-glass);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 160ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .sidebar-nav {
@@ -316,6 +282,7 @@
   flex-direction: column;
   gap: 1.25rem;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .nav-group-label {
@@ -323,6 +290,9 @@
   font-weight: 500;
   color: var(--ink-muted);
   padding: 0 0.65rem 0.4rem;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 160ms var(--ease-out);
 }
 
 .nav-list {
@@ -336,8 +306,8 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.72rem;
-  padding: 0.58rem 0.75rem;
+  gap: 0.75rem;
+  padding: 0.58rem 13px;
   min-height: 40px;
   border-radius: var(--radius-control);
   border: 1px solid transparent;
@@ -349,10 +319,17 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
   transition:
     background-color var(--dur-micro) var(--ease-out),
     border-color var(--dur-micro) var(--ease-out),
     color var(--dur-micro) var(--ease-out);
+}
+
+.nav-btn span {
+  white-space: nowrap;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .nav-btn:hover {
@@ -406,10 +383,12 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.5rem 0.55rem;
+  padding: 0.45rem 5px;
   border-radius: var(--radius-control);
   background-color: var(--glass-control);
   border: 1px solid var(--border-glass);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .avatar {
@@ -428,6 +407,7 @@
 .profile-meta {
   min-width: 0;
   flex: 1;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .profile-name {
@@ -450,9 +430,9 @@
 .back-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.48rem 0.75rem;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.48rem 15px;
   border-radius: var(--radius-control);
   font-size: 0.82rem;
   font-weight: 500;
@@ -460,12 +440,34 @@
   text-decoration: none;
   border: 1px solid var(--border-rule);
   background-color: transparent;
+  white-space: nowrap;
+  overflow: hidden;
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.back-link svg {
+  flex-shrink: 0;
+}
+
+.back-link span {
+  white-space: nowrap;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
 }
 
 .back-link:hover {
   background-color: var(--glass-control);
   color: var(--ink-primary);
+}
+
+.sidebar.is-collapsed .brand-name,
+.sidebar.is-collapsed .brand-env,
+.sidebar.is-collapsed .nav-group-label,
+.sidebar.is-collapsed .nav-btn span,
+.sidebar.is-collapsed .profile-meta,
+.sidebar.is-collapsed .back-link span {
+  opacity: 0;
+  transform: translate3d(-6px, 0, 0);
+  pointer-events: none;
 }
 
 /* Main Column */
@@ -1574,15 +1576,9 @@ dialog.glass-dialog::backdrop {
   .sidebar,
   .sidebar.is-collapsed {
     width: min(82vw, 272px);
-    padding: 1.25rem 1rem 1.15rem;
-    align-items: stretch;
+    padding: 1.25rem 16px 1.15rem;
     transform: translate3d(-104%, 0, 0);
     transition: transform var(--dur-short) var(--ease-out);
-  }
-
-  .sidebar.is-collapsed .sidebar-brand-row {
-    justify-content: space-between;
-    padding-inline: 0.4rem;
   }
 
   .sidebar.is-collapsed .brand-name,
@@ -1591,18 +1587,9 @@ dialog.glass-dialog::backdrop {
   .sidebar.is-collapsed .nav-btn span,
   .sidebar.is-collapsed .profile-meta,
   .sidebar.is-collapsed .back-link span {
-    display: initial;
-  }
-
-  .sidebar.is-collapsed .nav-btn,
-  .sidebar.is-collapsed .profile-chip,
-  .sidebar.is-collapsed .back-link {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .sidebar.is-collapsed .back-link {
-    justify-content: center;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
   }
 
   .sidebar.is-open {

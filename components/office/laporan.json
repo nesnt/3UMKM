@@ -1,0 +1,74 @@
+{
+  "kasir": {
+    "ringkasan": "24 nota transaksi pagi sudah dicatat dan dikelompokkan rapi.",
+    "angka": [
+      {
+        "label": "Nota tercatat",
+        "nilai": "24 nota"
+      }
+    ]
+  },
+  "akuntan": {
+    "ringkasan": "Laporan ringkas mingguan siap ditinjau; semua pos seimbang.",
+    "menunggu": [
+      "Tinjau ringkasan laporan mingguan"
+    ]
+  },
+  "penagih": {
+    "ringkasan": "3 tagihan mendekati jatuh tempo; draf pengingat sopan siap dikirim.",
+    "menunggu": [
+      "Setujui kirim 3 pesan pengingat piutang"
+    ]
+  },
+  "gudang": {
+    "ringkasan": "2 item stok utama menipis; draf pesan restock ke supplier siap.",
+    "mendesak": [
+      "Stok kemasan utama tersisa untuk 2 hari"
+    ],
+    "angka": [
+      {
+        "label": "Perlu restock",
+        "nilai": "2 item"
+      }
+    ]
+  },
+  "penjadwal": {
+    "ringkasan": "9 jadwal booking hari ini terkonfirmasi tanpa bentrok.",
+    "angka": [
+      {
+        "label": "Booking hari ini",
+        "nilai": "9 slot"
+      }
+    ]
+  },
+  "copywriter": {
+    "ringkasan": "3 variasi caption dan teks poster promo akhir pekan selesai ditulis.",
+    "menunggu": [
+      "Pilih 1 teks poster untuk dipublikasi"
+    ]
+  },
+  "promo": {
+    "ringkasan": "Usulan paket bundling akhir pekan siap; margin tetap aman.",
+    "menunggu": [
+      "Setujui skema promo bundling"
+    ]
+  },
+  "balas_chat": {
+    "ringkasan": "38 chat pertanyaan pelanggan umum dijawab rata-rata di bawah 1 menit.",
+    "angka": [
+      {
+        "label": "Chat terjawab",
+        "nilai": "38 chat"
+      }
+    ]
+  },
+  "analis": {
+    "ringkasan": "Produk terlaris minggu ini teridentifikasi; 2 saran peningkatan siap.",
+    "angka": [
+      {
+        "label": "Insight baru",
+        "nilai": "2 saran"
+      }
+    ]
+  }
+}

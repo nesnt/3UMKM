@@ -194,7 +194,7 @@ export const SECTION_META: Record<SectionSlug, SectionInfo> = {
     slug: "beranda",
     href: "/dashboard",
     title: "Beranda",
-    subtitle: "Ringkasan operasional, performa workspace, dan deployment aktif",
+    subtitle: "Tampilan kantor 3D interaktif dan aktivitas agen AI secara real-time",
   },
   keuangan: {
     slug: "keuangan",

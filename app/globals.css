@@ -666,6 +666,16 @@
   gap: 1.15rem;
 }
 
+.main-content.main-content--office {
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+  gap: 0;
+  height: calc(100dvh - var(--topbar-h));
+  position: relative;
+  overflow: hidden;
+}
+
 /* Inline Toolbar Row (Range & State Simulation) */
 .workspace-toolbar {
   display: flex;

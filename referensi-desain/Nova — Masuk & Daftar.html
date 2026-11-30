@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#131418" />
+<title>Nova — Masuk & Daftar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg-base:#131418;--bg-deep:#111214;--bg-mid:#17181c;
+  --glow:#31323b;--glow-soft:#23242b;
+  --text:#ffffff;--text-nav:#f3f4f9;--text-2:#b1b3bb;--muted:#a0a4b0;--on-light:#0a0b0e;
+  --pill:#fefefe;--pill-hover:#eaecef;
+  --b2:rgba(255,255,255,.24);--b2h:rgba(255,255,255,.48);--bd:rgba(255,255,255,.12);
+  --surface:rgba(255,255,255,.04);--bg-btn:rgba(21,22,26,.72);--bg-btn-h:rgba(38,40,48,.88);
+  --focus:#dce3ff;--ok:#8be2b4;--err:#ff9a9a;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;font-family:"Plus Jakarta Sans","Inter",-apple-system,"Segoe UI",sans-serif}
+html,body{height:100%}
+body{background:var(--bg-base);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+.container{
+  position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;
+  background:
+    radial-gradient(62% 56% at 6% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),
+    radial-gradient(62% 56% at 94% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),
+    linear-gradient(155deg,var(--bg-mid) 0%,var(--bg-base) 58%,var(--bg-deep) 100%);
+}
+.form-container{position:absolute;top:0;height:100%;width:50%;left:0;will-change:transform,opacity}
+.login-container{
+  z-index:5;opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .6s var(--ease),opacity .28s var(--ease) .24s,visibility 0s 0s;
+}
+.container.right-panel-active .login-container{
+  transform:translateX(100%);opacity:0;z-index:1;visibility:hidden;pointer-events:none;
+  transition:transform .6s var(--ease),opacity .18s ease-out 0s,visibility 0s .18s;
+}
+.register-container{
+  z-index:1;opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .6s var(--ease),opacity .18s ease-out 0s,visibility 0s .18s;
+}
+.container.right-panel-active .register-container{
+  transform:translateX(100%);opacity:1;z-index:5;visibility:visible;pointer-events:auto;
+  transition:transform .6s var(--ease),opacity .28s var(--ease) .24s,visibility 0s .24s;
+}
+
+form{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 46px;text-align:center}
+h1{font-size:2.1rem;font-weight:700;letter-spacing:-.028em;line-height:1.1;color:var(--text);margin-bottom:8px}
+.form-sub{font-size:.92rem;color:var(--text-2);margin-bottom:22px;max-width:34ch;line-height:1.5}
+.input-group{position:relative;width:100%;max-width:380px;margin:7px 0}
+input[type=text],input[type=email],input[type=password]{
+  width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--b2);
+  background:var(--surface);color:var(--text);font-size:.92rem;outline:none;
+  transition:border-color .2s var(--ease),background-color .2s var(--ease),box-shadow .2s var(--ease)}
+input::placeholder{color:var(--muted)}
+input:hover{border-color:var(--b2h)}
+input:focus{border-color:var(--focus);background:rgba(255,255,255,.07);box-shadow:0 0 0 3px rgba(220,227,255,.16)}
+input:-webkit-autofill{-webkit-text-fill-color:var(--text);box-shadow:0 0 0 40px #1d1e24 inset;caret-color:#fff}
+.has-toggle input{padding-right:46px}
+.toggle-password{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;display:flex;border-radius:8px;transition:color .2s}
+.toggle-password:hover,.toggle-password.on{color:var(--text)}
+.form-options{display:flex;width:100%;max-width:380px;align-items:center;justify-content:space-between;margin:10px 0 18px;font-size:.82rem;color:var(--text-2)}
+.checkbox-label{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.checkbox-label input{accent-color:var(--focus);width:15px;height:15px;cursor:pointer}
+.forgot-link{color:var(--text-2);text-decoration:none;transition:color .2s}
+.forgot-link:hover{color:var(--text);text-decoration:underline}
+
+.btn-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;
+  border-radius:9999px;border:1px solid transparent;background:var(--pill);color:var(--on-light);
+  font-size:.95rem;font-weight:600;letter-spacing:-.01em;padding:14px 54px;cursor:pointer;
+  box-shadow:0 4px 24px rgba(255,255,255,.1);
+  transition:transform .16s var(--ease),background-color .16s var(--ease),box-shadow .16s var(--ease)}
+.btn-primary:hover{background:var(--pill-hover);transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.18)}
+.btn-primary:hover .arrow{transform:translateX(3px)}
+.btn-primary:active{transform:translateY(1px) scale(.99)}
+.arrow{width:1.15em;height:1.15em;transition:transform .16s var(--ease)}
+
+.divider-text{display:flex;align-items:center;gap:12px;width:100%;max-width:380px;font-size:.78rem;color:var(--muted);margin:20px 0 14px}
+.divider-text::before,.divider-text::after{content:"";flex:1;height:1px;background:var(--bd)}
+.social-container{display:flex;gap:10px;width:100%;max-width:380px}
+.social-btn{flex:1;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);color:var(--text);font-size:.85rem;font-weight:500;padding:11px 14px;cursor:pointer;backdrop-filter:blur(8px);transition:background-color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease)}
+.social-btn:hover{background:var(--bg-btn-h);border-color:var(--b2h);transform:translateY(-2px)}
+.mobile-switch{display:none;margin-top:20px;font-size:.86rem;color:var(--text-2)}
+.mobile-switch button{background:none;border:none;color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline;margin-left:4px}
+
+/* Overlay + 3D kantor */
+.overlay-container{position:absolute;top:0;left:50%;width:50%;height:100%;overflow:hidden;transition:transform .6s ease-in-out;z-index:100;border-left:1px solid var(--bd)}
+.container.right-panel-active .overlay-container{transform:translateX(-100%);border-left:0;border-right:1px solid var(--bd)}
+.overlay{position:relative;left:-100%;width:200%;height:100%;background:var(--bg-base);transition:transform .6s ease-in-out}
+.container.right-panel-active .overlay{transform:translateX(50%)}
+#office-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+.overlay-scrim{position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(46% 62% at 25% 50%,rgba(19,20,24,.74) 0%,rgba(19,20,24,.38) 60%,rgba(19,20,24,.16) 100%),
+    radial-gradient(46% 62% at 75% 50%,rgba(19,20,24,.74) 0%,rgba(19,20,24,.38) 60%,rgba(19,20,24,.16) 100%),
+    linear-gradient(180deg,rgba(19,20,24,.35),transparent 28%,transparent 72%,rgba(19,20,24,.5))}
+.overlay-panel{position:absolute;top:0;width:50%;height:100%;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 40px;text-align:center;transition:transform .6s ease-in-out}
+.overlay-left{left:0;transform:translateX(-20%)}
+.container.right-panel-active .overlay-left{transform:translateX(0)}
+.overlay-right{right:0}
+.container.right-panel-active .overlay-right{transform:translateX(20%)}
+
+/* Transisi layar gelap menutupi kantor 3D saat lanjut ke setup.html */
+.setup-curtain{
+  position:absolute;inset:0;z-index:110;pointer-events:none;
+  background-color:var(--bg-base);
+  background:
+    radial-gradient(62% 56% at 6% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),
+    radial-gradient(62% 56% at 94% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),
+    linear-gradient(155deg,var(--bg-mid) 0%,var(--bg-base) 58%,var(--bg-deep) 100%);
+  border-left:1px solid var(--bd);
+  visibility:hidden;
+  transform:translateX(50%);
+  transition:transform .68s cubic-bezier(.22,1,.36,1),border-left-color .2s ease .5s;
+}
+.container.right-panel-active.entering-setup .setup-curtain{
+  visibility:visible;
+  transform:translateX(0%);
+  border-left-color:transparent;
+}
+.container.entering-setup .register-container{z-index:120;pointer-events:none}
+.register-container form{transition:opacity .38s var(--ease),transform .38s var(--ease)}
+.container.entering-setup .register-container form{opacity:0;transform:scale(.97) translateY(-6px)}
+.container.entering-setup .overlay-left{transform:translateX(-18%);opacity:0;transition:transform .55s var(--ease),opacity .35s var(--ease)}
+.overlay-badge{display:inline-flex;align-items:center;gap:9px;padding:6px 16px 6px 12px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);backdrop-filter:blur(8px);font-size:.82rem;font-weight:600;letter-spacing:-.005em;margin-bottom:18px}
+.overlay-badge svg{width:20px;height:14px}
+.overlay-panel h2{font-size:2.3rem;font-weight:700;line-height:1.1;letter-spacing:-.028em;margin-bottom:14px;text-shadow:0 4px 22px rgba(0,0,0,.6)}
+.overlay-panel p{font-size:.95rem;line-height:1.55;max-width:34ch;color:#d9dbe3;margin-bottom:28px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.btn-ghost{display:inline-flex;align-items:center;gap:12px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);color:var(--text);backdrop-filter:blur(8px);font-size:.95rem;font-weight:500;padding:13px 38px;cursor:pointer;transition:background-color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease)}
+.btn-ghost:hover{background:var(--bg-btn-h);border-color:var(--b2h);transform:translateY(-2px)}
+.btn-ghost:active{transform:translateY(1px) scale(.99)}
+.btn-ghost .arrow{transition:transform .16s var(--ease)}
+.btn-ghost:hover .go-right{transform:translateX(3px)}
+.btn-ghost:hover .go-left{transform:translateX(-3px)}
+
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:9999px;background:rgba(20,21,26,.96);border:1px solid var(--bd);color:var(--text);font-size:.88rem;font-weight:500;box-shadow:0 28px 80px rgba(0,0,0,.65);opacity:0;pointer-events:none;z-index:999;transition:all .35s var(--ease)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.toast-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.toast.is-error .toast-dot{background:var(--err)}
+
+@media (max-width:768px){
+  body{overflow-y:auto}
+  .overlay-container{display:none}
+  .form-container{width:100%}
+  .container.right-panel-active .login-container{transform:translateX(-100%);opacity:0}
+  .container.right-panel-active .register-container{transform:translateX(0)}
+  form{padding:0 24px}
+  .mobile-switch{display:block}
+  h1{font-size:1.8rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="container" id="container">
+
+  <div class="form-container register-container">
+    <form id="registerForm" novalidate>
+      <h1>Buat akun Nova</h1>
+      <p class="form-sub">Daftar singkat untuk menyiapkan profil dan ruang kerja usahamu.</p>
+      <div class="input-group"><input type="text" id="regName" name="full_name" placeholder="Nama lengkap" autocomplete="name" required /></div>
+      <div class="input-group"><input type="email" id="regEmail" name="email" placeholder="Email" autocomplete="email" required /></div>
+      <div class="input-group has-toggle">
+        <input type="password" id="regPassword" name="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="new-password" minlength="6" required />
+        <button type="button" class="toggle-password" data-target="regPassword" aria-label="Lihat kata sandi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <button type="submit" class="btn-primary"><span>Daftar</span><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <p class="mobile-switch">Sudah punya akun?<button type="button" id="mobileToLogin">Masuk</button></p>
+    </form>
+  </div>
+
+  <div class="form-container login-container">
+    <form id="loginForm" novalidate>
+      <h1>Masuk ke Nova</h1>
+      <p class="form-sub">Lanjutkan pengelolaan usahamu bersama tim agen AI.</p>
+      <div class="input-group"><input type="email" id="loginEmail" name="email" placeholder="Email" autocomplete="email" required /></div>
+      <div class="input-group has-toggle">
+        <input type="password" id="loginPassword" name="password" placeholder="Kata sandi" autocomplete="current-password" required />
+        <button type="button" class="toggle-password" data-target="loginPassword" aria-label="Lihat kata sandi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="form-options">
+        <label class="checkbox-label"><input type="checkbox" id="rememberMe" />Ingat saya</label>
+        <a href="#" class="forgot-link" id="forgotLink">Lupa kata sandi?</a>
+      </div>
+      <button type="submit" class="btn-primary"><span>Masuk</span><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span class="divider-text">atau akses cepat</span>
+      <div class="social-container">
+        <button type="button" class="social-btn" id="demoLoginBtn">Coba Akun Demo</button>
+      </div>
+      <p class="mobile-switch">Belum punya akun?<button type="button" id="mobileToRegister">Daftar</button></p>
+    </form>
+  </div>
+
+  <div class="overlay-container">
+    <div class="overlay" id="overlayBox">
+      <canvas id="office-canvas"></canvas>
+      <div class="overlay-scrim"></div>
+
+      <div class="overlay-panel overlay-left">
+        <span class="overlay-badge"><svg viewBox="0 0 38 26" fill="currentColor"><path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"/><path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"/></svg>Nova</span>
+        <h2>Selamat datang kembali</h2>
+        <p>Sudah punya akun? Masuk untuk memantau laporan, keuangan, dan tugas tim agenmu.</p>
+        <button type="button" class="btn-ghost" id="login"><svg class="arrow go-left" viewBox="0 0 20 20" fill="none"><path d="M16.25 10H3.75M3.75 10L8.75 5M3.75 10L8.75 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Masuk</button>
+      </div>
+
+      <div class="overlay-panel overlay-right">
+        <span class="overlay-badge"><svg viewBox="0 0 38 26" fill="currentColor"><path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"/><path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"/></svg>Nova</span>
+        <h2>Kelola usaha lebih ringan</h2>
+        <p>Belum punya akun? Daftar sekarang dan aktifkan tim agen AI untuk usahamu.</p>
+        <button type="button" class="btn-ghost" id="register">Daftar<svg class="arrow go-right" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-curtain" aria-hidden="true"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-dot"></span><span id="toastMessage"></span></div>
+
+<script>
+/* 1. Slider & form */
+const $=id=>document.getElementById(id);
+const container=$("container"),toast=$("toast");
+let toastTimer;
+function showToast(msg,isError){
+  $("toastMessage").textContent=msg;
+  toast.classList.toggle("is-error",!!isError);
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toast.classList.remove("show"),3200);
+}
+const goRegister=()=>container.classList.add("right-panel-active");
+const goLogin=()=>container.classList.remove("right-panel-active");
+$("register").addEventListener("click",goRegister);
+$("mobileToRegister").addEventListener("click",goRegister);
+$("login").addEventListener("click",goLogin);
+$("mobileToLogin").addEventListener("click",goLogin);
+
+document.querySelectorAll(".toggle-password").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const input=$(btn.dataset.target);
+    const show=input.type==="password";
+    input.type=show?"text":"password";
+    btn.classList.toggle("on",show);
+  });
+});
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+$("loginForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("loginEmail").value.trim(),pass=$("loginPassword").value.trim();
+  if(!email||!pass)return showToast("Isi email dan kata sandi terlebih dahulu.",true);
+  if(!emailOk(email))return showToast("Format email belum benar.",true);
+  showToast(`Selamat datang kembali, ${email}.`);
+});
+$("registerForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const fullName=$("regName").value.trim(),email=$("regEmail").value.trim(),pass=$("regPassword").value;
+  if(!fullName||!email||!pass)return showToast("Lengkapi nama lengkap, email, dan kata sandi.",true);
+  if(!emailOk(email))return showToast("Format email belum benar.",true);
+  if(pass.length<6)return showToast("Kata sandi minimal 6 karakter.",true);
+  showToast(`Akun ${fullName} berhasil dibuat. Menyiapkan ruang kerja...`);
+  container.classList.add("entering-setup");
+  setTimeout(()=>{window.location.href="setup.html"},700);
+});
+$("forgotLink").addEventListener("click",e=>{e.preventDefault();showToast("Tautan atur ulang kata sandi dikirim ke emailmu.")});
+$("demoLoginBtn").addEventListener("click",()=>{
+  $("loginEmail").value="demo@nova-umkm.com";
+  $("loginPassword").value="DemoNova2026!";
+  showToast("Masuk sebagai Sari Rahmawati (Akun Demo)... Membuka dashboard.");
+});
+
+/* 2. Adegan 3D kantor */
+function initOffice(){
+try{
+if(typeof THREE==="undefined")return;
+const canvas=$("office-canvas"),ov=$("overlayBox");
+if(!canvas||!ov)return;
+const size=()=>({w:ov.clientWidth||innerWidth,h:ov.clientHeight||innerHeight});
+const s0=size(),FY=-1.2,TOP=.3;
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x131418);
+scene.fog=new THREE.Fog(0x131418,17,38);
+const cam=new THREE.PerspectiveCamera(36,s0.w/s0.h,.1,60);
+const CY=9.6;
+cam.position.set(0,CY,9.2);cam.lookAt(0,-.2,-.9);
+const R=new THREE.WebGLRenderer({canvas,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+R.setSize(s0.w,s0.h,false);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;
+
+/* Cahaya: dingin, selaras palet Nova */
+scene.add(new THREE.AmbientLight(0xaab4d8,.62));
+const sun=new THREE.DirectionalLight(0xf2f5ff,.95);
+sun.position.set(5,14,6);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{near:2,far:32,left:-12,right:12,top:9,bottom:-9});
+sun.shadow.bias=-.0008;scene.add(sun);
+const rim=new THREE.DirectionalLight(0x8fa8ff,.3);rim.position.set(-7,8,-5);scene.add(rim);
+
+/* Helper */
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+function box(p,w,h,d,c,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(p,rt,rb,h,c,x,y,z,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,22),M(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function sph(p,r,c,x,y,z,sx,sy,sz){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),M(c));m.position.set(x,y,z);m.scale.set(sx||1,sy||1,sz||1);m.castShadow=true;p.add(m);return m}
+function glowTex(){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,"rgba(235,240,255,.95)");g.addColorStop(.5,"rgba(200,212,255,.4)");g.addColorStop(1,"rgba(200,212,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+
+/* Lantai ubin gelap + dinding belakang */
+const fc=document.createElement("canvas");fc.width=fc.height=128;
+const fx=fc.getContext("2d");fx.fillStyle="#1b1d24";fx.fillRect(0,0,128,128);
+fx.strokeStyle="rgba(255,255,255,.07)";fx.lineWidth=2;fx.strokeRect(0,0,128,128);
+const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(22,14);ft.encoding=THREE.sRGBEncoding;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,28),new THREE.MeshStandardMaterial({map:ft,roughness:.7,metalness:.1}));
+floor.rotation.x=-Math.PI/2;floor.position.y=FY;floor.receiveShadow=true;scene.add(floor);
+box(scene,40,5,.4,0x1d1f27,0,FY+2.5,-6.3);
+box(scene,32,.35,.05,0x8fa8ff,0,1.5,-6.07,{emissive:0x8fa8ff,emissiveIntensity:.55});
+box(scene,32,.08,.05,0xf2f5ff,0,.95,-6.07,{emissive:0xf2f5ff,emissiveIntensity:.35});
+
+/* Ruang meeting: meja, peserta, presenter, layar */
+const V3=THREE.Vector3;
+function limb(p,a,b,r,c){
+  const d=new V3().subVectors(b,a);
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),M(c));
+  m.position.copy(a).addScaledVector(d,.5);
+  m.quaternion.setFromUnitVectors(new V3(0,1,0),d.clone().normalize());
+  m.castShadow=true;p.add(m);
+}
+box(scene,11.8,.04,4.8,0x22242c,0,FY+.02,.4);
+/* Tembok kiri-kanan, tembok depan pendek, panel kayu, pintu */
+[-1,1].forEach(sg=>{
+  box(scene,.4,3.4,11.8,0x1d1f27,7.9*sg,FY+1.7,-.4);
+  box(scene,.55,.12,11.9,0x2f323d,7.9*sg,FY+3.46,-.4);
+  box(scene,.05,.08,11.4,0x8fa8ff,7.66*sg,FY+.35,-.4,{emissive:0x8fa8ff,emissiveIntensity:.9});
+});
+box(scene,16.2,1,.4,0x1d1f27,0,FY+.5,5.3);box(scene,16.3,.1,.55,0x2f323d,0,FY+1.05,5.3);
+const slG=new THREE.BoxGeometry(.1,3.2,.08),slM=M(0x4a3a2e,{roughness:.7});
+for(let i=0;i<75;i++){const m=new THREE.Mesh(slG,slM);m.position.set(-7.4+i*.2,FY+1.7,-6.06);m.receiveShadow=true;scene.add(m)}
+box(scene,.1,2.6,1.4,0x4a3a2e,7.66,FY+1.3,-4.6);box(scene,.06,.06,.3,0xb1b3bb,7.6,FY+1.2,-4.1,{metalness:.8});
+
+function slideTex(variant){
+  const c=document.createElement("canvas");c.width=512;c.height=288;const x=c.getContext("2d");
+  x.fillStyle="#17181c";x.fillRect(0,0,512,288);
+  x.strokeStyle="rgba(220,227,255,.5)";x.lineWidth=3;x.strokeRect(2,2,508,284);
+  x.fillStyle="#fff";x.fillRect(28,26,170,16);x.fillStyle="#8f97b3";x.fillRect(28,52,240,9);
+  if(variant===0){
+    for(let i=0;i<7;i++){const h=40+((i*41)%110);x.fillStyle=i%3?"#8f97b3":"#fefefe";x.fillRect(34+i*40,262-h,26,h)}
+    x.strokeStyle="#8be2b4";x.lineWidth=4;x.beginPath();
+    for(let i=0;i<8;i++){const y=170-((i*47)%80)-i*6;if(i)x.lineTo(330+i*22,y);else x.moveTo(330+i*22,y)}
+    x.stroke();
+    x.fillStyle="#454b5e";x.fillRect(330,200,150,8);x.fillRect(330,220,110,8);x.fillRect(330,240,130,8);
+  }else if(variant===1){
+    ["#8be2b4","#dce3ff","#ff9a9a"].forEach((col,k)=>{
+      const bx=28+k*158;x.fillStyle="#23252d";x.fillRect(bx,82,144,174);
+      x.fillStyle=col;x.fillRect(bx,82,144,18);
+      x.fillStyle="#fefefe";x.fillRect(bx+14,118,74,14);
+      x.fillStyle="#5d667d";x.fillRect(bx+14,148,112,8);x.fillRect(bx+14,168,90,8);x.fillRect(bx+14,188,104,8);
+      x.fillStyle=col;x.fillRect(bx+14,220,56,16);
+    });
+  }else{
+    x.strokeStyle="#dce3ff";x.lineWidth=14;x.beginPath();x.arc(130,175,62,0,Math.PI*1.35);x.stroke();
+    x.strokeStyle="#8be2b4";x.lineWidth=14;x.beginPath();x.arc(130,175,62,Math.PI*1.35,Math.PI*1.9);x.stroke();
+    x.fillStyle="#fefefe";x.fillRect(235,96,240,24);
+    x.fillStyle="#8be2b4";x.fillRect(235,138,185,12);
+    x.fillStyle="#5d667d";x.fillRect(235,168,210,10);x.fillRect(235,190,165,10);x.fillRect(235,212,195,10);
+  }
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function callTex(activeIdx){
+  const c=document.createElement("canvas");c.width=512;c.height=288;const x=c.getContext("2d");
+  x.fillStyle="#17181c";x.fillRect(0,0,512,288);
+  const cols=["#d9a47c","#f0c19d","#b98560","#e8b894","#f0c19d","#d9a47c"];
+  for(let i=0;i<6;i++){
+    const tx=14+(i%3)*166,ty=14+((i/3)|0)*136;
+    x.fillStyle="#23252d";x.fillRect(tx,ty,160,128);
+    x.fillStyle="#454b5e";x.beginPath();x.ellipse(tx+80,ty+128,48,34,0,Math.PI,0);x.fill();
+    x.fillStyle=cols[i];x.beginPath();x.arc(tx+80,ty+58,26,0,7);x.fill();
+    if(i===activeIdx){x.strokeStyle="#8be2b4";x.lineWidth=4;x.strokeRect(tx,ty,160,128)}
+  }
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function missionTex(step){
+  const c=document.createElement("canvas");c.width=512;c.height=288;const x=c.getContext("2d");
+  x.fillStyle="#17181c";x.fillRect(0,0,512,288);
+  x.strokeStyle="rgba(220,227,255,.5)";x.lineWidth=3;x.strokeRect(2,2,508,284);
+  x.fillStyle="#fff";x.fillRect(28,26,190,16);
+  ["#8be2b4","#dce3ff","#ff9a9a"].forEach((col,k)=>{
+    const tx=28+k*158;x.fillStyle="#23252d";x.fillRect(tx,80,146,170);
+    x.fillStyle=col;x.fillRect(tx,80,146,22);
+    x.fillStyle="#454b5e";
+    for(let r=0;r<3;r++){x.fillRect(tx+12,122+r*22,70+((k*29+r*37+step*19)%48),9)}
+  });
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function screenAt(x,z,ry,tex){
+  const g=new THREE.Group();g.position.set(x,FY+2.3,z);g.rotation.y=ry;scene.add(g);
+  box(g,4.5,2.6,.12,0x0d0e11,0,0,0,{roughness:.4});
+  const mat=new THREE.MeshBasicMaterial({map:tex});
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.36),mat);
+  p.position.z=.07;g.add(p);
+  const l=new THREE.PointLight(0x8fa8ff,.8,9);l.position.set(0,0,1.5);g.add(l);
+  return{light:l,mat};
+}
+const slideFrames=[slideTex(0),slideTex(1),slideTex(2)];
+const missionFrames=[missionTex(0),missionTex(1)];
+const callFrames=[callTex(1),callTex(4)];
+const mainScreen=screenAt(-3.9,-6.02,0,slideFrames[0]);
+const slideLight=mainScreen.light;
+const rightBackScreen=screenAt(3.9,-6.02,0,missionFrames[0]);
+const leftWallScreen=screenAt(-7.62,.4,Math.PI/2,slideFrames[2]);
+const callWallScreen=screenAt(7.62,.4,-Math.PI/2,callFrames[0]);
+
+/* Meja meeting */
+box(scene,8.2,.14,2.4,0x4a4f61,0,.23,.4,{roughness:.45});
+[-4.1,4.1].forEach(x=>cyl(scene,1.2,1.2,.14,0x4a4f61,x,.23,.4,{roughness:.45}));
+box(scene,1.6,1.3,1.2,0x23252d,-2.5,-.55,.4);box(scene,1.6,1.3,1.2,0x23252d,2.5,-.55,.4);
+cyl(scene,.28,.28,.06,0x23252d,0,.33,.4);
+const hubGlow=cyl(scene,.2,.2,.02,0x8fa8ff,0,.37,.4,{emissive:0x8fa8ff,emissiveIntensity:.8});
+function laptop(x,z,rot){
+  const g=new THREE.Group();g.position.set(x,.3,z);g.rotation.y=rot;scene.add(g);
+  box(g,.8,.04,.55,0x9aa1b8,0,.02,0,{metalness:.7,roughness:.3});
+  const lid=box(g,.8,.5,.03,0x2b2e38,0,.29,-.3);lid.rotation.x=-.25;
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(.7,.4),new THREE.MeshBasicMaterial({color:0x5a6896}));
+  s.position.z=.02;lid.add(s);
+}
+laptop(-3.8,-.2,Math.PI);laptop(1.3,-.2,Math.PI);laptop(-1.3,1.0,0);laptop(3.8,1.0,0);
+function notebook(x,z,rot){
+  const g=new THREE.Group();g.position.set(x,.31,z);g.rotation.y=rot;scene.add(g);
+  box(g,.64,.025,.48,0x2b2e38,0,0,0,{roughness:.6});
+  box(g,.58,.02,.42,0xf2f5ff,0,.015,0,{roughness:.85});
+  box(g,.015,.025,.42,0x8f97b3,0,.018,0);
+  box(g,.42,.008,.03,0x9aa1b8,.05,.028,.12);
+  const pen=cyl(g,.018,.018,.34,0x8fa8ff,.38,.02,0,{metalness:.5,roughness:.3});
+  pen.rotation.x=Math.PI/2;pen.rotation.z=.15;
+}
+notebook(-1.3,-.2,Math.PI);notebook(3.8,-.2,Math.PI);notebook(-3.8,1.0,0);notebook(1.3,1.0,0);
+[[-2.5,.6],[0,-.3],[2.6,1.2],[-4.4,.2]].forEach(([x,z])=>cyl(scene,.1,.09,.2,0xfefefe,x,.4,z));
+
+/* Peserta meeting */
+const shirts=[0xdfe3f0,0x8f97b3,0x5d667d,0xf2f5ff,0x454b5e,0xdce3ff,0x7f828d,0xb1b3bb];
+const skins=[0xf0c19d,0xd9a47c,0xb98560,0xe8b894],hairs=[0x2a1d15,0x3b2518,0x15110e,0x5a3a22];
+function person(x,z,facing,shirt,skin,hair,look,hasLaptop){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=facing>0?0:Math.PI;scene.add(g);
+  box(g,1,.12,.9,0x23252d,0,-.5,0);box(g,1,1,.12,0x23252d,0,.05,-.55);
+  cyl(g,.07,.07,.7,0x454b5e,0,-.85,0);cyl(g,.42,.42,.06,0x454b5e,0,-1.15,0);
+  const torso=box(g,.9,1.1,.45,shirt,0,.3,-.1,{roughness:.75});
+  const hg=new THREE.Group();hg.position.set(0,1.28,-.08);g.add(hg);
+  sph(hg,.36,skin,0,0,0);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.38,18,14,0,Math.PI*2,0,Math.PI*.7),M(hair,{roughness:.8}));
+  cap.rotation.x=.45;cap.position.y=.03;hg.add(cap);
+  sph(hg,.045,0x131418,-.12,.03,.33);sph(hg,.045,0x131418,.12,.03,.33);
+  const arms=[];
+  [-1,1].forEach(s=>{
+    const pv=new THREE.Group();pv.position.set(.55*s,.75,-.1);g.add(pv);
+    limb(pv,new V3(),new V3(-.2*s,-.4,.95),.12,shirt);sph(pv,.11,skin,-.2*s,-.4,.95);
+    arms.push(pv);
+  });
+  return{torso,head:hg,leftArm:arms[0],rightArm:arms[1],look,hasLaptop};
+}
+const listeners=[],lk=[.5,.4,.3,.2];
+[-3.8,-1.3,1.3,3.8].forEach((px,i)=>{
+  listeners.push(person(px,-1.35,1,shirts[i],skins[i%4],hairs[(i+1)%4],-lk[i],i===0||i===2));
+  listeners.push(person(px,2.15,-1,shirts[i+4],skins[(i+2)%4],hairs[i%4],lk[i],i===1||i===3));
+});
+
+/* Presenter berdiri di samping layar */
+const pr=new THREE.Group();pr.position.set(-6.7,0,3.5);pr.rotation.y=Math.PI/2+.5;scene.add(pr);
+[-.2,.2].forEach(x=>{box(pr,.28,1.2,.28,0x2b2e38,x,-.6,0);box(pr,.34,.12,.5,0x131418,x,-1.18,.1)});
+const prBody=box(pr,.95,1.2,.5,0xf2f5ff,0,.6,0,{roughness:.75});
+const prHead=new THREE.Group();prHead.position.set(0,1.58,0);pr.add(prHead);
+sph(prHead,.38,skins[0],0,0,0);
+const pcap=new THREE.Mesh(new THREE.SphereGeometry(.4,18,14,0,Math.PI*2,0,Math.PI*.6),M(hairs[2],{roughness:.8}));
+pcap.rotation.x=-.3;pcap.position.y=.04;prHead.add(pcap);
+sph(prHead,.045,0x131418,-.12,.03,.35);sph(prHead,.045,0x131418,.12,.03,.35);
+const pa=new THREE.Group();pa.position.set(.55,1.1,0);pr.add(pa);
+limb(pa,new V3(),new V3(.9,.4,-.35),.12,0xf2f5ff);sph(pa,.11,skins[0],.9,.4,-.35);
+const pb=new THREE.Group();pb.position.set(-.55,1.1,0);pr.add(pb);
+limb(pb,new V3(),new V3(-.15,-.65,.25),.12,0xf2f5ff);sph(pb,.11,skins[0],-.15,-.65,.25);
+/* Mimbar: atas miring, rel krom, penyangga lengkung, kaki krom */
+const pod=new THREE.Group();pod.position.set(-6.04,0,3.14);pod.rotation.y=Math.PI/2+.5;scene.add(pod);
+const chrome={metalness:.9,roughness:.2};
+box(pod,1,.06,.8,0x2b2e38,0,FY+.04,0);
+[[-.42,-.32],[.42,-.32],[-.42,.32],[.42,.32]].forEach(([x,z])=>cyl(pod,.05,.05,.08,0xdfe3f0,x,FY,z,chrome));
+box(pod,.5,1.2,.38,0x2f323d,0,FY+.68,.05);
+const podTop=new THREE.Group();podTop.position.set(0,FY+1.42,0);podTop.rotation.x=-.32;pod.add(podTop);
+box(podTop,1,.07,.7,0x4a4f61,0,0,0,{roughness:.45});
+[.36,-.36].forEach(z=>{const r=cyl(podTop,.035,.035,1.04,0xdfe3f0,0,.06,z,chrome);r.rotation.z=Math.PI/2});
+box(podTop,.5,.03,.36,0x9aa1b8,0,.06,.05,{metalness:.7,roughness:.3});
+const arc=new THREE.CatmullRomCurve3([new V3(0,FY+.1,.42),new V3(0,FY+.55,.74),new V3(0,FY+1.1,.64),new V3(0,FY+1.38,.3)]);
+const arcM=new THREE.Mesh(new THREE.TubeGeometry(arc,24,.035,8),M(0xdfe3f0,chrome));arcM.castShadow=true;pod.add(arcM);
+
+/* Tanaman */
+function plant(x,z){
+  const g=new THREE.Group();g.position.set(x,FY,z);scene.add(g);
+  cyl(g,.5,.36,.7,0x2b2e38,0,.35,0);
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const l=sph(g,.28,0x4f7a63,Math.cos(a)*.34,.85+(i%2)*.14,Math.sin(a)*.34,1.25,.55,.85);l.rotation.y=-a}
+}
+plant(-7.1,-5.3);plant(7.1,-5.3);plant(7.1,4.2);
+
+/* Debu cahaya melayang */
+const N=60,pos=new Float32Array(N*3);
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*16;pos[i*3+1]=.5+Math.random()*5;pos[i*3+2]=(Math.random()-.5)*9}
+const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pos,3));
+scene.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.2,map:glowTex(),transparent:true,opacity:.5,depthWrite:false})));
+
+/* Paralaks mouse + resize */
+let mx=0,my=0;
+addEventListener("mousemove",e=>{mx=(e.clientX/innerWidth-.5)*.9;my=(e.clientY/innerHeight-.5)*.5});
+function resize(){
+  const {w,h}=size();if(w<=0||h<=0)return;
+  cam.aspect=w/h;cam.updateProjectionMatrix();R.setSize(w,h,false);R.render(scene,cam);
+}
+addEventListener("resize",resize);
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(resize).observe(ov);
+
+/* Animasi */
+const clock=new THREE.Clock();
+function frame(){
+  const t=clock.getElapsedTime();
+  pr.rotation.y=Math.PI/2+.5+Math.sin(t*.65)*.08;
+  prBody.position.y=.6+Math.sin(t*2.1)*.018;
+  prHead.rotation.y=Math.sin(t*.9)*.34;
+  prHead.rotation.x=.04+Math.sin(t*1.9)*.06;
+  pa.rotation.z=Math.sin(t*1.9)*.16+.06;pa.rotation.y=Math.sin(t*1.3)*.18;pa.rotation.x=Math.cos(t*1.6)*.08;
+  pb.rotation.x=-.08+Math.sin(t*1.7+1.1)*.12;pb.rotation.z=Math.cos(t*1.4)*.06;
+  listeners.forEach((q,i)=>{
+    q.torso.position.y=.3+Math.sin(t*2+i*1.3)*.015;
+    q.torso.rotation.x=Math.sin(t*1.15+i*1.7)*.045;
+    q.head.rotation.y=q.look+Math.sin(t*.85+i*1.9)*.18;
+    q.head.rotation.x=(q.hasLaptop?.14:.05)+Math.max(0,Math.sin(t*1.4+i*2.3))*.12;
+    if(q.hasLaptop){
+      const tp=Math.max(0,Math.sin(t*.9+i*2.1));
+      q.leftArm.rotation.x=Math.sin(t*8.5+i)*.055*tp;
+      q.rightArm.rotation.x=Math.cos(t*9.2+i*1.4)*.06*tp;
+      q.leftArm.position.y=.75+Math.sin(t*7.5+i)*.014*tp;
+      q.rightArm.position.y=.75+Math.cos(t*8.1+i)*.014*tp;
+    }else{
+      q.rightArm.rotation.y=Math.sin(t*2.4+i)*.09;
+      q.rightArm.rotation.x=Math.cos(t*2.1+i)*.05;
+      q.leftArm.position.y=.75+Math.sin(t*1.8+i)*.012;
+    }
+  });
+  const slideIdx=((t/4)|0)%slideFrames.length;
+  if(mainScreen.mat.map!==slideFrames[slideIdx]){mainScreen.mat.map=slideFrames[slideIdx];mainScreen.mat.needsUpdate=true}
+  const leftIdx=((t/4+1)|0)%slideFrames.length;
+  if(leftWallScreen.mat.map!==slideFrames[leftIdx]){leftWallScreen.mat.map=slideFrames[leftIdx];leftWallScreen.mat.needsUpdate=true}
+  const misIdx=((t/5.5)|0)%missionFrames.length;
+  if(rightBackScreen.mat.map!==missionFrames[misIdx]){rightBackScreen.mat.map=missionFrames[misIdx];rightBackScreen.mat.needsUpdate=true}
+  const callIdx=((t/3.2)|0)%callFrames.length;
+  if(callWallScreen.mat.map!==callFrames[callIdx]){callWallScreen.mat.map=callFrames[callIdx];callWallScreen.mat.needsUpdate=true}
+  hubGlow.material.emissiveIntensity=.75+Math.sin(t*2.5)*.25;
+  slideLight.intensity=.8+Math.sin(t*2)*.1;
+  const pp=pg.attributes.position;
+  for(let i=0;i<N;i++){let y=pp.getY(i)+.004;if(y>6)y=.5;pp.setXYZ(i,pp.getX(i)+Math.sin(t*.7+i)*.0025,y,pp.getZ(i))}
+  pp.needsUpdate=true;
+  cam.position.x+=(mx-cam.position.x)*.05;
+  cam.position.y+=(CY+my-cam.position.y)*.05;
+  cam.lookAt(0,-.2,-.9);
+  R.render(scene,cam);
+}
+function loop(){requestAnimationFrame(loop);frame()}
+if(still)frame();else loop();
+}catch(err){console.error("Gagal memuat adegan 3D kantor:",err)}
+}
+addEventListener("load",initOffice);
+</script>
+</body>
+</html>

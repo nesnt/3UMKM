@@ -1,0 +1,12 @@
+import type { Metadata } from "next";
+import { AuthPortal } from "@/components/auth/AuthPortal";
+
+export const metadata: Metadata = {
+  title: "Nova — Masuk & Daftar",
+  description:
+    "Masuk atau daftar akun Nova untuk menyiapkan ruang kerja usahamu bersama tim agen AI.",
+};
+
+export default function AuthPage() {
+  return <AuthPortal initialMode="login" />;
+}

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#131418" />
+<title>Nova — Setup Usaha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{color-scheme:dark;--bg-base:#131418;--bg-deep:#111214;--bg-mid:#17181c;--glow:#31323b;--glow-soft:#23242b;
+--text:#fff;--text-2:#c4c7d0;--muted:#b0b4c0;--on-light:#0a0b0e;--pill:#fefefe;--pill-hover:#eaecef;
+--b2:rgba(255,255,255,.24);--b2h:rgba(255,255,255,.48);--bd:rgba(255,255,255,.12);--surface:rgba(255,255,255,.04);
+--bg-btn:rgba(21,22,26,.72);--bg-btn-h:rgba(38,40,48,.88);--focus:#dce3ff;--ok:#8be2b4;--err:#ff9a9a;--ease:cubic-bezier(.22,1,.36,1)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;font-family:"Plus Jakarta Sans","Inter",-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh;background-color:var(--bg-base);color:var(--text);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+background:radial-gradient(62% 56% at 6% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),radial-gradient(62% 56% at 94% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),linear-gradient(155deg,var(--bg-mid),var(--bg-base) 58%,var(--bg-deep)) fixed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:28px 20px 48px;animation:in .5s var(--ease)}
+.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.badge{display:inline-flex;align-items:center;gap:9px;padding:6px 16px 6px 12px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);font-size:.82rem;font-weight:600}
+.badge svg{width:20px;height:14px}
+.step-count{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stepper{display:flex;gap:8px;margin-bottom:28px}
+.stepper i{flex:1;height:4px;border-radius:4px;background:var(--bd);transition:background .3s var(--ease)}
+.stepper i.done{background:var(--b2h)}.stepper i.now{background:var(--text)}
+.panel{display:none;animation:in .45s var(--ease)}.panel.show{display:block}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:2rem;font-weight:700;letter-spacing:-.028em;line-height:1.12;margin-bottom:8px}
+.sub{font-size:.92rem;color:var(--text-2);line-height:1.55;margin-bottom:24px;max-width:52ch}
+.tag{display:inline-block;font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:9999px;border:1px solid var(--bd);color:var(--muted);margin-left:8px;vertical-align:middle}
+.field{margin-bottom:14px}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label.l{display:block;font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px}
+label.l em{color:var(--err);font-style:normal}
+input[type=text],input[type=tel],input[type=time],select,textarea{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--b2);background:var(--surface);color:var(--text);font-size:.92rem;outline:none;transition:border-color .2s var(--ease),background-color .2s var(--ease),box-shadow .2s var(--ease)}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+select option{background:#1d1e24;color:#fff}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input:hover,select:hover,textarea:hover{border-color:var(--b2h)}
+input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgba(255,255,255,.07);box-shadow:0 0 0 3px rgba(220,227,255,.16)}
+.invalid{border-color:var(--err)!important}
+.hint{font-size:.76rem;color:var(--muted);margin-top:6px}
+.opts{display:grid;gap:12px}.opts.c3{grid-template-columns:repeat(3,1fr)}.opts.c2{grid-template-columns:repeat(2,1fr)}
+.opt{position:relative;display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid var(--b2);background:var(--surface);cursor:pointer;transition:border-color .2s var(--ease),background-color .2s var(--ease),transform .16s var(--ease)}
+.opt:hover{border-color:var(--b2h);transform:translateY(-2px)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--focus);background:rgba(220,227,255,.09);box-shadow:0 0 0 3px rgba(220,227,255,.12)}
+.opt .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--bd);background:var(--bg-btn)}
+.opt .ic svg{width:19px;height:19px}
+.opt b{display:block;font-size:.92rem;font-weight:600;margin-bottom:3px}
+.opt span.d{font-size:.8rem;color:var(--text-2);line-height:1.45}
+.opt .ck{margin-left:auto;flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--b2);display:grid;place-items:center;color:transparent;transition:all .2s var(--ease)}
+.opts.multi .opt .ck{border-radius:6px}
+.opt:has(input:checked) .ck{background:var(--text);color:var(--on-light);border-color:var(--text)}
+.opts.tpl{grid-template-columns:repeat(2,1fr)}.opts.tpl .opt{flex-direction:column;padding:22px 20px}
+.opts.tpl .ck{position:absolute;top:14px;right:14px}
+.sec{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:26px 0 12px}
+.sec:first-of-type{margin-top:0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--b2);background:var(--surface)}
+.sw b{font-size:.92rem;font-weight:600;display:block}.sw span{font-size:.8rem;color:var(--text-2)}
+.tg{position:relative;flex:none;width:46px;height:26px}
+.tg input{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2;width:100%;height:100%}
+.tg i{position:absolute;inset:0;border-radius:9999px;background:var(--bd);border:1px solid var(--b2);transition:background .2s var(--ease)}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.tg input:checked+i{background:var(--ok)}.tg input:checked+i::after{transform:translateX(20px);background:#0a0b0e}
+.tg input:focus-visible+i{outline:2px solid var(--focus);outline-offset:3px}
+.reveal{display:none;margin-top:12px}.reveal.show{display:block;animation:in .35s var(--ease)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:30px;padding-top:20px;border-top:1px solid var(--bd)}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:12px;border-radius:9999px;border:1px solid transparent;background:var(--pill);color:var(--on-light);font-size:.95rem;font-weight:600;padding:14px 40px;cursor:pointer;box-shadow:0 4px 24px rgba(255,255,255,.1);transition:transform .16s var(--ease),background-color .16s var(--ease),box-shadow .16s var(--ease)}
+.btn-primary:hover{background:var(--pill-hover);transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.18)}
+.btn-primary:hover .arrow{transform:translateX(3px)}.btn-primary:active{transform:translateY(1px) scale(.99)}
+.btn-ghost{display:inline-flex;align-items:center;gap:10px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);color:var(--text);font-size:.92rem;font-weight:500;padding:13px 28px;cursor:pointer;transition:background-color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease)}
+.btn-ghost:hover{background:var(--bg-btn-h);border-color:var(--b2h);transform:translateY(-2px)}
+.btn-ghost[hidden]{display:none}
+.arrow{width:1.15em;height:1.15em;transition:transform .16s var(--ease)}
+.right{display:flex;gap:10px;align-items:center;margin-left:auto}
+.skip{background:none;border:none;color:var(--text-2);font-size:.88rem;cursor:pointer;text-decoration:underline;padding:8px}.skip:hover{color:var(--text)}
+.sum{display:grid;gap:12px}
+.card{padding:18px;border-radius:16px;border:1px solid var(--bd);background:var(--surface)}
+.card h3{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.card p,.card li{font-size:.9rem;line-height:1.6}.card ul{list-style:none}
+.card li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--text-2);margin-right:10px;vertical-align:middle}
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.agent{padding:14px;border-radius:14px;border:1px solid var(--b2);background:var(--bg-btn);text-align:center}
+.agent .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.agent b{font-size:.86rem;display:block;margin-bottom:4px}.agent span{font-size:.74rem;color:var(--ok)}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;padding:5px 0;color:var(--text-2)}.kv b{color:var(--text);font-weight:600;text-align:right}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:9999px;background:rgba(20,21,26,.96);border:1px solid var(--bd);font-size:.88rem;font-weight:500;box-shadow:0 28px 80px rgba(0,0,0,.65);opacity:0;pointer-events:none;z-index:999;transition:all .35s var(--ease)}
+.toast.show{transform:translate(-50%,0);opacity:1}.toast i{width:9px;height:9px;border-radius:50%;background:var(--ok)}.toast.err i{background:var(--err)}
+@media(max-width:640px){h1{font-size:1.7rem}.row,.opts.tpl,.opts.c2,.agents{grid-template-columns:1fr}.opts.tpl .opt{flex-direction:row}.opts.tpl .ck{position:static}.btn-primary{padding:14px 28px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <span class="badge"><svg viewBox="0 0 38 26" fill="currentColor"><path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"/><path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"/></svg>Nova</span>
+    <span class="step-count" id="count">Langkah 1 dari 5</span>
+  </div>
+  <div class="stepper" id="stepper"><i></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- 1. Identitas Usaha (F-06) -->
+  <section class="panel show" data-step="1">
+    <h1>Ceritakan tentang usahamu</h1>
+    <p class="sub">Informasi ini membantu agen AI memahami usahamu. Cukup nama usaha yang wajib diisi.</p>
+    <div class="field"><label class="l" for="name">Nama usaha <em>*</em></label><input type="text" id="name" placeholder="Contoh: Warung Bu Sari" autocomplete="organization" /></div>
+    <div class="field"><label class="l" for="description">Deskripsi singkat usaha <span class="tag">Opsional</span></label><textarea id="description" placeholder="Apa yang kamu jual atau layani, siapa pelangganmu? Ini jadi konteks untuk agen AI."></textarea></div>
+    <div class="row">
+      <div class="field"><label class="l" for="city">Kota / lokasi <span class="tag">Opsional</span></label><input type="text" id="city" placeholder="Contoh: Bandung" /></div>
+      <div class="field"><label class="l" for="phone">Nomor telepon / HP usaha <span class="tag">Opsional</span></label><input type="tel" id="phone" inputmode="tel" placeholder="08xxxxxxxxxx" /></div>
+    </div>
+    <div class="field"><label class="l" for="address">Alamat usaha <span class="tag">Opsional</span></label><input type="text" id="address" placeholder="Jalan, nomor, kecamatan" autocomplete="street-address" /></div>
+    <div class="field"><label class="l" for="timezone">Zona waktu</label>
+      <select id="timezone"><option value="Asia/Jakarta" selected>WIB — Asia/Jakarta</option><option value="Asia/Makassar">WITA — Asia/Makassar</option><option value="Asia/Jayapura">WIT — Asia/Jayapura</option></select></div>
+  </section>
+
+  <!-- 2. Jenis & Template Usaha (F-07) -->
+  <section class="panel" data-step="2">
+    <h1>Usahamu bergerak di bidang apa?</h1>
+    <p class="sub">Pilih satu jenis usaha. Nova akan menyesuaikan agen dan saran awal dengan usahamu.</p>
+    <div class="opts tpl" id="tplOpts">
+      <label class="opt"><input type="radio" name="tpl" value="goods" data-kind="goods" /><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></svg></span><span><b>Produk</b><span class="d">Usaha jual beli barang atau produk fisik (toko, kuliner, retail, dll.)</span></span><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></label>
+      <label class="opt"><input type="radio" name="tpl" value="service" data-kind="service" /><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 005 5L21 13l-8 8-4-4 8-8zM3 21l4-4M5 5l4 4"/></svg></span><span><b>Jasa</b><span class="d">Usaha layanan seperti salon, bengkel, laundry, dan sejenisnya</span></span><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></label>
+    </div>
+  </section>
+
+  <!-- 3. Permasalahan UMKM (F-08) -->
+  <section class="panel" data-step="3">
+    <h1>Apa yang paling merepotkan?</h1>
+    <p class="sub">Boleh pilih lebih dari satu. Jawabanmu menentukan prioritas kerja tim agen AI.</p>
+    <div class="opts c2 multi" id="probOpts"></div>
+    <div class="reveal" id="otherBox"><label class="l" for="otherNote">Ceritakan masalah lainnya</label><textarea id="otherNote" placeholder="Tulis kendala yang kamu hadapi..."></textarea></div>
+  </section>
+
+  <!-- 4. Preferensi AI Agent (F-09, F-10, F-11) -->
+  <section class="panel" data-step="4">
+    <h1>Atur cara kerja agenmu</h1>
+    <p class="sub">Semua bisa diubah kapan saja dari pengaturan.</p>
+    <div class="sec">Tingkat kemandirian</div>
+    <div class="opts c2" id="autoOpts"></div>
+    <div class="sec">Gaya bicara agen</div>
+    <div class="opts c3" id="toneOpts"></div>
+    <div class="sec">Jam kerja kantor</div>
+    <div class="row">
+      <div class="field"><label class="l" for="workStart">Jam mulai</label><input type="time" id="workStart" value="08:00" /></div>
+      <div class="field"><label class="l" for="workEnd">Jam selesai</label><input type="time" id="workEnd" value="17:00" /></div>
+    </div>
+    <div class="sec">Laporan harian <span class="tag">Opsional</span></div>
+    <div class="sw"><div><b>Kirim laporan harian</b><span>Ringkasan keuangan, stok, dan pemasaran setiap hari.</span></div><label class="tg"><input type="checkbox" id="repOn" aria-label="Aktifkan laporan harian" /><i></i></label></div>
+    <div class="reveal" id="repBox"><label class="l" for="sendTime">Jam kirim</label><input type="time" id="sendTime" value="18:00" /></div>
+  </section>
+
+  <!-- 5. WhatsApp (F-12) -->
+  <section class="panel" data-step="5">
+    <h1>Hubungkan WhatsApp<span class="tag">Opsional</span></h1>
+    <p class="sub">Agen bisa membalas pelanggan lewat WhatsApp bisnismu. Kamu bisa melewati langkah ini dan menghubungkannya nanti.</p>
+    <div class="sec">Provider</div>
+    <div class="opts c3" id="provOpts"></div>
+    <div class="field" style="margin-top:18px"><label class="l" for="waNumber">Nomor WhatsApp bisnis</label><input type="tel" id="waNumber" inputmode="tel" placeholder="628xxxxxxxxxx" /><p class="hint">Gunakan format internasional tanpa tanda plus.</p></div>
+  </section>
+
+  <!-- 6. Rangkuman (F-13) -->
+  <section class="panel" data-step="6">
+    <h1>Nova siap bekerja untukmu</h1>
+    <p class="sub">Ini rangkuman setup usahamu. Tim agen AI sudah aktif dan siap membantu.</p>
+    <div class="sum" id="summary"></div>
+  </section>
+
+  <div class="foot" id="foot">
+    <button class="btn-ghost" id="back" hidden><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M16.25 10H3.75M3.75 10L8.75 5M3.75 10L8.75 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Kembali</button>
+    <div class="right">
+      <button class="skip" id="skip" hidden>Lewati dulu</button>
+      <button class="btn-primary" id="next"><span id="nextLabel">Lanjut</span><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><i></i><span id="toastMsg"></span></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const CK='<span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+const PROBLEMS=[["bookkeeping","Pembukuan keuangan berantakan"],["stock","Sulit memantau stok"],["marketing","Bingung membuat konten promosi"],["customer","Sulit membalas pelanggan"],["time","Waktu habis untuk tugas rutin"],["other","Lainnya"]];
+const AUTONOMY=[["ask_first","Tanyakan semua terlebih dahulu","Agent meminta persetujuanmu sebelum menjalankan tugas."],["allow_all","Izinkan semua","Agent langsung bekerja otomatis tanpa menunggu persetujuan."]];
+const TONES=[["friendly","Ramah","Hangat dan sopan"],["casual","Santai","Akrab dan ringan"],["formal","Formal","Baku dan profesional"]];
+const PROVS=[["fonnte","Fonnte","Lokal, mudah disiapkan"],["meta_cloud","Meta Cloud","API resmi WhatsApp"],["twilio","Twilio","Platform komunikasi global"]];
+const mk=(el,type,name,list,def)=>{$(el).innerHTML=list.map(([v,t,d])=>`<label class="opt"><input type="${type}" name="${name}" value="${v}" ${v===def?"checked":""}/><span>${d?`<b>${t}</b><span class="d">${d}</span>`:`<b style="margin:0">${t}</b>`}</span>${CK}</label>`).join("")};
+mk("probOpts","checkbox","prob",PROBLEMS.map(([v,t])=>[v,t,""]));
+mk("autoOpts","radio","auto",AUTONOMY,"ask_first");
+mk("toneOpts","radio","tone",TONES,"friendly");
+mk("provOpts","radio","prov",PROVS,"fonnte");
+
+const S={step:1,total:5};
+const names={goods:"Barang",service:"Jasa"};
+let tt;
+function toast(m,e){$("toastMsg").textContent=m;$("toast").classList.toggle("err",!!e);$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("show"),3200)}
+const val=n=>document.querySelector(`input[name=${n}]:checked`);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("probOpts").addEventListener("change",()=>$("otherBox").classList.toggle("show",!!document.querySelector("input[value=other]:checked")));
+$("repOn").addEventListener("change",e=>$("repBox").classList.toggle("show",e.target.checked));
+
+function render(){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("show",+p.dataset.step===S.step));
+  document.querySelectorAll("#stepper i").forEach((b,i)=>{b.className=i+1<S.step?"done":i+1===S.step?"now":""});
+  const done=S.step===6;
+  $("count").textContent=done?"Selesai":`Langkah ${S.step} dari ${S.total}`;
+  $("back").hidden=S.step===1||done;
+  $("skip").hidden=S.step!==5;
+  $("nextLabel").textContent=done?"Masuk ke dashboard":S.step===5?"Hubungkan":"Lanjut";
+  scrollTo({top:0,behavior:"smooth"});
+}
+function collect(){
+  const probs=[...document.querySelectorAll("input[name=prob]:checked")].map(i=>i.value);
+  return{
+    business:{name:$("name").value.trim(),description:$("description").value.trim()||null,city:$("city").value.trim()||null,address:$("address").value.trim()||null,phone:$("phone").value.trim()||null,timezone:$("timezone").value,template_id:val("tpl")?.value||null},
+    business_problems:probs.map(p=>({problem:p,note:p==="other"?$("otherNote").value.trim()||null:null})),
+    agent_preferences:{autonomy:val("auto").value,tone:val("tone").value,work_start:$("workStart").value,work_end:$("workEnd").value},
+    report_schedules:{is_active:$("repOn").checked,send_time:$("repOn").checked?$("sendTime").value:null},
+    whatsapp_connections:S.wa||null
+  };
+}
+function validate(){
+  if(S.step===1){const n=$("name");n.classList.toggle("invalid",!n.value.trim());if(!n.value.trim()){n.focus();toast("Nama usaha wajib diisi.",true);return false}}
+  if(S.step===2&&!val("tpl")){toast("Pilih satu jenis usaha dulu.",true);return false}
+  if(S.step===4&&$("workStart").value>=$("workEnd").value){toast("Jam selesai harus setelah jam mulai.",true);return false}
+  if(S.step===5){
+    const n=$("waNumber").value.replace(/\D/g,"");
+    if(n.length<9||n.length>15){$("waNumber").classList.add("invalid");$("waNumber").focus();toast("Masukkan nomor WhatsApp yang valid, atau pilih Lewati dulu.",true);return false}
+    $("waNumber").classList.remove("invalid");S.wa={provider:val("prov").value,phone_number:n};
+  }
+  return true;
+}
+function summary(){
+  const d=collect(),tpl=val("tpl"),tplName=tpl?tpl.closest(".opt").querySelector("b").textContent:"-";
+  const labels=Object.fromEntries(PROBLEMS),pl=d.business_problems.map(p=>p.problem==="other"&&p.note?`Lainnya: ${esc(p.note)}`:labels[p.problem]);
+  const au=AUTONOMY.find(a=>a[0]===d.agent_preferences.autonomy)[1],tn=TONES.find(t=>t[0]===d.agent_preferences.tone)[1];
+  const prov=S.wa?PROVS.find(p=>p[0]===S.wa.provider)[1]:null;
+  $("summary").innerHTML=`
+  <div class="card"><h3>Usahamu</h3><p><b>${esc(d.business.name)}</b></p><p style="color:var(--text-2)">${tplName} · ${names[tpl.dataset.kind]}${d.business.city?" · "+esc(d.business.city):""}</p></div>
+  <div class="card"><h3>Masalah utama</h3>${pl.length?`<ul>${pl.map(x=>`<li>${x}</li>`).join("")}</ul>`:`<p style="color:var(--text-2)">Belum ada yang dipilih.</p>`}</div>
+  <div class="card"><h3>3 agen AI aktif</h3><div class="agents">
+    <div class="agent"><b>Agen Keuangan</b><span><i class="dot"></i>Aktif</span></div>
+    <div class="agent"><b>Agen Pemasaran</b><span><i class="dot"></i>Aktif</span></div>
+    <div class="agent"><b>Agen Stok</b><span><i class="dot"></i>Aktif</span></div></div></div>
+  <div class="card"><h3>Pengaturan agen</h3>
+    <div class="kv">Kemandirian<b>${au}</b></div><div class="kv">Gaya bicara<b>${tn}</b></div>
+    <div class="kv">Jam kerja<b>${d.agent_preferences.work_start} – ${d.agent_preferences.work_end}</b></div>
+    <div class="kv">Laporan harian<b>${d.report_schedules.is_active?"Aktif, "+d.report_schedules.send_time:"Tidak aktif"}</b></div>
+    <div class="kv">WhatsApp<b>${prov?`Terhubung (${prov})`:"Belum terhubung"}</b></div></div>`;
+}
+function finish(){
+  const payload=collect();
+  /* TODO Supabase: insert ke businesses, business_problems, agent_preferences, report_schedules, whatsapp_connections;
+     set businesses.onboarding_completed_at = now(). Modal sambutan di dashboard tampil selama welcome_dismissed_at kosong. */
+  console.log("Setup payload",payload);
+  summary();S.step=6;render();
+}
+$("next").addEventListener("click",()=>{
+  if(S.step===6){toast("Membuka dashboard...");/* location.href="dashboard.html"; */return}
+  if(!validate())return;
+  S.step===5?finish():(S.step++,render());
+});
+$("skip").addEventListener("click",()=>{S.wa=null;finish()});
+$("back").addEventListener("click",()=>{if(S.step>1){S.step--;render()}});
+$("name").addEventListener("input",e=>e.target.classList.remove("invalid"));
+$("waNumber").addEventListener("input",e=>e.target.classList.remove("invalid"));
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text],input[type=tel]")){e.preventDefault();$("next").click()}});
+render();
+</script>
+</body>
+</html>

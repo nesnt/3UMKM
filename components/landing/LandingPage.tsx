@@ -45,7 +45,7 @@ export function LandingPage() {
               </p>
 
               <div className="hero-actions">
-                <Link href="/dashboard" className="btn btn-primary">
+                <Link href="/auth" className="btn btn-primary">
                   <span>Get Started</span>
                   <svg
                     className="icon-arrow"

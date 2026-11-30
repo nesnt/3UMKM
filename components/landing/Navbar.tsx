@@ -85,7 +85,7 @@ export function Navbar() {
         </nav>
 
         <div className="header-actions">
-          <Link href="/dashboard" className="btn btn-nav">
+          <Link href="/auth" className="btn btn-nav">
             Get Started
           </Link>
 
@@ -179,7 +179,7 @@ export function Navbar() {
             ))}
           </ul>
           <Link
-            href="/dashboard"
+            href="/auth"
             className="btn btn-primary"
             style={{ width: "100%" }}
             onClick={() => closeMobileDrawer(false)}

@@ -1,4 +1,4 @@
-/* Hallmark · shape: sticky-parallax landing · genre: atmospheric · theme: Nova Obsidian · v2.0.0
+/* Hallmark Â· shape: sticky-parallax landing Â· genre: atmospheric Â· theme: Nova Obsidian Â· v2.0.0
  * Scoped under .landing-root so it never collides with /dashboard styles. */
 .landing-root {
   /* Surface & Canvas Palette */
@@ -350,7 +350,7 @@
   margin-top: clamp(0.25rem, 2.2vh, 1.85rem);
 }
 
-/* Eyebrow Line: BUILD • LAUNCH • GROW */
+/* Eyebrow Line: BUILD â€¢ LAUNCH â€¢ GROW */
 .landing-root .hero-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -451,8 +451,8 @@
   padding: clamp(0.85rem, 1.32vw, 1.2rem) clamp(1.6rem, 2.6vw, 2.4rem);
   min-height: clamp(2.95rem, 4.65vw, 4.2rem);
   gap: clamp(0.75rem, 1.25vw, 1.1rem);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .landing-root .btn-secondary:hover {
@@ -478,8 +478,8 @@
   inset: 0;
   z-index: 50;
   background-color: var(--bg-backdrop);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   padding: 1.5rem;
   opacity: 0;
   transition: opacity var(--dur-base) var(--ease-out);
@@ -549,8 +549,8 @@
 
 .landing-root dialog.nova-dialog::backdrop {
   background-color: var(--bg-backdrop);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .landing-root .dialog-inner {

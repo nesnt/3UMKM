@@ -1,5 +1,7 @@
 "use client";
 
+import type { User } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -8,6 +10,12 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  createClient,
+  ensureUserBusiness,
+  type BusinessRecord,
+  type UserProfile,
+} from "@/lib/supabase";
 import { INITIAL_PROJECTS } from "./data";
 import type { ProjectEnvironment, ProjectItem } from "./types";
 
@@ -24,6 +32,14 @@ interface CreateProjectInput {
 }
 
 interface DashboardContextValue {
+  user: User | null;
+  profile: UserProfile | null;
+  business: BusinessRecord | null;
+  stockCount: number;
+  authLoading: boolean;
+  refreshWorkspace: () => Promise<void>;
+  refreshStockCount: () => Promise<void>;
+  signOut: () => Promise<void>;
   projects: ProjectItem[];
   loading: boolean;
   sidebarOpen: boolean;
@@ -54,6 +70,13 @@ export function DashboardProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [business, setBusiness] = useState<BusinessRecord | null>(null);
+  const [stockCount, setStockCount] = useState(0);
+  const [authLoading, setAuthLoading] = useState(true);
+
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -88,14 +111,143 @@ export function DashboardProvider({
     []
   );
 
+  const businessId = business?.id;
+  const refreshStockCount = useCallback(async () => {
+    if (!businessId) return;
+    const supabase = createClient();
+    const { count } = await supabase
+      .from("products")
+      .select("id", { head: true, count: "exact" })
+      .eq("business_id", businessId)
+      .eq("item_type", "goods")
+      .is("deleted_at", null);
+    setStockCount(count ?? 0);
+  }, [businessId]);
+
+  const refreshWorkspace = useCallback(async () => {
+    const supabase = createClient();
+    setAuthLoading(true);
+    try {
+      const {
+        data: { user: currentUser },
+      } = await supabase.auth.getUser();
+
+      if (!currentUser) {
+        setUser(null);
+        setProfile(null);
+        setBusiness(null);
+        setStockCount(0);
+        return;
+      }
+
+      setUser(currentUser);
+      const ws = await ensureUserBusiness(supabase, currentUser);
+      setProfile(ws.profile);
+      setBusiness(ws.business);
+
+      const { count } = await supabase
+        .from("products")
+        .select("id", { head: true, count: "exact" })
+        .eq("business_id", ws.business.id)
+        .eq("item_type", "goods")
+        .is("deleted_at", null);
+      setStockCount(count ?? 0);
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat data workspace Supabase."
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [showToast]);
+
+  const signOut = useCallback(async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setBusiness(null);
+    setStockCount(0);
+    router.push("/auth");
+    router.refresh();
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+
+    const loadInitial = async () => {
+      try {
+        const {
+          data: { user: currentUser },
+        } = await supabase.auth.getUser();
+
+        if (!active) return;
+        if (!currentUser) {
+          setUser(null);
+          setProfile(null);
+          setBusiness(null);
+          setStockCount(0);
+          return;
+        }
+
+        setUser(currentUser);
+        const ws = await ensureUserBusiness(supabase, currentUser);
+        if (!active) return;
+        setProfile(ws.profile);
+        setBusiness(ws.business);
+
+        const { count } = await supabase
+          .from("products")
+          .select("id", { head: true, count: "exact" })
+          .eq("business_id", ws.business.id)
+          .eq("item_type", "goods")
+          .is("deleted_at", null);
+        if (active) setStockCount(count ?? 0);
+      } catch (err) {
+        if (active) {
+          showToast(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat data workspace Supabase."
+          );
+        }
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    };
+
+    void loadInitial();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        void loadInitial();
+      } else if (event === "SIGNED_OUT") {
+        setUser(null);
+        setProfile(null);
+        setBusiness(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [showToast]);
+
   const triggerRefresh = useCallback(() => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     setLoading(true);
+    void refreshWorkspace();
     refreshTimerRef.current = setTimeout(() => {
       setLoading(false);
-      showToast("Workspace telemetry synced.");
+      showToast("Data workspace disinkronkan.");
     }, 550);
-  }, [showToast]);
+  }, [refreshWorkspace, showToast]);
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
@@ -144,7 +296,7 @@ export function DashboardProvider({
             ...item,
             status: "live",
             updatedMins: 0,
-            logs: `[Just now] Manual redeploy triggered by Raka Pratama\n[Just now] Build succeeded in ${item.duration}s\n[Just now] Live at https://${item.domain}`,
+            logs: `[Just now] Manual redeploy triggered\n[Just now] Build succeeded in ${item.duration}s\n[Just now] Live at https://${item.domain}`,
           };
         })
       );
@@ -234,6 +386,14 @@ export function DashboardProvider({
   return (
     <DashboardContext.Provider
       value={{
+        user,
+        profile,
+        business,
+        stockCount,
+        authLoading,
+        refreshWorkspace,
+        refreshStockCount,
+        signOut,
         projects,
         loading,
         sidebarOpen,

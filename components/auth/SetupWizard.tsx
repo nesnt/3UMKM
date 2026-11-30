@@ -140,14 +140,15 @@ export function SetupWizard({
   } | null>(null);
 
   useEffect(() => {
-    if (isVisible) {
-      const id = requestAnimationFrame(() => {
+    const id = requestAnimationFrame(() => {
+      if (isVisible) {
         setIsShown(true);
         nameInputRef.current?.focus();
-      });
-      return () => cancelAnimationFrame(id);
-    }
-    setIsShown(false);
+      } else {
+        setIsShown(false);
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [isVisible]);
 
   const scrollTop = () => {

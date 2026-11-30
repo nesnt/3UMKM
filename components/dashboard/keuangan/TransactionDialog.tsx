@@ -1,0 +1,663 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase";
+import {
+  formatRupiah,
+  formatShortDate,
+  type ProductRow,
+  type TransactionCategoryRow,
+  type TransactionItemDraft,
+  type TransactionWithMeta,
+  type TxnType,
+} from "./types";
+
+export type TransactionDrawerMode = "view" | "edit" | "create";
+
+interface TransactionItemDetail {
+  id: string;
+  product_name: string;
+  unit: string;
+  quantity: number;
+  unit_price: number;
+}
+
+interface TransactionDialogProps {
+  open: boolean;
+  mode: TransactionDrawerMode;
+  editing: TransactionWithMeta | null;
+  defaultDate: string;
+  categories: TransactionCategoryRow[];
+  products: ProductRow[];
+  saving: boolean;
+  onClose: () => void;
+  onSwitchToEdit: () => void;
+  onRequestDelete: (txn: TransactionWithMeta) => void;
+  onSubmit: (payload: {
+    type: TxnType;
+    category_id: number | null;
+    amount: number;
+    description: string;
+    transaction_date: string;
+    items: TransactionItemDraft[];
+  }) => Promise<void>;
+}
+
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+}
+
+export function TransactionDialog({
+  open,
+  mode,
+  editing,
+  defaultDate,
+  categories,
+  products,
+  saving,
+  onClose,
+  onSwitchToEdit,
+  onRequestDelete,
+  onSubmit,
+}: TransactionDialogProps) {
+  const firstIncomeCat = categories.find((c) => c.type === "income");
+  const [type, setType] = useState<TxnType>(editing?.type ?? "income");
+  const [categoryId, setCategoryId] = useState<string>(
+    editing?.category_id
+      ? String(editing.category_id)
+      : firstIncomeCat
+        ? String(firstIncomeCat.id)
+        : ""
+  );
+  const [amount, setAmount] = useState<string>(
+    editing ? String(editing.amount) : ""
+  );
+  const [description, setDescription] = useState<string>(
+    editing?.description ?? ""
+  );
+  const [transactionDate, setTransactionDate] = useState<string>(
+    editing?.transaction_date ?? defaultDate
+  );
+  const [items, setItems] = useState<TransactionItemDraft[]>([]);
+  const [detailItems, setDetailItems] = useState<TransactionItemDetail[]>([]);
+  const [loadingItems, setLoadingItems] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const filteredCategories = useMemo(
+    () => categories.filter((c) => c.type === type),
+    [categories, type]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, saving, onClose]);
+
+  useEffect(() => {
+    let active = true;
+    const targetId = editing?.id;
+    const hasItems = (editing?.items_count ?? 0) > 0;
+    if (!open || mode !== "view" || !targetId || !hasItems) {
+      return;
+    }
+
+    const loadItems = async () => {
+      setLoadingItems(true);
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from("transaction_items")
+          .select("id, product_id, quantity, unit_price")
+          .eq("transaction_id", targetId);
+
+        if (!active || !data) return;
+        const productMap = new Map(products.map((p) => [p.id, p]));
+        setDetailItems(
+          data.map((row) => {
+            const prod = productMap.get(row.product_id);
+            return {
+              id: row.id,
+              product_name: prod?.name ?? "Produk",
+              unit: prod?.unit ?? "pcs",
+              quantity: Number(row.quantity) || 0,
+              unit_price: Number(row.unit_price) || 0,
+            };
+          })
+        );
+      } finally {
+        if (active) setLoadingItems(false);
+      }
+    };
+
+    void loadItems();
+    return () => {
+      active = false;
+    };
+  }, [open, mode, editing?.id, editing?.items_count, products]);
+
+  const handleTypeChange = (nextType: TxnType) => {
+    setType(nextType);
+    const match = categories.find((c) => c.type === nextType);
+    setCategoryId(match ? String(match.id) : "");
+    if (nextType === "expense") {
+      setItems([]);
+    }
+  };
+
+  const handleAddItem = () => {
+    if (products.length === 0) return;
+    const first = products[0]!;
+    const nextItems = [
+      ...items,
+      {
+        product_id: first.id,
+        quantity: 1,
+        unit_price: Number(first.price) || 0,
+      },
+    ];
+    setItems(nextItems);
+    const total = nextItems.reduce(
+      (sum, it) => sum + it.quantity * it.unit_price,
+      0
+    );
+    if (total > 0) setAmount(String(total));
+  };
+
+  const handleItemChange = (
+    idx: number,
+    patch: Partial<TransactionItemDraft>
+  ) => {
+    const nextItems = items.map((it, i) => {
+      if (i !== idx) return it;
+      const updated = { ...it, ...patch };
+      if (patch.product_id) {
+        const prod = products.find((p) => p.id === patch.product_id);
+        if (prod) updated.unit_price = Number(prod.price) || 0;
+      }
+      return updated;
+    });
+    setItems(nextItems);
+    const total = nextItems.reduce(
+      (sum, it) => sum + it.quantity * it.unit_price,
+      0
+    );
+    if (total > 0) setAmount(String(total));
+  };
+
+  const handleRemoveItem = (idx: number) => {
+    const nextItems = items.filter((_, i) => i !== idx);
+    setItems(nextItems);
+    if (nextItems.length > 0) {
+      const total = nextItems.reduce(
+        (sum, it) => sum + it.quantity * it.unit_price,
+        0
+      );
+      setAmount(String(total));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setFormError("Nominal transaksi harus lebih dari 0.");
+      return;
+    }
+
+    if (!transactionDate) {
+      setFormError("Tanggal transaksi wajib diisi.");
+      return;
+    }
+
+    try {
+      await onSubmit({
+        type,
+        category_id: categoryId ? Number(categoryId) : null,
+        amount: parsedAmount,
+        description: description.trim(),
+        transaction_date: transactionDate,
+        items: type === "income" && mode === "create" ? items : [],
+      });
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Gagal menyimpan transaksi."
+      );
+    }
+  };
+
+  const numericAmount = Number(amount) || 0;
+  const isView = mode === "view" && Boolean(editing);
+
+  return (
+    <div
+      className={`drawer-backdrop${open ? " is-open" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="txn-dialog-title"
+      hidden={!open}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <aside className="drawer-panel keu-drawer-panel">
+        <div className="drawer-header">
+          <div>
+            <h2 id="txn-dialog-title" className="panel-title">
+              {isView
+                ? "Detail Transaksi"
+                : mode === "edit"
+                  ? "Edit Transaksi"
+                  : "Tambah Transaksi"}
+            </h2>
+            <p className="panel-caption">
+              {isView
+                ? "Informasi lengkap transaksi keuangan usaha."
+                : mode === "edit"
+                  ? "Perbarui rincian transaksi keuangan usaha."
+                  : "Catat pemasukan atau pengeluaran usaha ke Supabase."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-glass btn-icon"
+            aria-label="Tutup panel"
+            disabled={saving}
+            onClick={onClose}
+          >
+            ✕
+          </button>
+        </div>
+
+        {isView && editing ? (
+          <>
+            <div className="drawer-body">
+              <div className="keu-hero-card">
+                <div className="keu-hero-top">
+                  <span className="keu-preview-label">
+                    {editing.type === "income"
+                      ? "Pemasukan Usaha"
+                      : "Pengeluaran Usaha"}
+                  </span>
+                  <span
+                    className={`status-badge ${
+                      editing.type === "income"
+                        ? "keu-badge-income"
+                        : "keu-badge-expense"
+                    }`}
+                  >
+                    {editing.type === "income" ? "Pemasukan" : "Pengeluaran"}
+                  </span>
+                </div>
+                <div
+                  className={`keu-hero-amount ${
+                    editing.type === "income"
+                      ? "keu-text-income"
+                      : "keu-text-expense"
+                  }`}
+                >
+                  {editing.type === "income" ? "+" : "-"}
+                  {formatRupiah(Number(editing.amount) || 0)}
+                </div>
+              </div>
+
+              <div className="keu-meta-card">
+                <div className="keu-meta-item">
+                  <span className="detail-label">Tanggal Transaksi</span>
+                  <span className="detail-val">
+                    {formatShortDate(editing.transaction_date)}
+                  </span>
+                </div>
+                <div className="keu-meta-item">
+                  <span className="detail-label">Kategori</span>
+                  <span className="detail-val">
+                    {editing.category_name ?? "Tanpa kategori"}
+                  </span>
+                </div>
+                <div className="keu-meta-item">
+                  <span className="detail-label">Sumber Pencatatan</span>
+                  <span className="detail-val">
+                    <span
+                      className={`keu-source-pill${editing.task_id ? " is-ai" : ""}`}
+                    >
+                      {editing.task_id ? "Otomatis AI" : "Manual"}
+                    </span>
+                  </span>
+                </div>
+                <div className="keu-meta-item">
+                  <span className="detail-label">ID Transaksi</span>
+                  <span className="detail-val mono-val">
+                    {editing.id.slice(0, 8)}
+                  </span>
+                </div>
+                <div className="keu-meta-item">
+                  <span className="detail-label">Dibuat Pada</span>
+                  <span className="detail-val">
+                    {formatDateTime(editing.created_at)}
+                  </span>
+                </div>
+                <div className="keu-meta-item">
+                  <span className="detail-label">Terakhir Diperbarui</span>
+                  <span className="detail-val">
+                    {formatDateTime(editing.updated_at)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="keu-detail-block">
+                <span className="detail-label">Deskripsi / Catatan</span>
+                <p className="keu-detail-desc">
+                  {editing.description || "Tidak ada catatan tambahan."}
+                </p>
+              </div>
+
+              {editing.items_count > 0 && (
+                <div className="keu-items-box">
+                  <div className="keu-items-head">
+                    <span className="keu-items-title">
+                      Item Produk Terjual ({editing.items_count})
+                    </span>
+                  </div>
+                  {loadingItems ? (
+                    <span className="skeleton-line" style={{ width: "100%" }} />
+                  ) : (
+                    <ul className="keu-detail-items">
+                      {detailItems.map((it) => (
+                        <li key={it.id} className="keu-detail-item-row">
+                          <span>
+                            {it.product_name} ({it.quantity} {it.unit})
+                          </span>
+                          <span className="mono-val">
+                            {formatRupiah(it.quantity * it.unit_price)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="keu-drawer-footer">
+              <button
+                type="button"
+                className="btn btn-danger-ghost"
+                disabled={saving}
+                onClick={() => onRequestDelete(editing)}
+              >
+                Hapus
+              </button>
+              <button
+                type="button"
+                className="btn btn-glass"
+                disabled={saving}
+                onClick={onClose}
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                disabled={saving}
+                onClick={onSwitchToEdit}
+              >
+                Edit Transaksi
+              </button>
+            </div>
+          </>
+        ) : (
+          <form className="keu-drawer-form" onSubmit={handleSubmit}>
+            <div className="drawer-body">
+              {formError && (
+                <div className="error-banner" role="alert">
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <div className="keu-hero-card">
+                <div className="keu-hero-top">
+                  <span className="keu-preview-label">
+                    {type === "income"
+                      ? "Total Pemasukan"
+                      : "Total Pengeluaran"}
+                  </span>
+                  <span
+                    className={`status-badge ${
+                      type === "income"
+                        ? "keu-badge-income"
+                        : "keu-badge-expense"
+                    }`}
+                  >
+                    {type === "income" ? "Pemasukan" : "Pengeluaran"}
+                  </span>
+                </div>
+                <div
+                  className={`keu-hero-amount ${
+                    type === "income" ? "keu-text-income" : "keu-text-expense"
+                  }`}
+                >
+                  {type === "income" ? "+" : "-"}
+                  {formatRupiah(numericAmount)}
+                </div>
+              </div>
+
+              <div className="field">
+                <label>Tipe Transaksi</label>
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-label="Pilih tipe transaksi"
+                  style={{ width: "100%" }}
+                >
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    style={{ flex: 1 }}
+                    aria-pressed={type === "income"}
+                    disabled={
+                      saving || Boolean(editing && editing.items_count > 0)
+                    }
+                    onClick={() => handleTypeChange("income")}
+                  >
+                    Pemasukan
+                  </button>
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    style={{ flex: 1 }}
+                    aria-pressed={type === "expense"}
+                    disabled={
+                      saving || Boolean(editing && editing.items_count > 0)
+                    }
+                    onClick={() => handleTypeChange("expense")}
+                  >
+                    Pengeluaran
+                  </button>
+                </div>
+              </div>
+
+              <div className="keu-form-grid">
+                <div className="field">
+                  <label htmlFor="txn-date">Tanggal</label>
+                  <input
+                    id="txn-date"
+                    type="date"
+                    required
+                    className="text-input"
+                    value={transactionDate}
+                    disabled={saving}
+                    onChange={(e) => setTransactionDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="txn-category">Kategori</label>
+                  <select
+                    id="txn-category"
+                    className="select-input"
+                    value={categoryId}
+                    disabled={saving}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                  >
+                    <option value="">Tanpa kategori</option>
+                    {filteredCategories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="txn-amount">Nominal (Rp)</label>
+                <input
+                  id="txn-amount"
+                  type="number"
+                  min={1}
+                  step="any"
+                  required
+                  className="text-input"
+                  placeholder="Contoh: 150000"
+                  value={amount}
+                  disabled={saving}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="txn-desc">Deskripsi / Catatan</label>
+                <textarea
+                  id="txn-desc"
+                  rows={4}
+                  className="text-input keu-textarea"
+                  placeholder="Contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
+                  value={description}
+                  disabled={saving}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+
+              {type === "income" && mode === "create" && products.length > 0 && (
+                <div className="keu-items-box">
+                  <div className="keu-items-head">
+                    <div>
+                      <span className="keu-items-title">
+                        Item Produk Terjual (Opsional)
+                      </span>
+                      <p className="keu-items-sub">
+                        Otomatis memotong stok barang di modul Stok saat
+                        disimpan.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="filter-pill"
+                      disabled={saving}
+                      onClick={handleAddItem}
+                    >
+                      + Item
+                    </button>
+                  </div>
+
+                  {items.length > 0 && (
+                    <div className="keu-items-list">
+                      {items.map((item, idx) => (
+                        <div key={idx} className="keu-item-row">
+                          <select
+                            className="select-input"
+                            aria-label="Pilih produk"
+                            value={item.product_id}
+                            disabled={saving}
+                            onChange={(e) =>
+                              handleItemChange(idx, {
+                                product_id: e.target.value,
+                              })
+                            }
+                          >
+                            {products.map((prod) => (
+                              <option key={prod.id} value={prod.id}>
+                                {prod.name} (Stok: {prod.stock_qty ?? 0}{" "}
+                                {prod.unit})
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            min={1}
+                            className="text-input keu-qty-input"
+                            aria-label="Jumlah"
+                            value={item.quantity}
+                            disabled={saving}
+                            onChange={(e) =>
+                              handleItemChange(idx, {
+                                quantity: Math.max(
+                                  1,
+                                  Number(e.target.value) || 1
+                                ),
+                              })
+                            }
+                          />
+                          <span className="keu-item-subtotal">
+                            {formatRupiah(item.quantity * item.unit_price)}
+                          </span>
+                          <button
+                            type="button"
+                            className="row-action-btn"
+                            aria-label="Hapus item"
+                            disabled={saving}
+                            onClick={() => handleRemoveItem(idx)}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="keu-drawer-footer">
+              <button
+                type="button"
+                className="btn btn-glass"
+                disabled={saving}
+                onClick={onClose}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                disabled={saving}
+              >
+                {saving
+                  ? "Menyimpan…"
+                  : mode === "edit"
+                    ? "Simpan Perubahan"
+                    : "Simpan Transaksi"}
+              </button>
+            </div>
+          </form>
+        )}
+      </aside>
+    </div>
+  );
+}

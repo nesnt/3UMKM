@@ -1,0 +1,431 @@
+/* Keuangan Module Helpers + Print/PDF Styles */
+.keu-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.keu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.keu-items-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+}
+
+.keu-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.keu-items-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.keu-items-sub {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.keu-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.keu-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.keu-qty-input {
+  width: 72px;
+  text-align: center;
+}
+
+.keu-item-subtotal {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.keu-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding-top: 0.35rem;
+}
+
+.keu-drawer-panel {
+  background-color: rgba(15, 17, 24, 0.96);
+  color-scheme: dark;
+}
+
+.keu-drawer-panel .text-input,
+.keu-drawer-panel .select-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 0.9rem;
+  background-color: rgba(255, 255, 255, 0.055);
+}
+
+.keu-drawer-panel .text-input:focus,
+.keu-drawer-panel .select-input:focus {
+  outline: none;
+  border-color: var(--focus-ring);
+  background-color: rgba(255, 255, 255, 0.085);
+}
+
+.keu-drawer-form {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.keu-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 14px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.025) 100%
+  );
+  border: 1px solid var(--border-glass);
+}
+
+.keu-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.keu-preview-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.keu-hero-amount {
+  font-size: 1.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.keu-meta-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.15rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-rule);
+}
+
+.keu-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.keu-textarea {
+  height: auto !important;
+  min-height: 96px;
+  padding: 0.75rem 0.9rem !important;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.keu-drawer-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem 1.4rem 1.25rem;
+  border-top: 1px solid var(--border-rule);
+  background-color: rgba(15, 17, 24, 0.98);
+}
+
+.keu-detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-rule);
+}
+
+.keu-detail-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.keu-detail-items {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.keu-detail-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.keu-text-income {
+  color: var(--status-live-ink);
+}
+
+.keu-text-expense {
+  color: var(--status-fail-ink);
+}
+
+.keu-badge-income {
+  background-color: var(--status-live-bg);
+  border-color: var(--status-live-border);
+  color: var(--status-live-ink);
+}
+
+.keu-badge-expense {
+  background-color: var(--status-fail-bg);
+  border-color: var(--status-fail-border);
+  color: var(--status-fail-ink);
+}
+
+.keu-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 500;
+  border: 1px solid var(--border-rule);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+}
+
+.keu-source-pill.is-ai {
+  background-color: var(--status-build-bg);
+  border-color: var(--status-build-border);
+  color: var(--status-build-ink);
+}
+
+.keu-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.keu-print-only {
+  display: none;
+}
+
+@media (max-width: 580px) {
+  .keu-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .keu-item-row {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+}
+
+/* Print / Export PDF Styling (F-21) — Laporan Resmi Siap Cetak */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  .ambient-stage,
+  .sidebar,
+  .topbar,
+  .workspace-toolbar,
+  .error-banner,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-shell.is-sidebar-collapsed {
+    padding-left: 0 !important;
+  }
+
+  .main-content {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #111827 !important;
+    font-size: 11pt !important;
+  }
+
+  .keu-print-only {
+    display: block !important;
+    color: #111827;
+  }
+
+  .keu-print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #111827;
+  }
+
+  .keu-print-header h2 {
+    font-size: 16pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+  }
+
+  .keu-print-header p {
+    font-size: 9.5pt;
+    color: #4b5563;
+    margin: 2px 0 0;
+  }
+
+  .keu-print-meta {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #4b5563;
+  }
+
+  .keu-print-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .keu-print-kpi {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: #f9fafb !important;
+  }
+
+  .keu-print-kpi-label {
+    display: block;
+    font-size: 8pt;
+    color: #6b7280;
+    margin-bottom: 3px;
+  }
+
+  .keu-print-kpi-val {
+    display: block;
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: #111827;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .keu-print-kpi-sub {
+    display: block;
+    font-size: 7.5pt;
+    color: #4b5563;
+    margin-top: 2px;
+  }
+
+  .keu-print-section-title {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 14px 0 6px;
+  }
+
+  .keu-print-chart-box {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 10px 12px 6px;
+    margin-bottom: 14px;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .keu-print-chart-svg {
+    height: 175px !important;
+  }
+
+  .keu-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .keu-print-table th {
+    background: #f3f4f6 !important;
+    color: #111827;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 8px;
+    border: 1px solid #d1d5db;
+  }
+
+  .keu-print-table td {
+    padding: 6px 8px;
+    border: 1px solid #e5e7eb;
+    color: #1f2937;
+    vertical-align: top;
+  }
+
+  .keu-print-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .keu-print-table tfoot td {
+    font-weight: 700;
+    background: #f9fafb !important;
+    border-top: 1.5px solid #9ca3af;
+  }
+
+  .keu-print-in {
+    color: #047857 !important;
+    font-weight: 600;
+  }
+
+  .keu-print-out {
+    color: #b91c1c !important;
+    font-weight: 600;
+  }
+}

@@ -13,7 +13,17 @@ import { getSectionByPathname, SECTION_META } from "./data";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { sidebarOpen, sidebarCollapsed, setSidebarOpen } = useDashboard();
+  const {
+    sidebarOpen,
+    sidebarCollapsed,
+    setSidebarOpen,
+    user,
+    profile,
+    business,
+    stockCount,
+    authLoading,
+    signOut,
+  } = useDashboard();
   const activeSection = getSectionByPathname(pathname);
   const [userSummary, setUserSummary] = useState<UserWorkspaceSummary | null>(
     null
@@ -41,6 +51,30 @@ export function Sidebar() {
   }, []);
 
   const closeSidebar = () => setSidebarOpen(false);
+
+  const displayName =
+    profile?.full_name ||
+    userSummary?.fullName ||
+    (user?.user_metadata?.full_name as string | undefined) ||
+    user?.email?.split("@")[0] ||
+    (authLoading ? "Memuat…" : "Tamu Nova");
+
+  const displayBusiness =
+    business?.name ||
+    userSummary?.businessName ||
+    (authLoading ? "Menyiapkan usaha…" : "Workspace 3UMKM");
+
+  const initials =
+    userSummary?.initials ||
+    displayName
+      .replace(/\(.*?\)/g, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") ||
+    "NV";
 
   return (
     <>
@@ -224,7 +258,7 @@ export function Sidebar() {
                   </svg>
                   <span>Stok</span>
                   <span className="nav-count" id="nav-project-count">
-                    0
+                    {stockCount}
                   </span>
                 </Link>
               </li>
@@ -359,19 +393,38 @@ export function Sidebar() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="profile-chip">
+          <div className="profile-chip" title={`${displayName} · ${displayBusiness}`}>
             <div className="avatar" aria-hidden="true">
-              {userSummary?.initials || "NV"}
+              {initials}
             </div>
             <div className="profile-meta">
-              <p className="profile-name">
-                {userSummary?.fullName || "Tamu Nova"}
-              </p>
-              <p className="profile-role">
-                {userSummary?.businessName || "Belum masuk"}
-              </p>
+              <p className="profile-name">{displayName}</p>
+              <p className="profile-role">{displayBusiness}</p>
             </div>
           </div>
+          <button
+            type="button"
+            className="back-link"
+            title="Keluar dari akun"
+            onClick={() => void signOut()}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6.2 2.5H3.8C3.1 2.5 2.5 3.1 2.5 3.8V12.2C2.5 12.9 3.1 13.5 3.8 13.5H6.2M10.5 11L13.5 8L10.5 5M13.5 8H6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Keluar</span>
+          </button>
           <Link href="/" className="back-link" title="Back to Landing Page">
             <svg
               width="14"

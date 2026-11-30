@@ -1,25 +1,25 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import type { Database } from "./database.types";
 
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://ztcnhzzcnskfausihjwm.supabase.co";
+let browserClient: SupabaseClient<Database> | null = null;
 
-const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_ctixMriNxyRwGEMO1yfVUQ_Gn0X3Yla";
-
-let browserClient: SupabaseClient | null = null;
-
-export function getSupabaseBrowserClient(): SupabaseClient {
+/**
+ * Mengembalikan singleton Supabase Browser Client bertipe penuh (`Database`).
+ * Gunakan di Client Components ("use client"), misalnya untuk CRUD Stok,
+ * Keuangan, serta Realtime subscription.
+ */
+export function createClient(): SupabaseClient<Database> {
   if (!browserClient) {
-    browserClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    });
+    browserClient = createBrowserClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
   }
   return browserClient;
+}
+
+export function getSupabaseBrowserClient(): SupabaseClient<Database> {
+  return createClient();
 }

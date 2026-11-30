@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nova — A modern platform to design, build and grow your ideas faster." />
+  <meta name="theme-color" content="#15161a" />
+  <title>Nova — Turn Ideas Into Real Products</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Nova Landing Page — Design Tokens & Production Styles */
+    :root {
+      /* Surface & Canvas Palette (measured from reference) */
+      --bg-base: #131418;
+      --bg-deep: #111214;
+      --bg-mid: #17181c;
+      --bg-glow-tl: #31323b;
+      --bg-glow-tl-soft: #23242b;
+      --bg-btn-secondary: rgba(21, 22, 26, 0.72);
+      --bg-btn-secondary-hover: rgba(38, 40, 48, 0.88);
+      --bg-dialog: rgba(20, 21, 26, 0.96);
+      --bg-dialog-surface: rgba(255, 255, 255, 0.04);
+      --bg-backdrop: rgba(8, 9, 12, 0.74);
+
+      /* Foreground & Text Tokens */
+      --text-primary: #ffffff;
+      --text-nav: #f3f4f9;
+      --text-eyebrow: #eef0f7;
+      --text-secondary: #b1b3bb;
+      --text-muted: #7f828d;
+      --text-on-light: #0a0b0e;
+
+      /* Accent & Interactive Tokens */
+      --accent-pill: #fefefe;
+      --accent-pill-hover: #eaecef;
+      --border-secondary: rgba(255, 255, 255, 0.24);
+      --border-secondary-hover: rgba(255, 255, 255, 0.48);
+      --border-dialog: rgba(255, 255, 255, 0.12);
+      --focus-ring: #dce3ff;
+      --status-success: #8be2b4;
+      --status-error: #ff9a9a;
+
+      /* Typography */
+      --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      /* Radii */
+      --radius-pill: 9999px;
+      --radius-lg: 20px;
+      --radius-md: 12px;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-fast: 160ms;
+      --dur-base: 240ms;
+
+      /* Layout Scale */
+      --container-max: 1440px;
+      --gutter-x: clamp(1.5rem, 6.2vw, 6.4rem);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: clip;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      overflow-x: clip;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Skip Link for Accessibility */
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 1rem;
+      z-index: 100;
+      padding: 0.75rem 1.25rem;
+      background-color: var(--accent-pill);
+      color: var(--text-on-light);
+      font-weight: 600;
+      border-radius: var(--radius-pill);
+      text-decoration: none;
+    }
+
+    .skip-link:focus-visible {
+      top: 1rem;
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 3px;
+    }
+
+    /* Focus-Visible (instant, high-contrast) */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 3px;
+    }
+
+    /* Hero Full-Viewport Stage */
+    .hero-stage {
+      position: relative;
+      width: 100%;
+      min-height: 100dvh;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+      overflow: clip;
+      /* Exact ambient studio lighting: cool top-left sheen fading to obsidian */
+      background:
+        radial-gradient(62% 56% at 6% 4%, var(--bg-glow-tl) 0%, var(--bg-glow-tl-soft) 32%, transparent 74%),
+        radial-gradient(50% 60% at 88% 8%, var(--bg-deep) 0%, transparent 65%),
+        linear-gradient(155deg, var(--bg-mid) 0%, var(--bg-base) 58%, var(--bg-deep) 100%);
+    }
+
+    /* Subtle Film-Grain Texture to prevent dark gradient banding */
+    .hero-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* 3D Luminous Wave Artwork Layer */
+    .wave-canvas-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .wave-svg {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.015);
+      transform-origin: 78% 72%;
+      will-change: transform;
+    }
+
+    /* Main Centered Container */
+    .page-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-width: 0;
+      max-width: var(--container-max);
+      min-height: 100dvh;
+      margin-inline: auto;
+      padding-inline: var(--gutter-x);
+      padding-block: clamp(1.4rem, 4.4vh, 3rem) clamp(2.25rem, 6.5vh, 4.25rem);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header / Navbar */
+    .site-header {
+      width: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: clamp(2rem, 7.2vw, 6.5rem);
+      padding-top: clamp(0.2rem, 0.7vh, 0.65rem);
+    }
+
+    /* Brand Logo */
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(0.5rem, 0.85vw, 0.78rem);
+      text-decoration: none;
+      color: var(--text-primary);
+      justify-self: start;
+      margin-left: -0.35rem;
+      border-radius: 8px;
+      padding: 0.2rem 0.35rem;
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+
+    .brand:hover {
+      opacity: 0.9;
+    }
+
+    .brand-mark {
+      width: clamp(1.8rem, 2.9vw, 2.65rem);
+      height: auto;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.52vw, 2.32rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    /* Primary Nav Links */
+    .primary-nav {
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: clamp(1.75rem, 4.85vw, 4.45rem);
+    }
+
+    .nav-link {
+      position: relative;
+      display: inline-block;
+      color: var(--text-nav);
+      text-decoration: none;
+      font-size: clamp(0.92rem, 1.18vw, 1.08rem);
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      padding-block: 0.35rem;
+      transition: color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+    }
+
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background-color: var(--text-primary);
+      opacity: 0;
+      transform: scaleX(0.4);
+      transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-out);
+    }
+
+    .nav-link:hover,
+    .nav-link[aria-current="page"] {
+      color: var(--text-primary);
+    }
+
+    .nav-link:hover::after {
+      opacity: 0.85;
+      transform: scaleX(1);
+    }
+
+    /* Header CTA & Mobile Menu Controls */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      justify-self: end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-body);
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      user-select: none;
+      transition:
+        transform var(--dur-fast) var(--ease-out),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        box-shadow var(--dur-fast) var(--ease-out);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn-nav {
+      background-color: var(--accent-pill);
+      color: var(--text-on-light);
+      font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: clamp(0.72rem, 1.15vw, 1.05rem) clamp(1.55rem, 2.45vw, 2.3rem);
+      min-height: clamp(2.65rem, 4.1vw, 3.65rem);
+      box-shadow: 0 2px 16px rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-nav:hover {
+      background-color: var(--accent-pill-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(255, 255, 255, 0.16);
+    }
+
+    .menu-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-secondary);
+      background-color: var(--bg-btn-secondary);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .menu-toggle:hover {
+      background-color: var(--bg-btn-secondary-hover);
+      border-color: var(--border-secondary-hover);
+    }
+
+    /* Hero Content Area */
+    .hero-main {
+      flex: 1 0 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      padding-block: clamp(2rem, 5.6vh, 4.2rem) clamp(1.25rem, 4vh, 2.5rem);
+    }
+
+    .hero-content {
+      width: 100%;
+      min-width: 0;
+      max-width: clamp(300px, 52vw, 720px);
+      padding-left: clamp(0rem, 0.75vw, 0.7rem);
+      margin-top: clamp(0.25rem, 2.2vh, 1.85rem);
+    }
+
+    /* Eyebrow Line: BUILD • LAUNCH • GROW */
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(0.5rem, 0.88vw, 0.82rem);
+      font-size: clamp(0.75rem, 1.08vw, 1.02rem);
+      font-weight: 500;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+      color: var(--text-eyebrow);
+      margin-bottom: clamp(1.3rem, 3.1vh, 2.1rem);
+    }
+
+    .eyebrow-dot {
+      display: inline-block;
+      width: 0.28em;
+      height: 0.28em;
+      border-radius: 50%;
+      background-color: var(--text-eyebrow);
+      flex-shrink: 0;
+      transform: translateY(-0.04em);
+    }
+
+    /* Hero Display Headline */
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 5.78vw, 5.18rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.028em;
+      color: var(--text-primary);
+      overflow-wrap: break-word;
+      min-width: 0;
+      margin-bottom: clamp(1.35rem, 3.4vh, 2.3rem);
+    }
+
+    .hero-title .line-break {
+      display: block;
+    }
+
+    /* Hero Subtitle */
+    .hero-subtitle {
+      font-size: clamp(1rem, 1.66vw, 1.52rem);
+      font-weight: 400;
+      line-height: 1.48;
+      letter-spacing: -0.008em;
+      color: var(--text-secondary);
+      max-width: 34ch;
+      margin-bottom: clamp(1.85rem, 4.4vh, 2.95rem);
+    }
+
+    .hero-subtitle .sub-line {
+      display: block;
+    }
+
+    /* Hero CTA Row */
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: clamp(0.85rem, 1.68vw, 1.5rem);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-pill);
+      color: var(--text-on-light);
+      font-size: clamp(0.95rem, 1.26vw, 1.15rem);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: clamp(0.85rem, 1.32vw, 1.2rem) clamp(1.65rem, 2.7vw, 2.5rem);
+      min-height: clamp(2.95rem, 4.65vw, 4.2rem);
+      gap: clamp(0.8rem, 1.4vw, 1.3rem);
+      box-shadow: 0 4px 24px rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-pill-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-primary .icon-arrow {
+      width: 1.22em;
+      height: 1.22em;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    .btn-primary:hover .icon-arrow {
+      transform: translateX(3px);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-btn-secondary);
+      color: var(--text-primary);
+      border-color: var(--border-secondary);
+      font-size: clamp(0.95rem, 1.26vw, 1.15rem);
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      padding: clamp(0.85rem, 1.32vw, 1.2rem) clamp(1.6rem, 2.6vw, 2.4rem);
+      min-height: clamp(2.95rem, 4.65vw, 4.2rem);
+      gap: clamp(0.75rem, 1.25vw, 1.1rem);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-btn-secondary-hover);
+      border-color: var(--border-secondary-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary .icon-play {
+      width: 0.78em;
+      height: 0.78em;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    .btn-secondary:hover .icon-play {
+      transform: translateX(2px) scale(1.06);
+    }
+
+    /* Mobile Navigation Drawer */
+    .mobile-drawer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: var(--bg-backdrop);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 1.5rem;
+      opacity: 0;
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    .mobile-drawer.is-open {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      opacity: 1;
+    }
+
+    .mobile-drawer-panel {
+      background-color: var(--bg-dialog);
+      border: 1px solid var(--border-dialog);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .mobile-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .mobile-nav-link {
+      display: block;
+      padding: 0.75rem 0.5rem;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 1.125rem;
+      font-weight: 500;
+      border-radius: 8px;
+      transition: background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .mobile-nav-link:hover {
+      background-color: var(--bg-dialog-surface);
+    }
+
+    /* Native Accessible Dialog Modals (hidden until user clicks CTA) */
+    dialog.nova-dialog {
+      margin: auto;
+      padding: 0;
+      width: min(92vw, 480px);
+      background-color: var(--bg-dialog);
+      color: var(--text-primary);
+      border: 1px solid var(--border-dialog);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    dialog.nova-dialog::backdrop {
+      background-color: var(--bg-backdrop);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .dialog-inner {
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .dialog-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .dialog-desc {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+    }
+
+    .dialog-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-dialog);
+      background-color: var(--bg-dialog-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .dialog-close:hover {
+      background-color: var(--bg-btn-secondary-hover);
+      border-color: var(--border-secondary-hover);
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .form-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-nav);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-secondary);
+      background-color: var(--bg-dialog-surface);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-input:hover {
+      border-color: var(--border-secondary-hover);
+    }
+
+    .form-feedback {
+      font-size: 0.875rem;
+      min-height: 1.25rem;
+      color: var(--status-success);
+    }
+
+    .form-feedback.is-error {
+      color: var(--status-error);
+    }
+
+    /* Interactive Demo Preview Stage inside See Demo Dialog */
+    .demo-stage {
+      border: 1px solid var(--border-dialog);
+      border-radius: var(--radius-md);
+      background:
+        radial-gradient(80% 90% at 85% 90%, rgba(190, 198, 224, 0.14) 0%, transparent 65%),
+        var(--bg-base);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .demo-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .demo-step-btn {
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-dialog);
+      background-color: var(--bg-dialog-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .demo-step-btn[aria-selected="true"] {
+      background-color: var(--accent-pill);
+      color: var(--text-on-light);
+      border-color: var(--accent-pill);
+    }
+
+    .demo-panel {
+      padding: 1rem;
+      border-radius: 10px;
+      background-color: var(--bg-dialog-surface);
+      border: 1px solid var(--border-dialog);
+    }
+
+    .demo-panel-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .demo-panel-copy {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .site-header {
+        column-gap: 1.5rem;
+      }
+
+      .nav-list {
+        gap: clamp(1.25rem, 3vw, 2.25rem);
+      }
+
+      .hero-content {
+        max-width: 560px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .site-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+      }
+
+      .primary-nav,
+      .btn-nav {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+      }
+
+      .hero-main {
+        align-items: flex-start;
+        padding-top: clamp(2.5rem, 8vh, 4.25rem);
+      }
+
+      .hero-content {
+        padding-left: 0;
+        max-width: 100%;
+      }
+
+      .hero-subtitle .sub-line {
+        display: inline;
+      }
+
+      .wave-canvas-layer {
+        top: 42%;
+        height: 58%;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 28%);
+      }
+
+      .wave-svg {
+        opacity: 0.92;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-actions {
+        width: 100%;
+        gap: 0.75rem;
+      }
+
+      .hero-actions .btn {
+        flex: 1 1 140px;
+        padding-inline: 1.15rem;
+        font-size: 0.94rem;
+      }
+    }
+
+    /* Respect Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .wave-svg {
+        transform: scale(1.015) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="hero-stage">
+    <!-- Precision Vector 3D Luminous Silk-Obsidian Wave Artwork -->
+    <div class="wave-canvas-layer" aria-hidden="true">
+      <svg
+        class="wave-svg"
+        id="nova-wave"
+        viewBox="0 0 766 423"
+        preserveAspectRatio="xMaxYMax meet"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <!-- Exact Clip Path for Upper/Back Luminous Dome Shell -->
+          <clipPath id="clip-back-shell">
+            <path d="M 314 423 C 390 395, 430 305, 485 206 C 542 114, 638 66, 766 107 L 766 423 Z" />
+          </clipPath>
+
+          <!-- Exact Clip Path for Lower/Front Obsidian Ribbon Shell -->
+          <clipPath id="clip-front-shell">
+            <path d="M 314 423 C 425 372, 575 228, 766 218 L 766 423 Z" />
+          </clipPath>
+
+          <!-- Back Shell Primary 3D Specular Luminance (Elliptical Left-Lit Silk Dome) -->
+          <radialGradient
+            id="back-shell-light"
+            gradientUnits="userSpaceOnUse"
+            cx="462"
+            cy="274"
+            r="245"
+            fx="438"
+            fy="298"
+            gradientTransform="translate(462 274) rotate(-32) scale(0.92 1.18) translate(-462 -274)"
+          >
+            <stop offset="0%" stop-color="#f2f5ff" />
+            <stop offset="16%" stop-color="#d7ddf2" />
+            <stop offset="34%" stop-color="#aeb5cc" />
+            <stop offset="50%" stop-color="#878ea6" />
+            <stop offset="65%" stop-color="#454b5e" />
+            <stop offset="79%" stop-color="#20242f" />
+            <stop offset="91%" stop-color="#181c25" />
+            <stop offset="100%" stop-color="#151820" />
+          </radialGradient>
+
+          <!-- Back Shell Deep Right-Side Obsidian Shading -->
+          <linearGradient id="back-shell-depth" gradientUnits="userSpaceOnUse" x1="505" y1="155" x2="755" y2="205">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+            <stop offset="42%" stop-color="#161922" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#13161e" stop-opacity="0.78" />
+          </linearGradient>
+
+          <!-- Inner Upper Rim Glow (Strong on Left Rise, Razor-Clean on Right Apex) -->
+          <linearGradient id="upper-inner-glow" gradientUnits="userSpaceOnUse" x1="330" y1="415" x2="745" y2="105">
+            <stop offset="0%" stop-color="#dce2f5" stop-opacity="0.25" />
+            <stop offset="28%" stop-color="#eef2ff" stop-opacity="0.78" />
+            <stop offset="54%" stop-color="#dbe1f4" stop-opacity="0.45" />
+            <stop offset="74%" stop-color="#9ca3b8" stop-opacity="0.12" />
+            <stop offset="100%" stop-color="#6b7285" stop-opacity="0.02" />
+          </linearGradient>
+
+          <!-- Upward Bounce Glow along Curve 2 (Continuous Smooth Taper, No Endcap) -->
+          <linearGradient id="lower-bounce-glow" gradientUnits="userSpaceOnUse" x1="314" y1="423" x2="766" y2="218">
+            <stop offset="0%" stop-color="#d5dcf2" stop-opacity="0.35" />
+            <stop offset="24%" stop-color="#f2f6ff" stop-opacity="0.92" />
+            <stop offset="46%" stop-color="#ffffff" stop-opacity="0.88" />
+            <stop offset="68%" stop-color="#b8c0d8" stop-opacity="0.32" />
+            <stop offset="86%" stop-color="#6f778e" stop-opacity="0.1" />
+            <stop offset="100%" stop-color="#3c4254" stop-opacity="0.03" />
+          </linearGradient>
+
+          <!-- Upper Crest Fresnel Rim Stroke Gradient -->
+          <linearGradient id="upper-rim-grad" gradientUnits="userSpaceOnUse" x1="320" y1="418" x2="766" y2="107">
+            <stop offset="0%" stop-color="#9ca3b8" stop-opacity="0.55" />
+            <stop offset="18%" stop-color="#e5eafc" stop-opacity="0.96" />
+            <stop offset="42%" stop-color="#ffffff" stop-opacity="1" />
+            <stop offset="68%" stop-color="#d8ddf0" stop-opacity="0.92" />
+            <stop offset="86%" stop-color="#9da3b5" stop-opacity="0.76" />
+            <stop offset="100%" stop-color="#646a7a" stop-opacity="0.46" />
+          </linearGradient>
+
+          <!-- Front Shell Obsidian Body Fill -->
+          <linearGradient id="front-shell-body" gradientUnits="userSpaceOnUse" x1="490" y1="255" x2="735" y2="423">
+            <stop offset="0%" stop-color="#212631" />
+            <stop offset="22%" stop-color="#171b23" />
+            <stop offset="58%" stop-color="#14171e" />
+            <stop offset="86%" stop-color="#1c202a" />
+            <stop offset="100%" stop-color="#313746" />
+          </linearGradient>
+
+          <!-- Front Shell Bottom-Right Ambient Bounce Light -->
+          <radialGradient id="front-bottom-bounce" gradientUnits="userSpaceOnUse" cx="752" cy="415" r="138">
+            <stop offset="0%" stop-color="#454d60" stop-opacity="0.52" />
+            <stop offset="52%" stop-color="#272d3a" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#14171e" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Front Shell Left-Edge Specular Fade -->
+          <radialGradient id="front-edge-sheen" gradientUnits="userSpaceOnUse" cx="468" cy="336" r="130">
+            <stop offset="0%" stop-color="#5d667d" stop-opacity="0.24" />
+            <stop offset="45%" stop-color="#262c38" stop-opacity="0.12" />
+            <stop offset="100%" stop-color="#151820" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Lower Ridge Razor-Sharp Specular Highlight -->
+          <linearGradient id="lower-rim-grad" gradientUnits="userSpaceOnUse" x1="314" y1="423" x2="766" y2="218">
+            <stop offset="0%" stop-color="#b4bcd2" stop-opacity="0.75" />
+            <stop offset="16%" stop-color="#eef2ff" stop-opacity="0.98" />
+            <stop offset="38%" stop-color="#ffffff" stop-opacity="1" />
+            <stop offset="60%" stop-color="#e3e9fa" stop-opacity="0.94" />
+            <stop offset="78%" stop-color="#aeb4c7" stop-opacity="0.78" />
+            <stop offset="92%" stop-color="#808698" stop-opacity="0.62" />
+            <stop offset="100%" stop-color="#616778" stop-opacity="0.48" />
+          </linearGradient>
+
+          <!-- Soft Downward Falloff beneath Front Ridge -->
+          <linearGradient id="front-under-rim" gradientUnits="userSpaceOnUse" x1="314" y1="423" x2="766" y2="218">
+            <stop offset="0%" stop-color="#8a92aa" stop-opacity="0.32" />
+            <stop offset="36%" stop-color="#9ca5bf" stop-opacity="0.42" />
+            <stop offset="68%" stop-color="#5d6478" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#3a4050" stop-opacity="0.06" />
+          </linearGradient>
+
+          <!-- Soft Atmospheric Outer Glow along Wave Crest -->
+          <filter id="glow-outer" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="24" />
+          </filter>
+
+          <!-- Medium Specular Sheen Blur -->
+          <filter id="glow-medium" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="10" />
+          </filter>
+
+          <!-- Tight Crisp Edge Halo -->
+          <filter id="glow-tight" x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur stdDeviation="3.4" />
+          </filter>
+        </defs>
+
+        <!-- 1. Ambient Halo Behind Upper Wave Crest -->
+        <path
+          d="M 326 420 C 394 388, 434 302, 488 206 C 544 114, 636 72, 766 108"
+          fill="none"
+          stroke="url(#upper-inner-glow)"
+          stroke-width="34"
+          stroke-linecap="round"
+          opacity="0.28"
+          filter="url(#glow-outer)"
+        />
+        <ellipse
+          cx="468"
+          cy="288"
+          rx="118"
+          ry="92"
+          fill="#6e7794"
+          opacity="0.15"
+          filter="url(#glow-outer)"
+        />
+
+        <!-- 2. Back Shell (Upper Luminous Dome) -->
+        <g clip-path="url(#clip-back-shell)">
+          <rect x="300" y="70" width="470" height="360" fill="url(#back-shell-light)" />
+          <rect x="300" y="70" width="470" height="360" fill="url(#back-shell-depth)" />
+
+          <!-- Inner Luminous Rim Sheen along Left Rise of Upper Dome -->
+          <path
+            d="M 314 423 C 390 395, 430 305, 485 206 C 542 114, 638 66, 766 107"
+            fill="none"
+            stroke="url(#upper-inner-glow)"
+            stroke-width="14"
+            filter="url(#glow-medium)"
+          />
+
+          <!-- Intense Upward Specular Bounce right above Curve 2 inside Back Shell -->
+          <path
+            d="M 314 423 C 425 372, 575 228, 766 218"
+            fill="none"
+            stroke="url(#lower-bounce-glow)"
+            stroke-width="22"
+            filter="url(#glow-medium)"
+          />
+          <path
+            d="M 314 423 C 425 372, 575 228, 766 218"
+            fill="none"
+            stroke="url(#lower-bounce-glow)"
+            stroke-width="9"
+            filter="url(#glow-tight)"
+          />
+        </g>
+
+        <!-- Crisp Specular Rim Line on Upper Dome -->
+        <path
+          d="M 314 423 C 390 395, 430 305, 485 206 C 542 114, 638 66, 766 107"
+          fill="none"
+          stroke="url(#upper-rim-grad)"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+
+        <!-- 3. Front Shell (Lower Obsidian Sweeping Ribbon) -->
+        <g clip-path="url(#clip-front-shell)">
+          <rect x="300" y="210" width="470" height="220" fill="url(#front-shell-body)" />
+          <rect x="300" y="210" width="470" height="220" fill="url(#front-edge-sheen)" />
+          <rect x="300" y="210" width="470" height="220" fill="url(#front-bottom-bounce)" />
+
+          <!-- Subtle Soft Falloff Immediately Beneath Front Ridge -->
+          <path
+            d="M 314 423 C 425 372, 575 228, 766 218"
+            fill="none"
+            stroke="url(#front-under-rim)"
+            stroke-width="8"
+            filter="url(#glow-tight)"
+          />
+        </g>
+
+        <!-- Razor-Sharp Luminous Ridge on Front Shell -->
+        <path
+          d="M 314 423 C 425 372, 575 228, 766 218"
+          fill="none"
+          stroke="url(#lower-bounce-glow)"
+          stroke-width="4.5"
+          opacity="0.45"
+          filter="url(#glow-tight)"
+        />
+        <path
+          d="M 314 423 C 425 372, 575 228, 766 218"
+          fill="none"
+          stroke="url(#lower-rim-grad)"
+          stroke-width="1.95"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <!-- Main Page Container -->
+    <div class="page-shell">
+      <header class="site-header">
+        <a href="#top" class="brand" aria-label="Nova home">
+          <!-- Exact Geometric Nova Mountain/A Mark (traced from reference) -->
+          <svg
+            class="brand-mark"
+            viewBox="0 0 38 26"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <!-- Left angled lower peak -->
+            <path
+              d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"
+              fill="currentColor"
+            />
+            <!-- Main tall angular peak with hollow bottom notch -->
+            <path
+              d="M11.6 24.4L21.9 1.9C22.4 0.9 23.8 0.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span class="brand-name">Nova</span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#home" aria-current="page" data-nav="home">Home</a></li>
+            <li><a class="nav-link" href="#features" data-nav="features">Features</a></li>
+            <li><a class="nav-link" href="#pricing" data-nav="pricing">Pricing</a></li>
+            <li><a class="nav-link" href="#about" data-nav="about">About</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-nav" data-open-dialog="get-started">
+            Get Started
+          </button>
+
+          <button
+            type="button"
+            class="menu-toggle"
+            id="mobile-menu-btn"
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3 6H17M3 10H17M3 14H17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="hero-main">
+        <section class="hero-content" aria-labelledby="hero-heading">
+          <p class="hero-eyebrow" aria-label="Build, Launch, Grow">
+            <span>BUILD</span>
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>LAUNCH</span>
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>GROW</span>
+          </p>
+
+          <h1 id="hero-heading" class="hero-title">
+            <span class="line-break">Turn Ideas Into</span>
+            <span class="line-break">Real Products</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            <span class="sub-line">A modern platform to design, build</span>
+            <span class="sub-line">and grow your ideas faster.</span>
+          </p>
+
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" data-open-dialog="get-started">
+              <span>Get Started</span>
+              <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+
+            <button type="button" class="btn btn-secondary" data-open-dialog="see-demo">
+              <span>See Demo</span>
+              <svg class="icon-play" viewBox="0 0 12 14" fill="none" aria-hidden="true">
+                <path
+                  d="M1.2 1.65C1.2 0.98 1.93 0.57 2.5 0.91L10.85 6.26C11.38 6.6 11.38 7.4 10.85 7.74L2.5 13.09C1.93 13.43 1.2 13.02 1.2 12.35V1.65Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer (hidden on desktop) -->
+  <div class="mobile-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" hidden>
+    <div class="mobile-drawer-panel">
+      <div class="mobile-drawer-header">
+        <span class="brand-name" style="font-size: 1.35rem;">Nova</span>
+        <button type="button" class="dialog-close" id="mobile-menu-close" aria-label="Close menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <ul class="mobile-nav-list">
+        <li><a class="mobile-nav-link" href="#home" data-nav="home">Home</a></li>
+        <li><a class="mobile-nav-link" href="#features" data-nav="features">Features</a></li>
+        <li><a class="mobile-nav-link" href="#pricing" data-nav="pricing">Pricing</a></li>
+        <li><a class="mobile-nav-link" href="#about" data-nav="about">About</a></li>
+      </ul>
+      <button type="button" class="btn btn-primary" data-open-dialog="get-started" style="width: 100%;">
+        <span>Get Started</span>
+        <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Get Started Accessible Dialog -->
+  <dialog class="nova-dialog" id="dialog-get-started" aria-labelledby="dialog-start-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h2 id="dialog-start-title" class="dialog-title">Start building with Nova</h2>
+          <p class="dialog-desc">Enter your email to create your workspace and launch your first project.</p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="get-started-form" novalidate style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="form-field">
+          <label for="workspace-email" class="form-label">Work email</label>
+          <input
+            id="workspace-email"
+            name="email"
+            type="email"
+            class="form-input"
+            placeholder="you@company.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Create Workspace</span>
+          <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <p id="form-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- See Demo Accessible Dialog -->
+  <dialog class="nova-dialog" id="dialog-see-demo" aria-labelledby="dialog-demo-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h2 id="dialog-demo-title" class="dialog-title">Nova Interactive Preview</h2>
+          <p class="dialog-desc">Explore how Nova takes an idea from design to launch.</p>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="demo-stage">
+        <div class="demo-steps" role="tablist" aria-label="Nova workflow stages">
+          <button type="button" class="demo-step-btn" role="tab" aria-selected="true" data-demo-step="build">Build</button>
+          <button type="button" class="demo-step-btn" role="tab" aria-selected="false" data-demo-step="launch">Launch</button>
+          <button type="button" class="demo-step-btn" role="tab" aria-selected="false" data-demo-step="grow">Grow</button>
+        </div>
+        <div class="demo-panel" role="tabpanel" id="demo-panel-content">
+          <p class="demo-panel-title" id="demo-title">Design &amp; build in one workspace</p>
+          <p class="demo-panel-copy" id="demo-copy">
+            Turn rough concepts into responsive components, interactive prototypes, and clean production code without switching tools.
+          </p>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" data-switch-dialog="get-started" style="width: 100%;">
+        <span>Get Started</span>
+        <svg class="icon-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const waveSvg = document.getElementById('nova-wave');
+
+      // 1. Subtle GPU-composited pointer parallax for the 3D luminous wave
+      if (waveSvg && !reducedMotion.matches) {
+        let targetX = 0;
+        let targetY = 0;
+        let currentX = 0;
+        let currentY = 0;
+        let rafId = null;
+
+        const tick = () => {
+          currentX += (targetX - currentX) * 0.08;
+          currentY += (targetY - currentY) * 0.08;
+          waveSvg.style.setProperty('--parallax-x', `${currentX.toFixed(2)}px`);
+          waveSvg.style.setProperty('--parallax-y', `${currentY.toFixed(2)}px`);
+
+          if (Math.abs(targetX - currentX) > 0.05 || Math.abs(targetY - currentY) > 0.05) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = null;
+          }
+        };
+
+        window.addEventListener('pointermove', (e) => {
+          if (reducedMotion.matches) return;
+          const nx = (e.clientX / window.innerWidth) - 0.5;
+          const ny = (e.clientY / window.innerHeight) - 0.5;
+          targetX = -nx * 14;
+          targetY = -ny * 10;
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        }, { passive: true });
+      }
+
+      // 2. Active Navigation Link State
+      const navLinks = document.querySelectorAll('[data-nav]');
+      navLinks.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const target = link.getAttribute('data-nav');
+          navLinks.forEach((el) => {
+            if (el.getAttribute('data-nav') === target) {
+              el.setAttribute('aria-current', 'page');
+            } else {
+              el.removeAttribute('aria-current');
+            }
+          });
+          closeMobileDrawer();
+        });
+      });
+
+      // 3. Mobile Drawer
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      const mobileClose = document.getElementById('mobile-menu-close');
+
+      function openMobileDrawer() {
+        if (!mobileDrawer) return;
+        mobileDrawer.hidden = false;
+        requestAnimationFrame(() => mobileDrawer.classList.add('is-open'));
+        menuBtn?.setAttribute('aria-expanded', 'true');
+        mobileClose?.focus();
+      }
+
+      function closeMobileDrawer() {
+        if (!mobileDrawer || mobileDrawer.hidden) return;
+        mobileDrawer.classList.remove('is-open');
+        mobileDrawer.hidden = true;
+        menuBtn?.setAttribute('aria-expanded', 'false');
+      }
+
+      menuBtn?.addEventListener('click', openMobileDrawer);
+      mobileClose?.addEventListener('click', () => {
+        closeMobileDrawer();
+        menuBtn?.focus();
+      });
+      mobileDrawer?.addEventListener('click', (e) => {
+        if (e.target === mobileDrawer) {
+          closeMobileDrawer();
+          menuBtn?.focus();
+        }
+      });
+
+      // 4. Accessible Native <dialog> Modals
+      const dialogMap = {
+        'get-started': document.getElementById('dialog-get-started'),
+        'see-demo': document.getElementById('dialog-see-demo'),
+      };
+
+      let lastTrigger = null;
+
+      function openDialog(key, trigger) {
+        const dialog = dialogMap[key];
+        if (!dialog) return;
+        closeMobileDrawer();
+        lastTrigger = trigger || null;
+        if (!dialog.open) dialog.showModal();
+      }
+
+      document.querySelectorAll('[data-open-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => openDialog(btn.getAttribute('data-open-dialog'), btn));
+      });
+
+      document.querySelectorAll('[data-switch-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const current = btn.closest('dialog');
+          if (current?.open) current.close();
+          openDialog(btn.getAttribute('data-switch-dialog'), lastTrigger);
+        });
+      });
+
+      document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dialog = btn.closest('dialog');
+          if (dialog?.open) dialog.close();
+        });
+      });
+
+      Object.values(dialogMap).forEach((dialog) => {
+        if (!dialog) return;
+        dialog.addEventListener('click', (e) => {
+          const rect = dialog.getBoundingClientRect();
+          const inside =
+            e.clientX >= rect.left &&
+            e.clientX <= rect.right &&
+            e.clientY >= rect.top &&
+            e.clientY <= rect.bottom;
+          if (!inside) dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+          lastTrigger?.focus();
+        });
+      });
+
+      // 5. Get Started Form Validation
+      const form = document.getElementById('get-started-form');
+      const emailInput = document.getElementById('workspace-email');
+      const feedback = document.getElementById('form-feedback');
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          feedback.textContent = 'Please enter a valid work email address.';
+          feedback.classList.add('is-error');
+          emailInput.focus();
+          return;
+        }
+        feedback.classList.remove('is-error');
+        feedback.textContent = `Workspace invite prepared for ${email}.`;
+        form.reset();
+      });
+
+      // 6. Interactive See Demo Tabs
+      const demoSteps = {
+        build: {
+          title: 'Design & build in one workspace',
+          copy: 'Turn rough concepts into responsive components, interactive prototypes, and clean production code without switching tools.'
+        },
+        launch: {
+          title: 'Ship to production in seconds',
+          copy: 'Deploy previews and global releases with automatic optimization, custom domains, and instant rollbacks built right in.'
+        },
+        grow: {
+          title: 'Iterate faster with real product insights',
+          copy: 'Measure adoption, run focused experiments, and scale what works so your product grows smoothly with your users.'
+        }
+      };
+
+      const stepBtns = document.querySelectorAll('[data-demo-step]');
+      const demoTitle = document.getElementById('demo-title');
+      const demoCopy = document.getElementById('demo-copy');
+
+      stepBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-demo-step');
+          const data = demoSteps[key];
+          if (!data) return;
+          stepBtns.forEach((b) => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+          demoTitle.textContent = data.title;
+          demoCopy.textContent = data.copy;
+        });
+      });
+
+      // Escape closes mobile drawer
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileDrawer && !mobileDrawer.hidden) {
+          closeMobileDrawer();
+          menuBtn?.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nova Admin Console: Glassmorphism workspace dashboard for managing projects, deployments, and team velocity." />
+  <meta name="theme-color" content="#0f1116" />
+  <title>Nova Admin Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Hallmark · shape: app screen · genre: atmospheric · theme: Nova Obsidian Glass · data: sample · v2.0.0
+     * Critique: restrained obsidian-silver glassmorphism inheriting Nova's luminous silk curves, tabular metrics, four states, zero neon bloat. */
+    :root {
+      /* Canvas & Ambient Obsidian Surface */
+      --bg-canvas: #0e1015;
+      --bg-canvas-mid: #13151b;
+      --bg-glow-tl: #2f3342;
+      --bg-glow-tl-soft: #1d202a;
+      --bg-glow-br: rgba(164, 178, 219, 0.16);
+
+      /* Multi-tier Frosted Glass Surfaces */
+      --glass-sidebar: rgba(20, 22, 30, 0.58);
+      --glass-topbar: rgba(18, 20, 27, 0.62);
+      --glass-panel: rgba(27, 31, 42, 0.48);
+      --glass-panel-strong: rgba(22, 25, 34, 0.84);
+      --glass-control: rgba(255, 255, 255, 0.045);
+      --glass-control-hover: rgba(255, 255, 255, 0.095);
+      --glass-kbd: rgba(255, 255, 255, 0.04);
+      --glass-badge-active: rgba(255, 255, 255, 0.12);
+      --glass-active-row: rgba(219, 226, 255, 0.08);
+      --glass-log: rgba(8, 10, 14, 0.72);
+      --glass-backdrop: rgba(7, 8, 12, 0.72);
+
+      /* Avatar & Skeleton Tokens */
+      --avatar-start: #f3f5ff;
+      --avatar-end: #aeb7d1;
+      --skeleton-base: rgba(255, 255, 255, 0.05);
+      --skeleton-highlight: rgba(255, 255, 255, 0.13);
+      --chart-crosshair-ink: rgba(255, 255, 255, 0.24);
+
+      /* Specular Glass Borders & Highlights */
+      --border-glass: rgba(255, 255, 255, 0.11);
+      --border-glass-strong: rgba(255, 255, 255, 0.19);
+      --border-rule: rgba(255, 255, 255, 0.08);
+      --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --shadow-glass: 0 20px 52px rgba(0, 0, 0, 0.42);
+      --shadow-floating: 0 28px 72px rgba(0, 0, 0, 0.62);
+
+      /* Foreground & Ink Hierarchy */
+      --ink-primary: #f7f8fc;
+      --ink-secondary: #b4b8c5;
+      --ink-muted: #7e8394;
+      --ink-on-accent: #0a0b0e;
+
+      /* Accent & Chart Lightness Ramp (Monochrome Silver-Ice) */
+      --accent-solid: #fefefe;
+      --accent-solid-hover: #e7eaf2;
+      --series-1: #e4eaff;
+      --series-2: #a5b0cf;
+      --series-3: #6b7592;
+      --series-4: #3e4559;
+
+      /* Semantic Status (Muted for Dark Obsidian Glass) */
+      --status-live-bg: rgba(110, 231, 183, 0.12);
+      --status-live-border: rgba(110, 231, 183, 0.28);
+      --status-live-ink: #86efac;
+
+      --status-build-bg: rgba(219, 226, 255, 0.13);
+      --status-build-border: rgba(219, 226, 255, 0.3);
+      --status-build-ink: #dce4ff;
+
+      --status-warn-bg: rgba(252, 211, 77, 0.11);
+      --status-warn-border: rgba(252, 211, 77, 0.28);
+      --status-warn-ink: #fde68a;
+
+      --status-fail-bg: rgba(253, 164, 175, 0.12);
+      --status-fail-bg-hover: rgba(253, 164, 175, 0.2);
+      --status-fail-border: rgba(253, 164, 175, 0.28);
+      --status-fail-ink: #fda4af;
+
+      --focus-ring: #dce3ff;
+
+      /* Typography (Fixed App Scale) */
+      --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+
+      /* Radii & Spacing */
+      --radius-panel: 20px;
+      --radius-control: 11px;
+      --radius-pill: 9999px;
+      --sidebar-w: 256px;
+      --topbar-h: 68px;
+
+      /* Motion (State only) */
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-micro: 140ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: clip;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      overflow-x: clip;
+      min-height: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      position: relative;
+    }
+
+    /* Accessible Focus Ring (instant) */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 1rem;
+      z-index: 200;
+      padding: 0.65rem 1.15rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-solid);
+      color: var(--ink-on-accent);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus-visible {
+      top: 1rem;
+    }
+
+    /* Ambient Nova Luminous Silk Backdrop (Fixed behind all Glass Surfaces) */
+    .ambient-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(58% 52% at 6% 4%, var(--bg-glow-tl) 0%, var(--bg-glow-tl-soft) 34%, transparent 72%),
+        radial-gradient(48% 58% at 92% 88%, var(--bg-glow-br) 0%, transparent 66%),
+        linear-gradient(155deg, var(--bg-canvas-mid) 0%, var(--bg-canvas) 62%, var(--bg-canvas) 100%);
+    }
+
+    .ambient-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.84;
+      transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.02);
+      will-change: transform;
+    }
+
+    /* Subtle Film-Grain Anti-Banding Layer */
+    .ambient-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* App Shell Layout */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      padding-left: var(--sidebar-w);
+      min-height: 100dvh;
+    }
+
+    /* Glass Sidebar (Fixed Rail on Desktop, Slide-Over on Narrow Screens) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--glass-sidebar);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border-right: 1px solid var(--border-glass);
+      box-shadow: var(--specular-top);
+      padding: 1.25rem 1rem 1.15rem;
+      gap: 1.35rem;
+      z-index: 30;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 0.4rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--ink-primary);
+      border-radius: 8px;
+      padding: 0.2rem 0.25rem;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: auto;
+      display: block;
+    }
+
+    .brand-name {
+      font-size: 1.28rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+
+    .brand-env {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 0.16rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--glass-control);
+      border: 1px solid var(--border-glass);
+    }
+
+    .sidebar-nav {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      overflow-y: auto;
+    }
+
+    .nav-group-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 0 0.65rem 0.4rem;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.72rem;
+      padding: 0.58rem 0.75rem;
+      min-height: 40px;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      transition:
+        background-color var(--dur-micro) var(--ease-out),
+        border-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out);
+    }
+
+    .nav-btn:hover {
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+    }
+
+    .nav-btn[aria-current="page"] {
+      background-color: var(--glass-active-row);
+      border-color: var(--border-glass-strong);
+      color: var(--ink-primary);
+      box-shadow: var(--specular-top);
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .nav-btn[aria-current="page"] svg {
+      opacity: 1;
+    }
+
+    .nav-count {
+      margin-left: auto;
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--glass-control);
+    }
+
+    .nav-btn[aria-current="page"] .nav-count {
+      color: var(--ink-primary);
+      background-color: var(--glass-badge-active);
+    }
+
+    /* Sidebar Footer / Profile */
+    .sidebar-footer {
+      border-top: 1px solid var(--border-rule);
+      padding-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .profile-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.5rem 0.55rem;
+      border-radius: var(--radius-control);
+      background-color: var(--glass-control);
+      border: 1px solid var(--border-glass);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-on-accent);
+      background: linear-gradient(135deg, var(--avatar-start) 0%, var(--avatar-end) 100%);
+      flex-shrink: 0;
+    }
+
+    .profile-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .profile-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-role {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.48rem 0.75rem;
+      border-radius: var(--radius-control);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      border: 1px solid var(--border-rule);
+      background-color: transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .back-link:hover {
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+    }
+
+    /* Main Column */
+    .workspace-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Frosted Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      min-height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem clamp(1.1rem, 2.6vw, 2.25rem);
+      background-color: var(--glass-topbar);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-glass);
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .mobile-menu-btn:hover {
+      background-color: var(--glass-control-hover);
+    }
+
+    .page-heading-group {
+      min-width: 0;
+    }
+
+    .page-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink-primary);
+      overflow-wrap: break-word;
+    }
+
+    .page-subtitle {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    /* Command Search Trigger */
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      height: 38px;
+      min-width: 210px;
+      padding: 0 0.75rem;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-glass);
+      background-color: var(--glass-control);
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .cmd-trigger:hover {
+      background-color: var(--glass-control-hover);
+      border-color: var(--border-glass-strong);
+      color: var(--ink-secondary);
+    }
+
+    .kbd {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+      padding: 0.12rem 0.38rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-glass);
+      background-color: var(--glass-kbd);
+    }
+
+    /* Controls & Buttons (All interactive states incl. :disabled) */
+    .btn:disabled,
+    .nav-btn:disabled,
+    .filter-pill:disabled,
+    .seg-btn:disabled,
+    .text-input:disabled,
+    .select-input:disabled,
+    [aria-disabled="true"] {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      height: 38px;
+      padding: 0 1rem;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition:
+        transform var(--dur-micro) var(--ease-out),
+        background-color var(--dur-micro) var(--ease-out),
+        border-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-solid);
+      color: var(--ink-on-accent);
+      padding-inline: 1.15rem;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-solid-hover);
+    }
+
+    .btn-glass {
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+      border-color: var(--border-glass);
+    }
+
+    .btn-glass:hover {
+      background-color: var(--glass-control-hover);
+      border-color: var(--border-glass-strong);
+    }
+
+    .btn-icon {
+      width: 38px;
+      padding: 0;
+      border-radius: var(--radius-control);
+    }
+
+    .btn-danger-ghost {
+      background-color: var(--status-fail-bg);
+      color: var(--status-fail-ink);
+      border-color: var(--status-fail-border);
+    }
+
+    .btn-danger-ghost:hover {
+      background-color: var(--status-fail-bg-hover);
+    }
+
+    /* Main Content Canvas */
+    .main-content {
+      width: 100%;
+      max-width: 1380px;
+      margin-inline: auto;
+      padding: 1.25rem clamp(1.1rem, 2.6vw, 2.25rem) 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    /* Inline Toolbar Row (Range & State Simulation) */
+    .workspace-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background-color: var(--glass-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      height: 32px;
+      padding: 0 0.85rem;
+      border-radius: var(--radius-pill);
+      border: none;
+      background-color: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .seg-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background-color: var(--accent-solid);
+      color: var(--ink-on-accent);
+      font-weight: 600;
+    }
+
+    .toolbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .sample-tag {
+      padding: 0.22rem 0.6rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--glass-control);
+      border: 1px solid var(--border-rule);
+      color: var(--ink-secondary);
+      font-size: 0.78rem;
+    }
+
+    /* Error Banner (State 3: Error Recovery) */
+    .error-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-control);
+      background-color: var(--status-fail-bg);
+      border: 1px solid var(--status-fail-border);
+      color: var(--status-fail-ink);
+      font-size: 0.88rem;
+    }
+
+    .error-banner[hidden] {
+      display: none;
+    }
+
+    /* Core Glass Panel Recipe (Single Container Recipe — No Nested Cards) */
+    .glass-panel {
+      background-color: var(--glass-panel);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--specular-top), var(--shadow-glass);
+      overflow: hidden;
+    }
+
+    /* Unified Stat Strip (4 Tabular Metrics, Hairline Dividers) */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .stat-cell {
+      padding: 1.2rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: relative;
+    }
+
+    .stat-cell + .stat-cell {
+      border-left: 1px solid var(--border-rule);
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    .stat-qualifier {
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+
+    .stat-qualifier.is-positive {
+      color: var(--status-live-ink);
+    }
+
+    /* Analytical 2-Column Grid */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.68fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.35rem 0.85rem;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .panel-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .panel-caption {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 0.12rem;
+    }
+
+    .panel-body {
+      padding: 1rem 1.35rem 1.15rem;
+    }
+
+    /* Inline SVG Time-Series Chart */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 224px;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-grid-line {
+      stroke: var(--border-rule);
+      stroke-width: 1;
+    }
+
+    .chart-axis-text {
+      fill: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-line {
+      fill: none;
+      stroke: var(--series-1);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chart-crosshair {
+      stroke: var(--chart-crosshair-ink);
+      stroke-width: 1;
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .chart-dot {
+      fill: var(--accent-solid);
+      stroke: var(--bg-canvas);
+      stroke-width: 2;
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      top: 0.25rem;
+      left: 0;
+      pointer-events: none;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background-color: var(--glass-panel-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass-strong);
+      box-shadow: var(--shadow-glass);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      transform: translate3d(0, 4px, 0);
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    .chart-tooltip.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .chart-tooltip-date {
+      color: var(--ink-muted);
+      font-size: 0.74rem;
+      margin-bottom: 0.12rem;
+    }
+
+    .chart-tooltip-val {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* Stacked Horizontal Allocation Bar + Activity Feed */
+    .allocation-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+      gap: 2px;
+      background-color: var(--glass-control);
+    }
+
+    .stacked-seg {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .seg-prod { background-color: var(--series-1); }
+    .seg-prev { background-color: var(--series-2); }
+    .seg-stag { background-color: var(--series-3); }
+    .seg-queue { background-color: var(--series-4); }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem 0.9rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-val {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* Compact Pipeline Feed */
+    .feed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      padding-top: 0.75rem;
+    }
+
+    .feed-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-block: 0.62rem;
+    }
+
+    .feed-item + .feed-item {
+      border-top: 1px solid var(--border-rule);
+    }
+
+    .feed-main {
+      min-width: 0;
+    }
+
+    .feed-title {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .feed-sub {
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Signature Object: Projects & Deployments Ledger */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.35rem;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .table-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search-field {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .search-field svg {
+      position: absolute;
+      left: 0.75rem;
+      width: 15px;
+      height: 15px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .text-input,
+    .select-input {
+      height: 36px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-glass);
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      padding: 0 0.8rem;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .search-field .text-input {
+      padding-left: 2.2rem;
+      width: min(100%, 240px);
+    }
+
+    .text-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .text-input:hover,
+    .select-input:hover {
+      border-color: var(--border-glass-strong);
+    }
+
+    .select-input option {
+      background-color: var(--bg-canvas-mid);
+      color: var(--ink-primary);
+    }
+
+    .filter-pill {
+      height: 34px;
+      padding: 0 0.8rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-glass);
+      background-color: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .filter-pill:hover {
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+    }
+
+    .filter-pill[aria-pressed="true"] {
+      background-color: var(--accent-solid);
+      color: var(--ink-on-accent);
+      border-color: var(--accent-solid);
+      font-weight: 600;
+    }
+
+    /* Data Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    table.ledger th {
+      padding: 0.78rem 1.15rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border-rule);
+      white-space: nowrap;
+    }
+
+    table.ledger th:first-child,
+    table.ledger td:first-child {
+      padding-left: 1.35rem;
+    }
+
+    table.ledger th:last-child,
+    table.ledger td:last-child {
+      padding-right: 1.35rem;
+    }
+
+    table.ledger td {
+      padding: 0.85rem 1.15rem;
+      border-bottom: 1px solid var(--border-rule);
+      color: var(--ink-secondary);
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.ledger tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    table.ledger tbody tr:hover {
+      background-color: var(--glass-control);
+    }
+
+    table.ledger tbody tr.is-selected {
+      background-color: var(--glass-active-row);
+    }
+
+    table.ledger tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .project-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .project-name {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .project-domain {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .mono-val {
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      color: var(--ink-secondary);
+    }
+
+    .num-right {
+      text-align: right;
+    }
+
+    /* Accessible Status Badges (Icon + Text, Never Color Alone) */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-badge svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    .status-live {
+      background-color: var(--status-live-bg);
+      border-color: var(--status-live-border);
+      color: var(--status-live-ink);
+    }
+
+    .status-building {
+      background-color: var(--status-build-bg);
+      border-color: var(--status-build-border);
+      color: var(--status-build-ink);
+    }
+
+    .status-paused {
+      background-color: var(--status-warn-bg);
+      border-color: var(--status-warn-border);
+      color: var(--status-warn-ink);
+    }
+
+    .status-failed {
+      background-color: var(--status-fail-bg);
+      border-color: var(--status-fail-border);
+      color: var(--status-fail-ink);
+    }
+
+    .row-action-btn {
+      height: 30px;
+      padding: 0 0.68rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-glass);
+      background-color: var(--glass-control);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .row-action-btn:hover {
+      background-color: var(--glass-control-hover);
+      border-color: var(--border-glass-strong);
+    }
+
+    /* Skeleton Loading State */
+    .skeleton-line {
+      display: block;
+      height: 14px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Empty Table State */
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .empty-state-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .empty-state-desc {
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      max-width: 38ch;
+    }
+
+    /* Slide-Over Glass Inspector Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: var(--glass-backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-panel {
+      width: min(94vw, 440px);
+      height: 100%;
+      background-color: var(--glass-panel-strong);
+      backdrop-filter: blur(30px) saturate(150%);
+      -webkit-backdrop-filter: blur(30px) saturate(150%);
+      border-left: 1px solid var(--border-glass-strong);
+      box-shadow: var(--shadow-floating);
+      display: flex;
+      flex-direction: column;
+      transform: translate3d(24px, 0, 0);
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-backdrop.is-open .drawer-panel {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.35rem 1.4rem 1.1rem;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 1.25rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .detail-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .detail-label {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .detail-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 0.12rem;
+    }
+
+    .log-box {
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius-control);
+      background-color: var(--glass-log);
+      border: 1px solid var(--border-rule);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      white-space: pre-wrap;
+    }
+
+    .drawer-footer {
+      padding: 1rem 1.4rem 1.25rem;
+      border-top: 1px solid var(--border-rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      justify-content: space-between;
+    }
+
+    /* Native Glass Dialogs (New Project & Command Palette) */
+    dialog.glass-dialog {
+      margin: auto;
+      padding: 0;
+      width: min(92vw, 480px);
+      background-color: var(--glass-panel-strong);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-glass-strong);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--specular-top), var(--shadow-floating);
+      overflow: hidden;
+    }
+
+    dialog.glass-dialog::backdrop {
+      background-color: var(--glass-backdrop);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.35rem 1.45rem 1rem;
+      border-bottom: 1px solid var(--border-rule);
+    }
+
+    .dialog-body {
+      padding: 1.25rem 1.45rem 1.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .field label {
+      font-size: 0.83rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .field .text-input,
+    .field .select-input {
+      width: 100%;
+      height: 40px;
+    }
+
+    .cmd-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .cmd-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .cmd-item:hover {
+      background-color: var(--glass-control-hover);
+    }
+
+    .cmd-item span:last-child {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    /* Toast Notification with Undo */
+    .toast {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-control);
+      background-color: var(--glass-panel-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glass-strong);
+      box-shadow: var(--shadow-floating);
+      color: var(--ink-primary);
+      font-size: 0.86rem;
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      pointer-events: auto;
+    }
+
+    /* Mobile Sidebar Backdrop */
+    .sidebar-scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background-color: var(--glass-backdrop);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .sidebar-scrim.is-open {
+      display: block;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .analytics-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .stat-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stat-cell:nth-child(3) {
+        border-left: none;
+      }
+
+      .stat-cell:nth-child(n+3) {
+        border-top: 1px solid var(--border-rule);
+      }
+    }
+
+    @media (max-width: 960px) {
+      .app-shell {
+        padding-left: 0;
+      }
+
+      .sidebar {
+        width: min(82vw, 272px);
+        transform: translate3d(-104%, 0, 0);
+        transition: transform var(--dur-short) var(--ease-out);
+      }
+
+      .sidebar.is-open {
+        transform: translate3d(0, 0, 0);
+      }
+
+      .panel-header {
+        flex-wrap: wrap;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .cmd-trigger {
+        min-width: auto;
+        padding-inline: 0.65rem;
+      }
+
+      .cmd-trigger .cmd-label,
+      .cmd-trigger .kbd {
+        display: none;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .stat-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .stat-cell + .stat-cell {
+        border-left: none;
+        border-top: 1px solid var(--border-rule);
+      }
+
+      .topbar-right .btn-primary span {
+        display: none;
+      }
+
+      .topbar-right .btn-primary {
+        width: 38px;
+        padding: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .ambient-wave {
+        transform: scale(1.02) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace">Skip to dashboard content</a>
+
+  <!-- Ambient Nova Silk-Obsidian Luminous Backdrop (Refracts Behind Frosted Glass) -->
+  <div class="ambient-stage" aria-hidden="true">
+    <svg class="ambient-wave" id="ambient-wave" viewBox="0 0 1440 900" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="dash-clip-back">
+          <path d="M 420 900 C 610 825, 720 615, 860 400 C 1005 185, 1185 95, 1440 190 L 1440 900 Z" />
+        </clipPath>
+        <clipPath id="dash-clip-front">
+          <path d="M 420 900 C 680 785, 1020 465, 1440 445 L 1440 900 Z" />
+        </clipPath>
+        <radialGradient id="dash-back-light" gradientUnits="userSpaceOnUse" cx="810" cy="560" r="520" fx="760" fy="610">
+          <stop offset="0%" stop-color="#e9eeff" stop-opacity="0.76" />
+          <stop offset="28%" stop-color="#aeb7d4" stop-opacity="0.46" />
+          <stop offset="56%" stop-color="#4e5670" stop-opacity="0.26" />
+          <stop offset="85%" stop-color="#191d27" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#12141b" />
+        </radialGradient>
+        <linearGradient id="dash-rim" gradientUnits="userSpaceOnUse" x1="420" y1="900" x2="1440" y2="210">
+          <stop offset="0%" stop-color="#9ca5bf" stop-opacity="0.35" />
+          <stop offset="35%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="72%" stop-color="#b7c0d9" stop-opacity="0.58" />
+          <stop offset="100%" stop-color="#5d6478" stop-opacity="0.2" />
+        </linearGradient>
+        <linearGradient id="dash-front-fill" gradientUnits="userSpaceOnUse" x1="820" y1="500" x2="1380" y2="900">
+          <stop offset="0%" stop-color="#222734" />
+          <stop offset="50%" stop-color="#13161e" />
+          <stop offset="100%" stop-color="#2d3445" />
+        </linearGradient>
+        <filter id="dash-blur-lg" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="42" />
+        </filter>
+        <filter id="dash-blur-sm" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="12" />
+        </filter>
+      </defs>
+
+      <!-- Soft Luminous Top-Left Secondary Glass Ribbon Glow -->
+      <ellipse cx="180" cy="120" rx="340" ry="220" fill="#8994b8" opacity="0.16" filter="url(#dash-blur-lg)" />
+      <ellipse cx="920" cy="520" rx="310" ry="220" fill="#a8b4d8" opacity="0.22" filter="url(#dash-blur-lg)" />
+
+      <g clip-path="url(#dash-clip-back)">
+        <rect x="400" y="100" width="1040" height="800" fill="url(#dash-back-light)" />
+        <path d="M 420 900 C 680 785, 1020 465, 1440 445" fill="none" stroke="#eef2ff" stroke-width="34" opacity="0.52" filter="url(#dash-blur-sm)" />
+      </g>
+      <path d="M 420 900 C 610 825, 720 615, 860 400 C 1005 185, 1185 95, 1440 190" fill="none" stroke="url(#dash-rim)" stroke-width="2.2" />
+
+      <g clip-path="url(#dash-clip-front)">
+        <rect x="400" y="420" width="1040" height="480" fill="url(#dash-front-fill)" />
+      </g>
+      <path d="M 420 900 C 680 785, 1020 465, 1440 445" fill="none" stroke="url(#dash-rim)" stroke-width="2.4" />
+    </svg>
+  </div>
+
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="app-shell">
+    <!-- Frosted Glass Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-brand-row">
+        <a href="index.html" class="brand" aria-label="Nova home">
+          <svg class="brand-mark" viewBox="0 0 38 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" fill="currentColor" />
+            <path d="M11.6 24.4L21.9 1.9C22.4 0.9 23.8 0.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" fill="currentColor" />
+          </svg>
+          <span class="brand-name">Nova</span>
+        </a>
+        <span class="brand-env">Admin</span>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu utama">
+        <div>
+          <p class="nav-group-label">Utama</p>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-btn" data-section="beranda" aria-current="page">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3 9.2L10 3.5L17 9.2V16.2C17 16.9 16.4 17.5 15.7 17.5H4.3C3.6 17.5 3 16.9 3 16.2V9.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M7.8 17.5V11.8H12.2V17.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+                <span>Beranda</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="keuangan">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M2.5 8.2H17.5M13.5 12.2H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Keuangan</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="command-center">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M6.2 8.2L8.6 10.2L6.2 12.2M10.5 12.2H13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Command Center</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="daftar-tugas">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3.5 6L5 7.5L7.5 4.8M10 6H16.5M3.5 10.8L5 12.3L7.5 9.6M10 10.8H16.5M3.5 15.5H7.5M10 15.5H16.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Daftar Tugas</span>
+                <span class="nav-count" id="nav-task-count">5</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="stok">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3L16.5 6.75V13.25L10 17L3.5 13.25V6.75L10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M10 10V17M10 10L16.5 6.75M10 10L3.5 6.75" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+                <span>Stok</span>
+                <span class="nav-count" id="nav-project-count">8</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="arsip">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="3.5" rx="1" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M4 7V15C4 15.8 4.7 16.5 5.5 16.5H14.5C15.3 16.5 16 15.8 16 15V7M8.2 10.5H11.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Arsip</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="katalog-agent">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3.5" y="5" width="13" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 2.5V5M7.5 10H7.6M12.5 10H12.6M7.5 12.8H12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <span>Katalog Agent</span>
+                <span class="nav-count">6</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="nav-group-label">Akun</p>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-btn" data-section="profile">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M4 16.2C4.7 13.4 7 12 10 12C13 12 15.3 13.4 16 16.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Profile</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-section="settings">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 3.2V5M10 15V16.8M3.2 10H5M15 10H16.8M5.2 5.2L6.5 6.5M13.5 13.5L14.8 14.8M14.8 5.2L13.5 6.5M6.5 13.5L5.2 14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Settings</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="profile-chip">
+          <div class="avatar" aria-hidden="true">KK</div>
+          <div class="profile-meta">
+            <p class="profile-name">KAkli KaKlo</p>
+            <p class="profile-role">Workspace Admin</p>
+          </div>
+        </div>
+        <a href="index.html" class="back-link">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 12.5L5.5 8L10 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Back to Landing Page</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="workspace-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3 6H17M3 10H17M3 14H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div class="page-heading-group">
+            <h1 class="page-title" id="view-title">Beranda</h1>
+            <p class="page-subtitle" id="view-subtitle">Ringkasan operasional, performa workspace, dan deployment aktif</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="open-cmd-btn" aria-label="Open command menu">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span class="cmd-label">Search commands…</span>
+            <span class="kbd">Ctrl K</span>
+          </button>
+
+          <button type="button" class="btn btn-glass btn-icon" id="refresh-btn" aria-label="Reload dashboard data" title="Refresh data (R)">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16 10A6 6 0 1 1 14.2 5.7M16 3.5V6.5H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button type="button" class="btn btn-primary" id="open-create-btn">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 3.2V12.8M3.2 8H12.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span>New Project</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-workspace" class="main-content">
+        <!-- Toolbar: Date Window + Sample Tag -->
+        <div class="workspace-toolbar">
+          <div class="segmented" role="group" aria-label="Reporting window">
+            <button type="button" class="seg-btn" data-range="7d" aria-pressed="false">7 days</button>
+            <button type="button" class="seg-btn" data-range="30d" aria-pressed="true">30 days</button>
+            <button type="button" class="seg-btn" data-range="90d" aria-pressed="false">90 days</button>
+          </div>
+
+          <div class="toolbar-meta">
+            <span class="sample-tag">Sample workspace data</span>
+            <button type="button" class="filter-pill" id="toggle-error-btn" aria-pressed="false">Test error state</button>
+          </div>
+        </div>
+
+        <!-- Recoverable Error State Banner -->
+        <div class="error-banner" id="error-banner" role="alert" hidden>
+          <span>Could not sync latest edge telemetry from eu-west-1. Showing cached snapshot.</span>
+          <button type="button" class="row-action-btn" id="retry-sync-btn">Retry sync</button>
+        </div>
+
+        <!-- Unified Frosted Glass Stat Strip -->
+        <section class="glass-panel" aria-label="Key workspace metrics">
+          <div class="stat-strip" id="stat-strip">
+            <div class="stat-cell">
+              <span class="stat-label">Active projects</span>
+              <div class="stat-value-row">
+                <span class="stat-value" id="metric-projects">8</span>
+                <span class="stat-qualifier is-positive" id="metric-projects-sub">6 in production</span>
+              </div>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Total deployments</span>
+              <div class="stat-value-row">
+                <span class="stat-value" id="metric-deploys">142</span>
+                <span class="stat-qualifier is-positive" id="metric-deploys-sub">+18 vs prior window</span>
+              </div>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Build success rate</span>
+              <div class="stat-value-row">
+                <span class="stat-value" id="metric-success">98.6%</span>
+                <span class="stat-qualifier" id="metric-success-sub">2 failed builds</span>
+              </div>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Median build duration</span>
+              <div class="stat-value-row">
+                <span class="stat-value" id="metric-duration">38s</span>
+                <span class="stat-qualifier is-positive" id="metric-duration-sub">−6s faster</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Analytical Row: Primary Time-Series Chart + Stacked Environment Allocation -->
+        <section class="analytics-grid" aria-label="Deployment analytics">
+          <article class="glass-panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Deployment velocity</h2>
+                <p class="panel-caption" id="chart-caption">Daily successful releases over the last 30 days (zero baseline)</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Chart metric">
+                <button type="button" class="seg-btn" data-series="deployments" aria-pressed="true">Deployments</button>
+                <button type="button" class="seg-btn" data-series="requests" aria-pressed="false">Edge requests (k)</button>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <div class="chart-wrap" id="chart-wrap">
+                <div class="chart-tooltip" id="chart-tooltip" role="status" aria-live="polite">
+                  <div class="chart-tooltip-date" id="tt-date">Date</div>
+                  <div class="chart-tooltip-val" id="tt-val">0</div>
+                </div>
+                <svg class="chart-svg" id="velocity-chart" viewBox="0 0 680 238" role="img" aria-label="Line chart of deployment velocity over time"></svg>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Pipeline allocation</h2>
+                <p class="panel-caption">Share of builds by target environment</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <div class="allocation-block">
+                <div class="stacked-bar" id="stacked-bar" aria-label="Environment distribution">
+                  <div class="stacked-seg seg-prod" style="width: 52%;" title="Production: 52%"></div>
+                  <div class="stacked-seg seg-prev" style="width: 28%;" title="Preview: 28%"></div>
+                  <div class="stacked-seg seg-stag" style="width: 14%;" title="Staging: 14%"></div>
+                  <div class="stacked-seg seg-queue" style="width: 6%;" title="Queued: 6%"></div>
+                </div>
+
+                <div class="legend-row">
+                  <div class="legend-item">
+                    <span class="legend-left"><span class="swatch seg-prod"></span>Production</span>
+                    <span class="legend-val" id="alloc-prod">52%</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-left"><span class="swatch seg-prev"></span>Preview</span>
+                    <span class="legend-val" id="alloc-prev">28%</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-left"><span class="swatch seg-stag"></span>Staging</span>
+                    <span class="legend-val" id="alloc-stag">14%</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-left"><span class="swatch seg-queue"></span>Queued</span>
+                    <span class="legend-val" id="alloc-queue">6%</span>
+                  </div>
+                </div>
+              </div>
+
+              <ul class="feed-list" id="activity-feed" aria-label="Recent pipeline events"></ul>
+            </div>
+          </article>
+        </section>
+
+        <!-- Signature Object: Interactive Projects & Deployments Ledger -->
+        <section class="glass-panel" aria-labelledby="ledger-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="ledger-heading" class="panel-title">Projects &amp; deployments</h2>
+              <p class="panel-caption">Select any row to inspect build output, redeploy, or manage status</p>
+            </div>
+            <span class="stat-qualifier" id="ledger-count-label">8 projects</span>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="table-filters">
+              <div class="search-field">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="search"
+                  id="table-search"
+                  class="text-input"
+                  placeholder="Filter projects, branch…"
+                  aria-label="Filter projects"
+                />
+              </div>
+
+              <div style="display: inline-flex; flex-wrap: wrap; gap: 0.4rem;" role="group" aria-label="Filter by status">
+                <button type="button" class="filter-pill" data-status="all" aria-pressed="true">All</button>
+                <button type="button" class="filter-pill" data-status="live" aria-pressed="false">Live</button>
+                <button type="button" class="filter-pill" data-status="building" aria-pressed="false">Building</button>
+                <button type="button" class="filter-pill" data-status="paused" aria-pressed="false">Paused</button>
+                <button type="button" class="filter-pill" data-status="failed" aria-pressed="false">Failed</button>
+              </div>
+            </div>
+
+            <select id="sort-select" class="select-input" aria-label="Sort projects">
+              <option value="updated">Sort: Recently deployed</option>
+              <option value="name">Sort: Project name (A to Z)</option>
+              <option value="requests">Sort: Highest traffic</option>
+              <option value="duration">Sort: Fastest build</option>
+            </select>
+          </div>
+
+          <div class="table-scroll">
+            <table class="ledger" id="projects-table">
+              <thead>
+                <tr>
+                  <th scope="col">Project</th>
+                  <th scope="col">Environment</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Branch &amp; commit</th>
+                  <th scope="col" class="num-right">Build time</th>
+                  <th scope="col" class="num-right">Requests (24h)</th>
+                  <th scope="col" class="num-right">Updated</th>
+                  <th scope="col" class="num-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="empty-state" hidden>
+            <p class="empty-state-title">No matching projects</p>
+            <p class="empty-state-desc">No projects match your current search or status filter. Clear filters or create a new project.</p>
+            <div style="display: flex; gap: 0.6rem; margin-top: 0.35rem;">
+              <button type="button" class="btn btn-glass" id="clear-filters-btn">Clear filters</button>
+              <button type="button" class="btn btn-primary" id="empty-create-btn">New Project</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-Over Glass Row Inspector Drawer -->
+  <div class="drawer-backdrop" id="inspector-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-title" class="panel-title">Project details</h2>
+          <p id="drawer-domain" class="project-domain" style="margin-top: 0.2rem;">nova.app</p>
+        </div>
+        <button type="button" class="btn btn-glass btn-icon" id="close-drawer-btn" aria-label="Close inspector">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div id="drawer-status-wrap"></div>
+
+        <div class="detail-list">
+          <div>
+            <p class="detail-label">Environment</p>
+            <p class="detail-val" id="drawer-env">Production</p>
+          </div>
+          <div>
+            <p class="detail-label">Region</p>
+            <p class="detail-val" id="drawer-region">sin-01</p>
+          </div>
+          <div>
+            <p class="detail-label">Build duration</p>
+            <p class="detail-val" id="drawer-duration">0s</p>
+          </div>
+          <div>
+            <p class="detail-label">24h Requests</p>
+            <p class="detail-val" id="drawer-requests">0</p>
+          </div>
+        </div>
+
+        <div>
+          <p class="detail-label" style="margin-bottom: 0.45rem;">Latest build log</p>
+          <pre class="log-box" id="drawer-logs"></pre>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-primary" id="drawer-redeploy-btn">Redeploy</button>
+          <button type="button" class="btn btn-glass" id="drawer-toggle-pause-btn">Pause</button>
+        </div>
+        <button type="button" class="btn btn-danger-ghost" id="drawer-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Project Glass Dialog -->
+  <dialog class="glass-dialog" id="create-dialog" aria-labelledby="create-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <h2 id="create-dialog-title" class="panel-title">Create new project</h2>
+        <p class="panel-caption">Deploy a new repository into your Nova workspace</p>
+      </div>
+      <button type="button" class="btn btn-glass btn-icon" data-close-dialog aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <form id="create-project-form" class="dialog-body" novalidate>
+      <div class="field">
+        <label for="new-name">Project name</label>
+        <input id="new-name" name="name" type="text" class="text-input" placeholder="e.g. nova-billing-api" required />
+      </div>
+      <div class="field">
+        <label for="new-env">Target environment</label>
+        <select id="new-env" name="env" class="select-input">
+          <option value="Production">Production</option>
+          <option value="Preview">Preview</option>
+          <option value="Staging">Staging</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="new-branch">Git branch</label>
+        <input id="new-branch" name="branch" type="text" class="text-input" value="main" required />
+      </div>
+      <p id="create-error" style="font-size: 0.82rem; color: var(--status-fail-ink); min-height: 1.1rem;" role="alert"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+        <button type="button" class="btn btn-glass" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn btn-primary">Deploy project</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Command Palette Dialog (Ctrl+K / Cmd+K) -->
+  <dialog class="glass-dialog" id="cmd-dialog" aria-labelledby="cmd-dialog-title">
+    <div class="dialog-head" style="padding-bottom: 0.85rem;">
+      <div style="flex: 1;">
+        <h2 id="cmd-dialog-title" class="panel-title" style="margin-bottom: 0.55rem;">Command palette</h2>
+        <input type="search" id="cmd-input" class="text-input" style="width: 100%;" placeholder="Type a command or jump to section…" aria-label="Search commands" />
+      </div>
+    </div>
+    <div class="dialog-body" style="padding-top: 0.75rem;">
+      <ul class="cmd-list" id="cmd-list"></ul>
+    </div>
+  </dialog>
+
+  <!-- Live Toast with Undo -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button type="button" class="row-action-btn" id="toast-undo-btn" hidden>Undo</button>
+  </div>
+
+  <script>
+    (() => {
+      // Sample Workspace Dataset (consistent totals, sequenced dates)
+      let projects = [
+        {
+          id: 'prj-1',
+          name: 'nova-web-core',
+          domain: 'nova.app',
+          env: 'Production',
+          region: 'sin-01',
+          status: 'live',
+          branch: 'main',
+          commit: 'a84f21c',
+          duration: 31,
+          requests: 48210,
+          updatedMins: 14,
+          logs: '[16:32:04] Cloning repository nova/web-core@a84f21c\n[16:32:12] Installed 418 packages in 7.8s\n[16:32:26] Built 42 static routes + 6 edge functions\n[16:32:35] Deployed cleanly to sin-01, fra-02, iad-01'
+        },
+        {
+          id: 'prj-2',
+          name: 'nova-edge-gateway',
+          domain: 'api.nova.app',
+          env: 'Production',
+          region: 'iad-01',
+          status: 'live',
+          branch: 'main',
+          commit: 'c19e08a',
+          duration: 24,
+          requests: 129400,
+          updatedMins: 42,
+          logs: '[16:04:11] Compiling Rust edge router (release)\n[16:04:28] Passed 114 integration checks\n[16:04:35] Promoted traffic 100% with 0 dropped requests'
+        },
+        {
+          id: 'prj-3',
+          name: 'nova-design-studio',
+          domain: 'studio.nova.app',
+          env: 'Preview',
+          region: 'sin-01',
+          status: 'building',
+          branch: 'feat/glass-tokens',
+          commit: 'e73b94d',
+          duration: 46,
+          requests: 6410,
+          updatedMins: 3,
+          logs: '[16:45:10] Triggered by push from @raka\n[16:45:19] Running Vite production bundle…\n[16:45:41] Optimizing SVG shaders and CSS custom tokens…'
+        },
+        {
+          id: 'prj-4',
+          name: 'nova-docs-portal',
+          domain: 'docs.nova.app',
+          env: 'Production',
+          region: 'fra-02',
+          status: 'live',
+          branch: 'main',
+          commit: '91d3a4b',
+          duration: 19,
+          requests: 21850,
+          updatedMins: 115,
+          logs: '[14:50:02] Indexing 184 MDX reference pages\n[14:50:15] Generated search index (312 KB gzip)\n[14:50:21] Edge cache invalidated globally'
+        },
+        {
+          id: 'prj-5',
+          name: 'nova-billing-worker',
+          domain: 'billing.nova.app',
+          env: 'Staging',
+          region: 'iad-01',
+          status: 'failed',
+          branch: 'fix/webhook-retry',
+          commit: '4b2f60e',
+          duration: 54,
+          requests: 1920,
+          updatedMins: 67,
+          logs: '[15:39:01] Running test suite (billing-webhooks)\n[15:39:48] FAIL test/invoice-retry.spec.ts: timeout waiting for mock signature\n[15:39:55] Build exited with status 1 (previous live deployment retained)'
+        },
+        {
+          id: 'prj-6',
+          name: 'nova-analytics-ingest',
+          domain: 'telemetry.nova.app',
+          env: 'Production',
+          region: 'fra-02',
+          status: 'live',
+          branch: 'main',
+          commit: '7f01c2d',
+          duration: 39,
+          requests: 94320,
+          updatedMins: 210,
+          logs: '[13:14:20] Building ClickHouse batch consumer\n[13:14:51] Zero-downtime rolling restart completed\n[13:14:59] Verified p95 ingestion latency at 18ms'
+        },
+        {
+          id: 'prj-7',
+          name: 'nova-auth-service',
+          domain: 'auth.nova.app',
+          env: 'Production',
+          region: 'sin-01',
+          status: 'live',
+          branch: 'main',
+          commit: '3a88e5f',
+          duration: 34,
+          requests: 63700,
+          updatedMins: 320,
+          logs: '[11:25:00] Rotating OIDC signing keys check: OK\n[11:25:29] Health probe 200 OK across 3 regions\n[11:25:34] Deployment active'
+        },
+        {
+          id: 'prj-8',
+          name: 'nova-sandbox-runner',
+          domain: 'sandbox.nova.app',
+          env: 'Preview',
+          region: 'iad-01',
+          status: 'paused',
+          branch: 'exp/wasm-workers',
+          commit: '6c40b1a',
+          duration: 42,
+          requests: 840,
+          updatedMins: 540,
+          logs: '[07:45:12] Container pool scaled down by admin\n[07:45:15] Preview URL paused to conserve build minutes'
+        }
+      ];
+
+      const rangeDatasets = {
+        '7d': {
+          caption: 'Daily releases over 7 days (zero baseline)',
+          deploys: 36,
+          deploysDelta: '+5 vs prior 7d',
+          successRate: '97.2%',
+          failedLabel: '1 failed build',
+          duration: '35s',
+          durationDelta: '−4s faster',
+          alloc: [56, 26, 12, 6],
+          labels: ['Nov 22', 'Nov 23', 'Nov 24', 'Nov 25', 'Nov 26', 'Nov 27', 'Nov 28'],
+          deployments: [4, 6, 3, 7, 5, 6, 5],
+          requests: [312, 345, 298, 389, 364, 402, 366]
+        },
+        '30d': {
+          caption: 'Daily releases over 30 days (zero baseline)',
+          deploys: 142,
+          deploysDelta: '+18 vs prior 30d',
+          successRate: '98.6%',
+          failedLabel: '2 failed builds',
+          duration: '38s',
+          durationDelta: '−6s faster',
+          alloc: [52, 28, 14, 6],
+          labels: ['Oct 30', 'Nov 03', 'Nov 07', 'Nov 11', 'Nov 15', 'Nov 19', 'Nov 23', 'Nov 26', 'Nov 28'],
+          deployments: [11, 14, 13, 18, 16, 21, 17, 15, 17],
+          requests: [240, 268, 292, 315, 304, 358, 342, 375, 366]
+        },
+        '90d': {
+          caption: 'Weekly releases over 90 days (zero baseline)',
+          deploys: 418,
+          deploysDelta: '+64 vs prior 90d',
+          successRate: '98.1%',
+          failedLabel: '8 failed builds',
+          duration: '41s',
+          durationDelta: '−9s faster',
+          alloc: [49, 31, 15, 5],
+          labels: ['Sep 06', 'Sep 20', 'Oct 04', 'Oct 18', 'Nov 01', 'Nov 15', 'Nov 28'],
+          deployments: [48, 54, 59, 63, 61, 68, 65],
+          requests: [185, 210, 245, 278, 312, 348, 366]
+        }
+      };
+
+      const sectionMeta = {
+        'beranda': { title: 'Beranda', subtitle: 'Ringkasan operasional, performa workspace, dan deployment aktif' },
+        'keuangan': { title: 'Keuangan', subtitle: 'Arus kas, tagihan berjalan, dan ringkasan pengeluaran operasional' },
+        'command-center': { title: 'Command Center', subtitle: 'Kontrol sistem terpusat, status node, dan orkestrasi cepat' },
+        'daftar-tugas': { title: 'Daftar Tugas', subtitle: 'Prioritas harian tim, progres sprint, dan tindak lanjut' },
+        'stok': { title: 'Stok', subtitle: 'Inventaris unit, ketersediaan sumber daya, dan pembaruan stok' },
+        'arsip': { title: 'Arsip', subtitle: 'Riwayat dokumen, log rilisan lama, dan catatan tersimpan' },
+        'katalog-agent': { title: 'Katalog Agent', subtitle: 'Daftar AI agent aktif, status otomasi, dan konfigurasi model' },
+        'profile': { title: 'Profile', subtitle: 'Identitas akun admin, peran akses, dan keamanan sesi' },
+        'settings': { title: 'Settings', subtitle: 'Preferensi workspace, notifikasi, dan integrasi sistem' }
+      };
+
+      // Read initial state from URL parameters
+      const params = new URLSearchParams(window.location.search);
+      const state = {
+        section: sectionMeta[params.get('section')] ? params.get('section') : 'beranda',
+        range: rangeDatasets[params.get('range')] ? params.get('range') : '30d',
+        series: params.get('series') === 'requests' ? 'requests' : 'deployments',
+        status: ['all', 'live', 'building', 'paused', 'failed'].includes(params.get('status')) ? params.get('status') : 'all',
+        search: params.get('q') || '',
+        sort: params.get('sort') || 'updated',
+        selectedId: null,
+        loading: false,
+        lastDeleted: null
+      };
+
+      function syncUrl() {
+        const next = new URLSearchParams();
+        if (state.section !== 'beranda') next.set('section', state.section);
+        if (state.range !== '30d') next.set('range', state.range);
+        if (state.series !== 'deployments') next.set('series', state.series);
+        if (state.status !== 'all') next.set('status', state.status);
+        if (state.search) next.set('q', state.search);
+        if (state.sort !== 'updated') next.set('sort', state.sort);
+        const query = next.toString();
+        const url = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+        try { history.replaceState(null, '', url); } catch (_) {}
+      }
+
+      // Elements
+      const els = {
+        sidebar: document.getElementById('sidebar'),
+        scrim: document.getElementById('sidebar-scrim'),
+        menuBtn: document.getElementById('mobile-menu-btn'),
+        viewTitle: document.getElementById('view-title'),
+        viewSubtitle: document.getElementById('view-subtitle'),
+        navProjectCount: document.getElementById('nav-project-count'),
+        metricProjects: document.getElementById('metric-projects'),
+        metricProjectsSub: document.getElementById('metric-projects-sub'),
+        metricDeploys: document.getElementById('metric-deploys'),
+        metricDeploysSub: document.getElementById('metric-deploys-sub'),
+        metricSuccess: document.getElementById('metric-success'),
+        metricSuccessSub: document.getElementById('metric-success-sub'),
+        metricDuration: document.getElementById('metric-duration'),
+        metricDurationSub: document.getElementById('metric-duration-sub'),
+        chartCaption: document.getElementById('chart-caption'),
+        chartSvg: document.getElementById('velocity-chart'),
+        chartWrap: document.getElementById('chart-wrap'),
+        tooltip: document.getElementById('chart-tooltip'),
+        ttDate: document.getElementById('tt-date'),
+        ttVal: document.getElementById('tt-val'),
+        stackedBar: document.getElementById('stacked-bar'),
+        allocProd: document.getElementById('alloc-prod'),
+        allocPrev: document.getElementById('alloc-prev'),
+        allocStag: document.getElementById('alloc-stag'),
+        allocQueue: document.getElementById('alloc-queue'),
+        feed: document.getElementById('activity-feed'),
+        ledgerBody: document.getElementById('ledger-body'),
+        ledgerCount: document.getElementById('ledger-count-label'),
+        emptyState: document.getElementById('empty-state'),
+        tableSearch: document.getElementById('table-search'),
+        sortSelect: document.getElementById('sort-select'),
+        errorBanner: document.getElementById('error-banner'),
+        toggleErrorBtn: document.getElementById('toggle-error-btn'),
+        drawer: document.getElementById('inspector-drawer'),
+        drawerTitle: document.getElementById('drawer-title'),
+        drawerDomain: document.getElementById('drawer-domain'),
+        drawerStatusWrap: document.getElementById('drawer-status-wrap'),
+        drawerEnv: document.getElementById('drawer-env'),
+        drawerRegion: document.getElementById('drawer-region'),
+        drawerDuration: document.getElementById('drawer-duration'),
+        drawerRequests: document.getElementById('drawer-requests'),
+        drawerLogs: document.getElementById('drawer-logs'),
+        drawerPauseBtn: document.getElementById('drawer-toggle-pause-btn'),
+        createDialog: document.getElementById('create-dialog'),
+        createForm: document.getElementById('create-project-form'),
+        createError: document.getElementById('create-error'),
+        cmdDialog: document.getElementById('cmd-dialog'),
+        cmdInput: document.getElementById('cmd-input'),
+        cmdList: document.getElementById('cmd-list'),
+        toast: document.getElementById('toast'),
+        toastMsg: document.getElementById('toast-msg'),
+        toastUndoBtn: document.getElementById('toast-undo-btn')
+      };
+
+      function formatAge(mins) {
+        if (mins < 1) return 'Just now';
+        if (mins < 60) return `${mins}m ago`;
+        const h = Math.floor(mins / 60);
+        return `${h}h ago`;
+      }
+
+      function statusBadgeHtml(status) {
+        const map = {
+          live: {
+            cls: 'status-live',
+            label: 'Live',
+            icon: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3L4.9 8.6L9.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          },
+          building: {
+            cls: 'status-building',
+            label: 'Building',
+            icon: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2A4 4 0 1 1 2.4 7.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+          },
+          paused: {
+            cls: 'status-paused',
+            label: 'Paused',
+            icon: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4.2 3V9M7.8 3V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+          },
+          failed: {
+            cls: 'status-failed',
+            label: 'Failed',
+            icon: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.2 3.2L8.8 8.8M8.8 3.2L3.2 8.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+          }
+        };
+        const s = map[status] || map.live;
+        return `<span class="status-badge ${s.cls}">${s.icon}<span>${s.label}</span></span>`;
+      }
+
+      // Render Top Metrics & Allocation
+      function renderSummary() {
+        const data = rangeDatasets[state.range];
+        const liveCount = projects.filter((p) => p.status === 'live').length;
+        els.navProjectCount.textContent = projects.length;
+        els.metricProjects.textContent = projects.length;
+        els.metricProjectsSub.textContent = `${liveCount} live now`;
+        els.metricDeploys.textContent = data.deploys.toLocaleString();
+        els.metricDeploysSub.textContent = data.deploysDelta;
+        els.metricSuccess.textContent = data.successRate;
+        els.metricSuccessSub.textContent = data.failedLabel;
+        els.metricDuration.textContent = data.duration;
+        els.metricDurationSub.textContent = data.durationDelta;
+
+        const [p, pr, st, q] = data.alloc;
+        const segs = els.stackedBar.children;
+        segs[0].style.width = `${p}%`;
+        segs[1].style.width = `${pr}%`;
+        segs[2].style.width = `${st}%`;
+        segs[3].style.width = `${q}%`;
+        els.allocProd.textContent = `${p}%`;
+        els.allocPrev.textContent = `${pr}%`;
+        els.allocStag.textContent = `${st}%`;
+        els.allocQueue.textContent = `${q}%`;
+
+        // Recent Activity Feed (top 4 most recent projects)
+        const latest = [...projects].sort((a, b) => a.updatedMins - b.updatedMins).slice(0, 4);
+        els.feed.innerHTML = latest.map((p) => `
+          <li class="feed-item">
+            <div class="feed-main">
+              <p class="feed-title">${p.name}</p>
+              <p class="feed-sub">${p.branch} · ${p.commit} · ${formatAge(p.updatedMins)}</p>
+            </div>
+            ${statusBadgeHtml(p.status)}
+          </li>
+        `).join('');
+      }
+
+      // Render Crisp Zero-Baseline Inline SVG Chart
+      function renderChart() {
+        const data = rangeDatasets[state.range];
+        const values = data[state.series];
+        const labels = data.labels;
+        const unit = state.series === 'deployments' ? 'deploys' : 'k req';
+        els.chartCaption.textContent =
+          state.series === 'deployments'
+            ? data.caption
+            : `Edge request volume (thousands) over ${state.range} (zero baseline)`;
+
+        const W = 680;
+        const H = 238;
+        const pad = { top: 18, right: 16, bottom: 28, left: 40 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const rawMax = Math.max(...values);
+        const step = rawMax <= 10 ? 2 : rawMax <= 25 ? 5 : rawMax <= 80 ? 20 : 100;
+        const yMax = Math.ceil((rawMax * 1.15) / step) * step;
+
+        const pts = values.map((v, i) => ({
+          x: pad.left + (i / (values.length - 1)) * plotW,
+          y: pad.top + plotH - (v / yMax) * plotH,
+          v,
+          label: labels[i]
+        }));
+
+        const gridSteps = 4;
+        let gridHtml = '';
+        for (let i = 0; i <= gridSteps; i++) {
+          const val = Math.round((yMax / gridSteps) * i);
+          const y = pad.top + plotH - (i / gridSteps) * plotH;
+          gridHtml += `<line class="chart-grid-line" x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" />`;
+          gridHtml += `<text class="chart-axis-text" x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${val}</text>`;
+        }
+
+        const xLabelsHtml = pts.map((pt, i) => {
+          if (pts.length > 7 && i % 2 === 1 && i !== pts.length - 1) return '';
+          return `<text class="chart-axis-text" x="${pt.x}" y="${H - 6}" text-anchor="middle">${pt.label}</text>`;
+        }).join('');
+
+        // Smooth monotone-like path
+        const lineD = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+        const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
+
+        els.chartSvg.innerHTML = `
+          <defs>
+            <linearGradient id="chart-fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dbe3ff" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#dbe3ff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          ${gridHtml}
+          ${xLabelsHtml}
+          <path d="${areaD}" fill="url(#chart-fade)" />
+          <path class="chart-line" d="${lineD}" />
+          <line class="chart-crosshair" id="chart-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" />
+          <circle class="chart-dot" id="chart-dot" cx="0" cy="0" r="4.5" />
+          <rect id="chart-hit" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor: crosshair;" />
+        `;
+
+        const hit = document.getElementById('chart-hit');
+        const crosshair = document.getElementById('chart-crosshair');
+        const dot = document.getElementById('chart-dot');
+
+        hit.addEventListener('pointermove', (e) => {
+          const rect = els.chartSvg.getBoundingClientRect();
+          const relX = ((e.clientX - rect.left) / rect.width) * W;
+          let closest = pts[0];
+          let minDist = Infinity;
+          for (const p of pts) {
+            const d = Math.abs(p.x - relX);
+            if (d < minDist) { minDist = d; closest = p; }
+          }
+          crosshair.setAttribute('x1', closest.x);
+          crosshair.setAttribute('x2', closest.x);
+          crosshair.style.opacity = '1';
+          dot.setAttribute('cx', closest.x);
+          dot.setAttribute('cy', closest.y);
+          dot.style.opacity = '1';
+
+          els.ttDate.textContent = closest.label;
+          els.ttVal.textContent = `${closest.v.toLocaleString()} ${unit}`;
+          const pxLeft = (closest.x / W) * rect.width;
+          const clampedLeft = Math.min(Math.max(pxLeft - 52, 8), rect.width - 140);
+          els.tooltip.style.left = `${clampedLeft}px`;
+          els.tooltip.classList.add('is-visible');
+        });
+
+        hit.addEventListener('pointerleave', () => {
+          crosshair.style.opacity = '0';
+          dot.style.opacity = '0';
+          els.tooltip.classList.remove('is-visible');
+        });
+      }
+
+      // Render Ledger Table (Full, Loading Skeleton, or Empty State)
+      function renderTable() {
+        if (state.loading) {
+          els.emptyState.hidden = true;
+          els.ledgerBody.innerHTML = Array.from({ length: 5 }).map(() => `
+            <tr>
+              <td><span class="skeleton-line" style="width: 140px;"></span></td>
+              <td><span class="skeleton-line" style="width: 78px;"></span></td>
+              <td><span class="skeleton-line" style="width: 68px;"></span></td>
+              <td><span class="skeleton-line" style="width: 112px;"></span></td>
+              <td><span class="skeleton-line" style="width: 44px; margin-left: auto;"></span></td>
+              <td><span class="skeleton-line" style="width: 58px; margin-left: auto;"></span></td>
+              <td><span class="skeleton-line" style="width: 52px; margin-left: auto;"></span></td>
+              <td><span class="skeleton-line" style="width: 64px; margin-left: auto;"></span></td>
+            </tr>
+          `).join('');
+          return;
+        }
+
+        const q = state.search.trim().toLowerCase();
+        let filtered = projects.filter((p) => {
+          if (state.status !== 'all' && p.status !== state.status) return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.domain.toLowerCase().includes(q) ||
+            p.branch.toLowerCase().includes(q) ||
+            p.env.toLowerCase().includes(q)
+          );
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sort === 'name') return a.name.localeCompare(b.name);
+          if (state.sort === 'requests') return b.requests - a.requests;
+          if (state.sort === 'duration') return a.duration - b.duration;
+          return a.updatedMins - b.updatedMins;
+        });
+
+        els.ledgerCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'}`;
+
+        if (filtered.length === 0) {
+          els.ledgerBody.innerHTML = '';
+          els.emptyState.hidden = false;
+          return;
+        }
+
+        els.emptyState.hidden = true;
+        els.ledgerBody.innerHTML = filtered.map((p) => `
+          <tr data-id="${p.id}" class="${state.selectedId === p.id ? 'is-selected' : ''}" tabindex="0" aria-label="Inspect ${p.name}">
+            <td>
+              <div class="project-cell">
+                <span class="project-name">${p.name}</span>
+                <span class="project-domain">${p.domain}</span>
+              </div>
+            </td>
+            <td>${p.env}</td>
+            <td>${statusBadgeHtml(p.status)}</td>
+            <td><span class="mono-val">${p.branch}</span> <span style="color: var(--ink-muted);">· ${p.commit}</span></td>
+            <td class="num-right">${p.duration}s</td>
+            <td class="num-right">${p.requests.toLocaleString()}</td>
+            <td class="num-right">${formatAge(p.updatedMins)}</td>
+            <td class="num-right">
+              <button type="button" class="row-action-btn" data-inspect="${p.id}">Inspect</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Inspector Drawer
+      function openInspector(id) {
+        const p = projects.find((item) => item.id === id);
+        if (!p) return;
+        state.selectedId = id;
+        renderTable();
+
+        els.drawerTitle.textContent = p.name;
+        els.drawerDomain.textContent = `https://${p.domain}`;
+        els.drawerStatusWrap.innerHTML = statusBadgeHtml(p.status);
+        els.drawerEnv.textContent = p.env;
+        els.drawerRegion.textContent = p.region;
+        els.drawerDuration.textContent = `${p.duration}s`;
+        els.drawerRequests.textContent = p.requests.toLocaleString();
+        els.drawerLogs.textContent = p.logs;
+        els.drawerPauseBtn.textContent = p.status === 'paused' ? 'Resume' : 'Pause';
+
+        els.drawer.hidden = false;
+        requestAnimationFrame(() => els.drawer.classList.add('is-open'));
+        document.getElementById('close-drawer-btn').focus();
+      }
+
+      function closeInspector() {
+        els.drawer.classList.remove('is-open');
+        state.selectedId = null;
+        renderTable();
+        setTimeout(() => { els.drawer.hidden = true; }, 220);
+      }
+
+      // Toast with optional Undo
+      let toastTimer = null;
+      function showToast(message, undoHandler) {
+        clearTimeout(toastTimer);
+        els.toastMsg.textContent = message;
+        if (undoHandler) {
+          els.toastUndoBtn.hidden = false;
+          els.toastUndoBtn.onclick = () => {
+            undoHandler();
+            els.toast.classList.remove('is-visible');
+          };
+        } else {
+          els.toastUndoBtn.hidden = true;
+          els.toastUndoBtn.onclick = null;
+        }
+        els.toast.classList.add('is-visible');
+        toastTimer = setTimeout(() => els.toast.classList.remove('is-visible'), 5200);
+      }
+
+      // Simulate Refresh Skeleton Loading
+      function triggerRefresh() {
+        state.loading = true;
+        renderTable();
+        setTimeout(() => {
+          state.loading = false;
+          renderSummary();
+          renderChart();
+          renderTable();
+          showToast('Workspace telemetry synced.');
+        }, 550);
+      }
+
+      // Command Palette
+      const commands = [
+        { label: 'Buka Beranda', hint: 'Menu', run: () => setSection('beranda') },
+        { label: 'Buka Keuangan', hint: 'Menu', run: () => setSection('keuangan') },
+        { label: 'Buka Command Center', hint: 'Menu', run: () => setSection('command-center') },
+        { label: 'Buka Daftar Tugas', hint: 'Menu', run: () => setSection('daftar-tugas') },
+        { label: 'Buka Stok', hint: 'Menu', run: () => setSection('stok') },
+        { label: 'Buka Arsip', hint: 'Menu', run: () => setSection('arsip') },
+        { label: 'Buka Katalog Agent', hint: 'Menu', run: () => setSection('katalog-agent') },
+        { label: 'Buka Profile', hint: 'Menu', run: () => setSection('profile') },
+        { label: 'Buka Settings', hint: 'Menu', run: () => setSection('settings') },
+        { label: 'Create new project', hint: 'Action', run: () => els.createDialog.showModal() },
+        { label: 'Refresh workspace data', hint: 'Shortcut R', run: triggerRefresh },
+        { label: 'Go to Landing Page', hint: 'index.html', run: () => { window.location.href = 'index.html'; } }
+      ];
+
+      function renderCommands(filter = '') {
+        const q = filter.trim().toLowerCase();
+        const items = commands.filter((c) => c.label.toLowerCase().includes(q));
+        els.cmdList.innerHTML = items.map((c, idx) => `
+          <li>
+            <button type="button" class="cmd-item" data-cmd-idx="${idx}">
+              <span>${c.label}</span>
+              <span>${c.hint}</span>
+            </button>
+          </li>
+        `).join('') || '<li style="padding: 0.75rem; color: var(--ink-muted); font-size: 0.85rem;">No matching commands</li>';
+
+        els.cmdList.querySelectorAll('[data-cmd-idx]').forEach((btn, i) => {
+          btn.addEventListener('click', () => {
+            els.cmdDialog.close();
+            items[i].run();
+          });
+        });
+      }
+
+      // State Setters
+      function setSection(sec) {
+        if (!sectionMeta[sec]) return;
+        state.section = sec;
+        els.viewTitle.textContent = sectionMeta[sec].title;
+        els.viewSubtitle.textContent = sectionMeta[sec].subtitle;
+        document.querySelectorAll('[data-section]').forEach((b) => {
+          if (b.getAttribute('data-section') === sec) b.setAttribute('aria-current', 'page');
+          else b.removeAttribute('aria-current');
+        });
+        closeSidebar();
+        syncUrl();
+      }
+
+      function setRange(range) {
+        if (!rangeDatasets[range]) return;
+        state.range = range;
+        document.querySelectorAll('[data-range]').forEach((b) => {
+          b.setAttribute('aria-pressed', b.getAttribute('data-range') === range ? 'true' : 'false');
+        });
+        renderSummary();
+        renderChart();
+        syncUrl();
+      }
+
+      function setStatus(status) {
+        state.status = status;
+        document.querySelectorAll('[data-status]').forEach((b) => {
+          b.setAttribute('aria-pressed', b.getAttribute('data-status') === status ? 'true' : 'false');
+        });
+        renderTable();
+        syncUrl();
+      }
+
+      // Mobile Sidebar Helpers
+      function openSidebar() {
+        els.sidebar.classList.add('is-open');
+        els.scrim.classList.add('is-open');
+        els.menuBtn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeSidebar() {
+        els.sidebar.classList.remove('is-open');
+        els.scrim.classList.remove('is-open');
+        els.menuBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      // Event Bindings
+      els.menuBtn.addEventListener('click', () => {
+        if (els.sidebar.classList.contains('is-open')) closeSidebar();
+        else openSidebar();
+      });
+      els.scrim.addEventListener('click', closeSidebar);
+
+      document.querySelectorAll('[data-section]').forEach((btn) => {
+        btn.addEventListener('click', () => setSection(btn.getAttribute('data-section')));
+      });
+
+      document.querySelectorAll('[data-range]').forEach((btn) => {
+        btn.addEventListener('click', () => setRange(btn.getAttribute('data-range')));
+      });
+
+      document.querySelectorAll('[data-series]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.series = btn.getAttribute('data-series');
+          document.querySelectorAll('[data-series]').forEach((b) => {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          renderChart();
+          syncUrl();
+        });
+      });
+
+      document.querySelectorAll('[data-status]').forEach((btn) => {
+        btn.addEventListener('click', () => setStatus(btn.getAttribute('data-status')));
+      });
+
+      els.tableSearch.value = state.search;
+      els.tableSearch.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderTable();
+        syncUrl();
+      });
+
+      els.sortSelect.value = state.sort;
+      els.sortSelect.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        renderTable();
+        syncUrl();
+      });
+
+      document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        state.search = '';
+        els.tableSearch.value = '';
+        setStatus('all');
+      });
+
+      document.getElementById('refresh-btn').addEventListener('click', triggerRefresh);
+
+      // Error State Demo Toggle
+      els.toggleErrorBtn.addEventListener('click', () => {
+        const show = els.errorBanner.hidden;
+        els.errorBanner.hidden = !show;
+        els.toggleErrorBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      });
+      document.getElementById('retry-sync-btn').addEventListener('click', () => {
+        els.errorBanner.hidden = true;
+        els.toggleErrorBtn.setAttribute('aria-pressed', 'false');
+        triggerRefresh();
+      });
+
+      // Ledger Row Click / Keyboard Enter
+      els.ledgerBody.addEventListener('click', (e) => {
+        const row = e.target.closest('tr[data-id]');
+        if (row) openInspector(row.getAttribute('data-id'));
+      });
+      els.ledgerBody.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const row = e.target.closest('tr[data-id]');
+          if (row) { e.preventDefault(); openInspector(row.getAttribute('data-id')); }
+        }
+      });
+
+      // Inspector Actions
+      document.getElementById('close-drawer-btn').addEventListener('click', closeInspector);
+      els.drawer.addEventListener('click', (e) => {
+        if (e.target === els.drawer) closeInspector();
+      });
+
+      document.getElementById('drawer-redeploy-btn').addEventListener('click', () => {
+        const p = projects.find((x) => x.id === state.selectedId);
+        if (!p) return;
+        p.status = 'live';
+        p.updatedMins = 0;
+        p.logs = `[Just now] Manual redeploy triggered by Raka Pratama\n[Just now] Build succeeded in ${p.duration}s\n[Just now] Live at https://${p.domain}`;
+        openInspector(p.id);
+        renderSummary();
+        showToast(`Redeployed ${p.name} to ${p.env}.`);
+      });
+
+      els.drawerPauseBtn.addEventListener('click', () => {
+        const p = projects.find((x) => x.id === state.selectedId);
+        if (!p) return;
+        p.status = p.status === 'paused' ? 'live' : 'paused';
+        openInspector(p.id);
+        renderSummary();
+        showToast(p.status === 'paused' ? `Paused ${p.name}.` : `Resumed ${p.name}.`);
+      });
+
+      document.getElementById('drawer-delete-btn').addEventListener('click', () => {
+        const idx = projects.findIndex((x) => x.id === state.selectedId);
+        if (idx === -1) return;
+        const [removed] = projects.splice(idx, 1);
+        closeInspector();
+        renderSummary();
+        renderTable();
+        showToast(`Deleted ${removed.name}.`, () => {
+          projects.splice(idx, 0, removed);
+          renderSummary();
+          renderTable();
+        });
+      });
+
+      // Create Project Dialog
+      const openCreate = () => {
+        els.createError.textContent = '';
+        els.createDialog.showModal();
+        document.getElementById('new-name').focus();
+      };
+      document.getElementById('open-create-btn').addEventListener('click', openCreate);
+      document.getElementById('empty-create-btn').addEventListener('click', openCreate);
+
+      els.createForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawName = document.getElementById('new-name').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+        const env = document.getElementById('new-env').value;
+        const branch = document.getElementById('new-branch').value.trim() || 'main';
+        if (!rawName) {
+          els.createError.textContent = 'Enter a project name to continue.';
+          return;
+        }
+        const created = {
+          id: `prj-${Date.now()}`,
+          name: rawName,
+          domain: `${rawName}.nova.app`,
+          env,
+          region: 'sin-01',
+          status: 'building',
+          branch,
+          commit: Math.random().toString(16).slice(2, 9),
+          duration: 28,
+          requests: 0,
+          updatedMins: 0,
+          logs: `[Just now] Initializing workspace repository ${rawName}@${branch}\n[Just now] Building container image for ${env}…`
+        };
+        projects.unshift(created);
+        els.createForm.reset();
+        els.createDialog.close();
+        renderSummary();
+        renderTable();
+        showToast(`Started deployment for ${created.name}.`);
+      });
+
+      // Command Palette Dialog
+      const openCmd = () => {
+        els.cmdInput.value = '';
+        renderCommands();
+        els.cmdDialog.showModal();
+        els.cmdInput.focus();
+      };
+      document.getElementById('open-cmd-btn').addEventListener('click', openCmd);
+      els.cmdInput.addEventListener('input', (e) => renderCommands(e.target.value));
+
+      // Dialog Close Buttons & Backdrop Click
+      document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => btn.closest('dialog')?.close());
+      });
+      [els.createDialog, els.cmdDialog].forEach((dlg) => {
+        dlg.addEventListener('click', (e) => {
+          const r = dlg.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+            dlg.close();
+          }
+        });
+      });
+
+      // Global Shortcuts (Ctrl+K / Cmd+K, Escape, R)
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (els.cmdDialog.open) els.cmdDialog.close();
+          else openCmd();
+        } else if (e.key === 'Escape' && !els.drawer.hidden) {
+          closeInspector();
+        } else if (
+          e.key.toLowerCase() === 'r' &&
+          !e.metaKey && !e.ctrlKey && !e.altKey &&
+          !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+        ) {
+          triggerRefresh();
+        }
+      });
+
+      // Subtle Ambient Wave Parallax (GPU composited, respects reduced motion)
+      const waveEl = document.getElementById('ambient-wave');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (waveEl && !reducedMotion.matches) {
+        let tx = 0, ty = 0, cx = 0, cy = 0, raf = null;
+        const step = () => {
+          cx += (tx - cx) * 0.06;
+          cy += (ty - cy) * 0.06;
+          waveEl.style.setProperty('--px', `${cx.toFixed(2)}px`);
+          waveEl.style.setProperty('--py', `${cy.toFixed(2)}px`);
+          if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) raf = requestAnimationFrame(step);
+          else raf = null;
+        };
+        window.addEventListener('pointermove', (e) => {
+          if (reducedMotion.matches) return;
+          tx = -((e.clientX / window.innerWidth) - 0.5) * 16;
+          ty = -((e.clientY / window.innerHeight) - 0.5) * 12;
+          if (!raf) raf = requestAnimationFrame(step);
+        }, { passive: true });
+      }
+
+      // Initial Hydrate
+      setSection(state.section);
+      setRange(state.range);
+      setStatus(state.status);
+    })();
+  </script>
+</body>
+</html>

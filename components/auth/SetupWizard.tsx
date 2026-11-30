@@ -100,6 +100,7 @@ export function SetupWizard({
   const [step, setStep] = useState<number>(1);
   const [isSaving, setIsSaving] = useState(false);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
   const waInputRef = useRef<HTMLInputElement | null>(null);
 
   // Step 1: Identitas Usaha
@@ -108,6 +109,7 @@ export function SetupWizard({
   const [description, setDescription] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [address, setAddress] = useState("");
   const [timezone, setTimezone] = useState("Asia/Jakarta");
 
@@ -228,6 +230,13 @@ export function SetupWizard({
         return;
       }
       setNameInvalid(false);
+      if (phone && (phone.length < 8 || phone.length > 15)) {
+        setPhoneInvalid(true);
+        phoneInputRef.current?.focus();
+        onNotify("Nomor telepon / HP usaha harus 8–15 digit angka.", true);
+        return;
+      }
+      setPhoneInvalid(false);
     }
 
     if (step === 2 && !templateCode) {
@@ -371,12 +380,19 @@ export function SetupWizard({
                 Nomor telepon / HP usaha <span className="tag">Opsional</span>
               </label>
               <input
+                ref={phoneInputRef}
                 id="setup-biz-phone"
                 type="tel"
-                inputMode="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={15}
+                className={phoneInvalid ? "invalid" : ""}
                 placeholder="08xxxxxxxxxx"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value.replace(/\D/g, ""));
+                  setPhoneInvalid(false);
+                }}
               />
             </div>
           </div>
@@ -689,12 +705,14 @@ export function SetupWizard({
               ref={waInputRef}
               id="setup-wa-number"
               type="tel"
-              inputMode="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={15}
               className={waInvalid ? "invalid" : ""}
               placeholder="628xxxxxxxxxx"
               value={waNumber}
               onChange={(e) => {
-                setWaNumber(e.target.value);
+                setWaNumber(e.target.value.replace(/\D/g, ""));
                 setWaInvalid(false);
               }}
               onKeyDown={(e) => {

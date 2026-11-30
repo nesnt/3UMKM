@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  getCurrentUserWorkspaceSummary,
+  type UserWorkspaceSummary,
+} from "@/lib/supabase/auth-service";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useDashboard } from "./DashboardContext";
 import { getSectionByPathname, SECTION_META } from "./data";
 
@@ -9,6 +15,30 @@ export function Sidebar() {
   const pathname = usePathname();
   const { sidebarOpen, sidebarCollapsed, setSidebarOpen } = useDashboard();
   const activeSection = getSectionByPathname(pathname);
+  const [userSummary, setUserSummary] = useState<UserWorkspaceSummary | null>(
+    null
+  );
+
+  useEffect(() => {
+    let active = true;
+    const loadProfile = async () => {
+      const summary = await getCurrentUserWorkspaceSummary();
+      if (active) setUserSummary(summary);
+    };
+    void loadProfile();
+
+    const supabase = getSupabaseBrowserClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void loadProfile();
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const closeSidebar = () => setSidebarOpen(false);
 
@@ -331,11 +361,15 @@ export function Sidebar() {
         <div className="sidebar-footer">
           <div className="profile-chip">
             <div className="avatar" aria-hidden="true">
-              KK
+              {userSummary?.initials || "NV"}
             </div>
             <div className="profile-meta">
-              <p className="profile-name">KAkli KaKlo</p>
-              <p className="profile-role">Workspace Admin</p>
+              <p className="profile-name">
+                {userSummary?.fullName || "Tamu Nova"}
+              </p>
+              <p className="profile-role">
+                {userSummary?.businessName || "Belum masuk"}
+              </p>
             </div>
           </div>
           <Link href="/" className="back-link" title="Back to Landing Page">

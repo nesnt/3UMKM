@@ -119,6 +119,62 @@ export async function signInWithGoogleOAuth(): Promise<void> {
   }
 }
 
+export interface UserWorkspaceSummary {
+  fullName: string;
+  initials: string;
+  businessName: string;
+  isDemo: boolean;
+}
+
+function toInitials(name: string): string {
+  const clean = name.replace(/\(.*?\)/g, "").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length >= 2) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return (parts[0]?.[0] || "NV").toUpperCase();
+}
+
+export async function getCurrentUserWorkspaceSummary(): Promise<UserWorkspaceSummary | null> {
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return null;
+
+  const [{ data: profile }, { data: business }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, is_demo")
+      .eq("id", user.id)
+      .maybeSingle<{ full_name: string; is_demo: boolean }>(),
+    supabase
+      .from("businesses")
+      .select("name")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ name: string }>(),
+  ]);
+
+  const fullName =
+    profile?.full_name ||
+    (user.user_metadata?.full_name as string | undefined) ||
+    user.email?.split("@")[0] ||
+    "Pengguna";
+
+  return {
+    fullName,
+    initials: toInitials(fullName),
+    businessName: business?.name || "Pemilik Usaha",
+    isDemo: Boolean(profile?.is_demo),
+  };
+}
+
 export const DEMO_ACCOUNT_EMAIL = "demo@nova-umkm.com";
 export const DEMO_ACCOUNT_PASSWORD = "DemoNova2026!";
 

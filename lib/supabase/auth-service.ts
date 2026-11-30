@@ -138,13 +138,30 @@ function toInitials(name: string): string {
   return (parts[0]?.[0] || "NV").toUpperCase();
 }
 
+const SUMMARY_CACHE_KEY = "nova_user_summary";
+
+export function getCachedUserWorkspaceSummary(): UserWorkspaceSummary | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SUMMARY_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as UserWorkspaceSummary) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCurrentUserWorkspaceSummary(): Promise<UserWorkspaceSummary | null> {
   const supabase = getSupabaseBrowserClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  if (!user) {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(SUMMARY_CACHE_KEY);
+    }
+    return null;
+  }
 
   const [{ data: profile }, { data: business }] = await Promise.all([
     supabase
@@ -167,12 +184,33 @@ export async function getCurrentUserWorkspaceSummary(): Promise<UserWorkspaceSum
     user.email?.split("@")[0] ||
     "Pengguna";
 
-  return {
+  const summary: UserWorkspaceSummary = {
     fullName,
     initials: toInitials(fullName),
     businessName: business?.name || "Pemilik Usaha",
     isDemo: Boolean(profile?.is_demo),
   };
+
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(SUMMARY_CACHE_KEY, JSON.stringify(summary));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  return summary;
+}
+
+export async function signOutUser(): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  const { error } = await supabase.auth.signOut();
+  if (typeof window !== "undefined") {
+    window.sessionStorage.removeItem(SUMMARY_CACHE_KEY);
+  }
+  if (error) {
+    throw new Error(error.message || "Gagal keluar dari akun.");
+  }
 }
 
 export const DEMO_ACCOUNT_EMAIL = "demo@nova-umkm.com";

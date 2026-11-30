@@ -2,6 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import {
+  getCachedUserWorkspaceSummary,
+  getCurrentUserWorkspaceSummary,
+  signOutUser,
+  type UserWorkspaceSummary,
+} from "@/lib/supabase/auth-service";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export type NavSectionKey = "home" | "features" | "pricing" | "about";
 
@@ -15,8 +23,76 @@ const NAV_ITEMS: { key: NavSectionKey; label: string; href: string }[] = [
 export function Navbar() {
   const [activeNav, setActiveNav] = useState<NavSectionKey>("home");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [userSummary, setUserSummary] = useState<UserWorkspaceSummary | null>(
+    null
+  );
+
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const mobileCloseRef = useRef<HTMLButtonElement | null>(null);
+  const profileWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const cached = getCachedUserWorkspaceSummary();
+    if (cached) setUserSummary(cached);
+
+    const loadUser = async () => {
+      const summary = await getCurrentUserWorkspaceSummary();
+      if (active) setUserSummary(summary);
+    };
+    void loadUser();
+
+    const supabase = getSupabaseBrowserClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void loadUser();
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        profileWrapRef.current &&
+        !profileWrapRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
+
+  const handleConfirmSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOutUser();
+      setUserSummary(null);
+      setConfirmSignOutOpen(false);
+      setProfileMenuOpen(false);
+      setMobileOpen(false);
+    } catch (err) {
+      console.error("Gagal sign out:", err);
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   const openMobileDrawer = () => {
     setMobileOpen(true);
@@ -85,9 +161,82 @@ export function Navbar() {
         </nav>
 
         <div className="header-actions">
-          <Link href="/auth" className="btn btn-nav">
-            Get Started
-          </Link>
+          {userSummary ? (
+            <div className="nav-profile-wrap" ref={profileWrapRef}>
+              <button
+                type="button"
+                className="nav-profile-btn"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+              >
+                <span className="nav-profile-avatar" aria-hidden="true">
+                  {userSummary.initials}
+                </span>
+                <span className="nav-profile-name">{userSummary.fullName}</span>
+                <svg
+                  className="nav-profile-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 6L8 10L12 6"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              {profileMenuOpen && (
+                <div className="nav-profile-menu" role="menu">
+                  <div className="nav-profile-header">
+                    <div className="nav-profile-header-name">
+                      {userSummary.fullName}
+                    </div>
+                    <div className="nav-profile-header-biz">
+                      {userSummary.businessName}
+                    </div>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="nav-profile-item"
+                    role="menuitem"
+                    onClick={() => setProfileMenuOpen(false)}
+                  >
+                    Masuk ke Dashboard
+                  </Link>
+                  <Link
+                    href="/dashboard/profile"
+                    className="nav-profile-item"
+                    role="menuitem"
+                    onClick={() => setProfileMenuOpen(false)}
+                  >
+                    Profil
+                  </Link>
+                  <button
+                    type="button"
+                    className="nav-profile-item is-danger"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setConfirmSignOutOpen(true);
+                    }}
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link href="/auth" className="btn btn-nav">
+              Get Started
+            </Link>
+          )}
 
           <button
             ref={menuBtnRef}
@@ -178,30 +327,69 @@ export function Navbar() {
               </li>
             ))}
           </ul>
-          <Link
-            href="/auth"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
-            onClick={() => closeMobileDrawer(false)}
-          >
-            <span>Get Started</span>
-            <svg
-              className="icon-arrow"
-              viewBox="0 0 20 20"
-              fill="none"
-              aria-hidden="true"
+          {userSummary ? (
+            <div className="mobile-profile-actions">
+              <Link
+                href="/dashboard"
+                className="btn btn-primary"
+                style={{ width: "100%" }}
+                onClick={() => closeMobileDrawer(false)}
+              >
+                <span>Masuk ke Dashboard</span>
+              </Link>
+              <Link
+                href="/dashboard/profile"
+                className="btn btn-secondary"
+                style={{ width: "100%" }}
+                onClick={() => closeMobileDrawer(false)}
+              >
+                <span>Profil ({userSummary.fullName})</span>
+              </Link>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: "100%", color: "#ff9a9a" }}
+                onClick={() => {
+                  closeMobileDrawer(false);
+                  setConfirmSignOutOpen(true);
+                }}
+              >
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/auth"
+              className="btn btn-primary"
+              style={{ width: "100%" }}
+              onClick={() => closeMobileDrawer(false)}
             >
-              <path
-                d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
+              <span>Get Started</span>
+              <svg
+                className="icon-arrow"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Link>
+          )}
         </div>
       </div>
+
+      <SignOutConfirmDialog
+        open={confirmSignOutOpen}
+        isLoading={isSigningOut}
+        onConfirm={() => void handleConfirmSignOut()}
+        onCancel={() => setConfirmSignOutOpen(false)}
+      />
     </>
   );
 }

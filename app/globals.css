@@ -465,6 +465,33 @@
   color: var(--ink-primary);
 }
 
+.signout-link {
+  width: 100%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: #fda4af;
+}
+
+.signout-link:hover {
+  background-color: rgba(253, 164, 175, 0.12);
+  color: #fecdd3;
+}
+
+.profile-skeleton-line {
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: novaProfileShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes novaProfileShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .sidebar.is-collapsed .brand-name,
 .sidebar.is-collapsed .brand-env,
 .sidebar.is-collapsed .nav-group-label,

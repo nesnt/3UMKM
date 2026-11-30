@@ -108,7 +108,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
     <div class="field"><label class="l" for="description">Deskripsi singkat usaha <span class="tag">Opsional</span></label><textarea id="description" placeholder="Apa yang kamu jual atau layani, siapa pelangganmu? Ini jadi konteks untuk agen AI."></textarea></div>
     <div class="row">
       <div class="field"><label class="l" for="city">Kota / lokasi <span class="tag">Opsional</span></label><input type="text" id="city" placeholder="Contoh: Bandung" /></div>
-      <div class="field"><label class="l" for="phone">Nomor telepon / HP usaha <span class="tag">Opsional</span></label><input type="tel" id="phone" inputmode="tel" placeholder="08xxxxxxxxxx" /></div>
+      <div class="field"><label class="l" for="phone">Nomor telepon / HP usaha <span class="tag">Opsional</span></label><input type="tel" id="phone" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="08xxxxxxxxxx" /></div>
     </div>
     <div class="field"><label class="l" for="address">Alamat usaha <span class="tag">Opsional</span></label><input type="text" id="address" placeholder="Jalan, nomor, kecamatan" autocomplete="street-address" /></div>
     <div class="field"><label class="l" for="timezone">Zona waktu</label>
@@ -157,7 +157,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
     <p class="sub">Agen bisa membalas pelanggan lewat WhatsApp bisnismu. Kamu bisa melewati langkah ini dan menghubungkannya nanti.</p>
     <div class="sec">Provider</div>
     <div class="opts c3" id="provOpts"></div>
-    <div class="field" style="margin-top:18px"><label class="l" for="waNumber">Nomor WhatsApp bisnis</label><input type="tel" id="waNumber" inputmode="tel" placeholder="628xxxxxxxxxx" /><p class="hint">Gunakan format internasional tanpa tanda plus.</p></div>
+    <div class="field" style="margin-top:18px"><label class="l" for="waNumber">Nomor WhatsApp bisnis</label><input type="tel" id="waNumber" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="628xxxxxxxxxx" /><p class="hint">Gunakan format internasional tanpa tanda plus.</p></div>
   </section>
 
   <!-- 6. Rangkuman (F-13) -->
@@ -221,7 +221,13 @@ function collect(){
   };
 }
 function validate(){
-  if(S.step===1){const n=$("name");n.classList.toggle("invalid",!n.value.trim());if(!n.value.trim()){n.focus();toast("Nama usaha wajib diisi.",true);return false}}
+  if(S.step===1){
+    const n=$("name"),p=$("phone");
+    n.classList.toggle("invalid",!n.value.trim());
+    if(!n.value.trim()){n.focus();toast("Nama usaha wajib diisi.",true);return false}
+    if(p.value&&(p.value.length<8||p.value.length>15)){p.classList.add("invalid");p.focus();toast("Nomor telepon / HP usaha harus 8–15 digit angka.",true);return false}
+    p.classList.remove("invalid");
+  }
   if(S.step===2&&!val("tpl")){toast("Pilih satu jenis usaha dulu.",true);return false}
   if(S.step===4&&$("workStart").value>=$("workEnd").value){toast("Jam selesai harus setelah jam mulai.",true);return false}
   if(S.step===5){
@@ -264,7 +270,8 @@ $("next").addEventListener("click",()=>{
 $("skip").addEventListener("click",()=>{S.wa=null;finish()});
 $("back").addEventListener("click",()=>{if(S.step>1){S.step--;render()}});
 $("name").addEventListener("input",e=>e.target.classList.remove("invalid"));
-$("waNumber").addEventListener("input",e=>e.target.classList.remove("invalid"));
+$("phone").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"");e.target.classList.remove("invalid")});
+$("waNumber").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"");e.target.classList.remove("invalid")});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text],input[type=tel]")){e.preventDefault();$("next").click()}});
 render();
 </script>

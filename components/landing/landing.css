@@ -271,6 +271,145 @@
   justify-self: end;
 }
 
+.landing-root .nav-profile-wrap {
+  position: relative;
+}
+
+.landing-root .nav-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.38rem 0.9rem 0.38rem 0.42rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(21, 22, 26, 0.72);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.landing-root .nav-profile-btn:hover {
+  background: rgba(38, 40, 48, 0.88);
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
+}
+
+.landing-root .nav-profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fefefe;
+  color: #0a0b0e;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.landing-root .nav-profile-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.landing-root .nav-profile-chevron {
+  opacity: 0.72;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.landing-root .nav-profile-btn[aria-expanded="true"] .nav-profile-chevron {
+  transform: rotate(180deg);
+}
+
+.landing-root .nav-profile-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 224px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(19, 20, 26, 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.landing-root .nav-profile-header {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 4px;
+}
+
+.landing-root .nav-profile-header-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.landing-root .nav-profile-header-biz {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.62);
+  margin-top: 2px;
+}
+
+.landing-root .nav-profile-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-nav);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.landing-root .nav-profile-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.landing-root .nav-profile-item.is-danger {
+  color: #ff9a9a;
+}
+
+.landing-root .nav-profile-item.is-danger:hover {
+  background: rgba(255, 154, 154, 0.12);
+  color: #ffb4b4;
+}
+
+.landing-root .mobile-profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .landing-root .nav-profile-wrap {
+    display: none;
+  }
+}
+
 .landing-root .btn {
   display: inline-flex;
   align-items: center;

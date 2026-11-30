@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b0d12" />
+<title>3UMKM — Opsi 2: Interactive Sandbox &amp; Spotlight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-base: #0b0d12;
+  --bg-elev: #11141d;
+  --bg-card: rgba(20, 24, 34, 0.82);
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.085);
+  --bd: rgba(255, 255, 255, 0.11);
+  --bd-hi: rgba(255, 255, 255, 0.26);
+  --ink: #f8f9fc;
+  --ink-2: #d0d5e3;
+  --muted: #b0b7c9;
+  --pill: #ffffff;
+  --on-pill: #090b10;
+  --mint: #5eead4;
+  --mint-bg: rgba(94, 234, 212, 0.13);
+  --gold: #fde047;
+  --gold-bg: rgba(253, 224, 71, 0.13);
+  --pink: #f9a8d4;
+  --pink-bg: rgba(249, 168, 212, 0.13);
+  --font-head: "Outfit", sans-serif;
+  --font-body: "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  overflow-x: clip;
+  background-color: var(--bg-base);
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(54% 38% at 18% 4%, rgba(94, 234, 212, 0.12) 0%, transparent 70%),
+    radial-gradient(48% 36% at 84% 8%, rgba(220, 228, 255, 0.12) 0%, transparent 72%);
+}
+
+::selection { background: rgba(94, 234, 212, 0.25); color: var(--ink); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+.wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 26px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--bd);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.logo-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--mint);
+  color: var(--on-pill);
+  display: grid;
+  place-items: center;
+}
+.nav-menu {
+  display: flex;
+  gap: 28px;
+  list-style: none;
+}
+.nav-menu a {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: color 0.18s;
+}
+.nav-menu a:hover { color: var(--ink); }
+.top-cta { display: flex; gap: 10px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 11px 22px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+.btn-light { background: var(--pill); color: var(--on-pill); }
+.btn-light:hover { background: #e5e9f2; transform: translateY(-2px); }
+.btn-outline { background: var(--surface); border-color: var(--bd-hi); color: var(--ink); }
+.btn-outline:hover { background: var(--surface-2); transform: translateY(-2px); }
+
+/* Interactive Sandbox Hero */
+.hero {
+  padding: 52px 0 72px;
+}
+.hero-header {
+  max-width: 780px;
+  margin: 0 auto 38px;
+  text-align: center;
+}
+.hero-header h1 {
+  font-family: var(--font-head);
+  font-size: clamp(2.35rem, 4.7vw, 3.9rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.07;
+  margin-bottom: 16px;
+}
+.hero-header p {
+  font-size: 1.08rem;
+  color: var(--ink-2);
+  max-width: 58ch;
+  margin: 0 auto 26px;
+}
+.hero-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Live Interactive Workbench */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  border-radius: 26px;
+  border: 1px solid var(--bd-hi);
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.6);
+}
+.wb-3d {
+  position: relative;
+  min-height: 440px;
+  background: #0d1018;
+  border-right: 1px solid var(--bd);
+}
+.wb-3d canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wb-3d-overlay {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.wb-badge {
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(11, 13, 18, 0.85);
+  border: 1px solid var(--bd-hi);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wb-bubble {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  right: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(11, 13, 18, 0.88);
+  border: 1px solid var(--bd);
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wb-bubble strong { color: var(--mint); }
+
+.wb-command {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+.wb-prompt-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.prompt-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.prompt-chip {
+  text-align: left;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--bd);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s;
+}
+.prompt-chip:hover {
+  border-color: var(--bd-hi);
+  color: var(--ink);
+}
+.prompt-chip.is-selected {
+  border-color: var(--mint);
+  background: var(--mint-bg);
+  color: var(--ink);
+}
+.chip-agent-tag {
+  font-size: 0.74rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(11, 13, 18, 0.65);
+  color: var(--mint);
+  white-space: nowrap;
+}
+
+.live-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--bd-hi);
+  background: var(--bg-elev);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.live-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.live-card-body {
+  font-size: 0.93rem;
+  color: var(--ink);
+  font-weight: 500;
+}
+.live-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-approve {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--mint);
+  color: #04221d;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.btn-approve:hover { transform: translateY(-1px); }
+.btn-reject {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bd-hi);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.wb-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stat-box {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--bd);
+}
+.stat-k { font-size: 0.74rem; color: var(--muted); }
+.stat-v {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mouse-Tracking Specular Spotlight Bento */
+.sec {
+  padding: 84px 0;
+}
+.sec-head {
+  max-width: 640px;
+  margin-bottom: 40px;
+}
+.sec-head h2 {
+  font-family: var(--font-head);
+  font-size: clamp(1.9rem, 3.4vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  margin-bottom: 10px;
+}
+.sec-head p { color: var(--ink-2); font-size: 1rem; }
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 18px;
+}
+.spot-card {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--bd);
+  background: var(--bg-card);
+  padding: 28px;
+  overflow: hidden;
+}
+.spot-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px circle at var(--mx, -200px) var(--my, -200px), rgba(94, 234, 212, 0.13), transparent 60%);
+  pointer-events: none;
+}
+.span-7 { grid-column: span 7; }
+.span-5 { grid-column: span 5; }
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+
+.spot-card h3 {
+  font-family: var(--font-head);
+  font-size: 1.32rem;
+  margin-bottom: 8px;
+}
+.spot-card p {
+  color: var(--ink-2);
+  font-size: 0.93rem;
+}
+.icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  border: 1px solid var(--bd-hi);
+  background: var(--surface);
+  color: var(--mint);
+}
+
+/* Difference Toggle */
+.diff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.diff-pane {
+  padding: 28px;
+  border-radius: 22px;
+  border: 1px solid var(--bd);
+  background: var(--bg-card);
+}
+.diff-pane.hi {
+  border-color: rgba(94, 234, 212, 0.45);
+  background: linear-gradient(160deg, rgba(94, 234, 212, 0.08), rgba(20, 24, 34, 0.9));
+}
+.diff-pane h3 {
+  font-family: var(--font-head);
+  font-size: 1.28rem;
+  margin-bottom: 14px;
+}
+.diff-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 0.93rem;
+  color: var(--ink-2);
+}
+
+/* Produk vs Jasa Dual Cards */
+.type-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.type-card {
+  padding: 28px;
+  border-radius: 22px;
+  border: 1px solid var(--bd);
+  background: var(--bg-card);
+}
+.type-card h3 {
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+.type-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+  background: var(--mint-bg);
+  color: var(--mint);
+}
+
+.footer {
+  border-top: 1px solid var(--bd);
+  padding: 36px 0 48px;
+  margin-top: 40px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .workbench, .diff-grid, .type-cards { grid-template-columns: 1fr; }
+  .wb-3d { border-right: none; border-bottom: 1px solid var(--bd); min-height: 320px; }
+  .span-7, .span-5, .span-4, .span-6 { grid-column: span 12; }
+  .nav-menu { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a href="#" class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9h6v6H9z"/></svg>
+      </span>
+      <span>3UMKM</span>
+    </a>
+
+    <ul class="nav-menu">
+      <li><a href="#sandbox">Simulasi Langsung</a></li>
+      <li><a href="#agen">Tim Pegawai AI</a></li>
+      <li><a href="#pembeda">Pembeda</a></li>
+      <li><a href="#usaha">Produk &amp; Jasa</a></li>
+    </ul>
+
+    <div class="top-cta">
+      <a href="/auth" class="btn btn-outline">Akun Demo</a>
+      <a href="/auth" class="btn btn-light">Mulai Gratis</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO + INTERACTIVE SANDBOX -->
+    <section class="hero" id="sandbox">
+      <div class="hero-header">
+        <h1>Suruh lewat chat, lihat tim AI bekerja di kantor virtualmu.</h1>
+        <p>
+          Platform pegawai AI untuk UMKM yang belum mampu menggaji admin. Klik salah satu perintah di bawah dan rasakan bagaimana agen meminta persetujuanmu sebelum bertindak.
+        </p>
+        <div class="hero-btns">
+          <a href="/auth" class="btn btn-light">Coba Akun Demo 1-Klik</a>
+          <a href="/auth" class="btn btn-outline">Daftar Usaha Baru</a>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <div class="wb-3d">
+          <canvas id="sandboxCanvas"></canvas>
+          <div class="wb-3d-overlay">
+            <span class="wb-badge" id="camTargetBadge">Sorotan Kamera: Ruang Kasir</span>
+            <span class="wb-badge">Mode: Tanya Dulu</span>
+          </div>
+          <div class="wb-bubble">
+            <span id="bubbleText"><strong>Kasir:</strong> Menyiapkan draf pemasukan Rp100.000 &amp; belanja telur Rp50.000...</span>
+          </div>
+        </div>
+
+        <div class="wb-command">
+          <div>
+            <div class="wb-prompt-title">Pilih simulasi chat pemilik usaha:</div>
+            <div class="prompt-chips" id="promptList">
+              <button type="button" class="prompt-chip is-selected" data-idx="0">
+                <span>"Catat jual 5 nasi goreng 100rb, beli telur 2 kg 50rb."</span>
+                <span class="chip-agent-tag">Kasir + Gudang</span>
+              </button>
+              <button type="button" class="prompt-chip" data-idx="1">
+                <span>"Cek sisa stok biji kopi dan botol kemasan hari ini."</span>
+                <span class="chip-agent-tag">Gudang</span>
+              </button>
+              <button type="button" class="prompt-chip" data-idx="2">
+                <span>"Buatkan caption promo paket hemat Jumat berkah."</span>
+                <span class="chip-agent-tag">Copywriter</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="live-card">
+            <div class="live-card-head">
+              <span id="cardDivision">Usulan Tindakan Agen</span>
+              <span id="cardState" style="color:var(--gold)">Menunggu Persetujuan (!)</span>
+            </div>
+            <div class="live-card-body" id="cardProposal">
+              Tambah pemasukan Rp100.000, catat pengeluaran Rp50.000, dan tambah stok telur +2 kg.
+            </div>
+            <div class="live-actions">
+              <button type="button" class="btn-approve" id="btnSimApprove">Setujui Tindakan</button>
+              <button type="button" class="btn-reject" id="btnSimReset">Ulangi</button>
+            </div>
+          </div>
+
+          <div class="wb-stats">
+            <div class="stat-box">
+              <div class="stat-k">Laba Bersih</div>
+              <div class="stat-v" id="simProfit">Rp 1.450.000</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">Item Stok</div>
+              <div class="stat-v" id="simStock">48 aman</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">Arsip Konten</div>
+              <div class="stat-v" id="simArchive">12 siap pakai</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPOTLIGHT BENTO: TIM PEGAWAI AI -->
+    <section class="sec" id="agen">
+      <div class="sec-head">
+        <h2>Satu kantor lengkap, dikoordinasikan oleh AI Manager.</h2>
+        <p>Arahkan kursor ke setiap ruang kerja. Setiap agen memiliki aturan SOP dan pengetahuan daftar harga usahamu.</p>
+      </div>
+
+      <div class="bento-grid" id="spotlightGrid">
+        <article class="spot-card span-7">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3>AI Manager &amp; Pusat Persetujuan</h3>
+          <p>
+            Kamu cukup bicara ke satu pintu di Command Center. AI Manager membaca maksudmu, membagi instruksi ke Kasir, Gudang, atau Copywriter, lalu menandai meja agen dengan tanda seru ketika butuh keputusanmu.
+          </p>
+        </article>
+
+        <article class="spot-card span-5">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
+          <h3>Kasir (Divisi Keuangan)</h3>
+          <p>Mencatat uang masuk dan keluar dari ketikan chat maupun lampiran foto struk belanja, lengkap dengan grafik laba bersih.</p>
+        </article>
+
+        <article class="spot-card span-4">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <h3>Gudang (Operasional)</h3>
+          <p>Memotong stok otomatis saat ada penjualan dan memunculkan peringatan merah sebelum bahan baku habis.</p>
+        </article>
+
+        <article class="spot-card span-4">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <h3>Copywriter (Pemasaran)</h3>
+          <p>Merangkai caption promosi sesuai gaya bahasa pilihanmu (ramah, santai, atau formal) dan menyimpannya ke Arsip.</p>
+        </article>
+
+        <article class="spot-card span-4">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>Katalog Segera Hadir</h3>
+          <p>Ruangan kantor siap bertambah untuk agen Penagih Piutang, Analis Tren Penjualan, dan Balas Chat Pelanggan.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- PEMBEDA -->
+    <section class="sec" id="pembeda">
+      <div class="sec-head">
+        <h2>Kenapa bukan aplikasi kasir atau pembukuan biasa?</h2>
+        <p>Di aplikasi biasa, pemilik usaha tetap menjadi operator datanya sendiri.</p>
+      </div>
+
+      <div class="diff-grid">
+        <div class="diff-pane">
+          <h3 style="color:var(--muted)">Dashboard Usaha Biasa</h3>
+          <ul class="diff-list">
+            <li>• Harus disiplin mengisi kolom form setiap selesai melayani pembeli</li>
+            <li>• Hanya menampilkan tabel angka tanpa menyarankan langkah berikutnya</li>
+            <li>• Terasa kaku dan rumit bagi pelaku usaha yang sibuk di lapangan</li>
+          </ul>
+        </div>
+        <div class="diff-pane hi">
+          <h3>Kantor Virtual 3UMKM</h3>
+          <ul class="diff-list">
+            <li>• Cukup kirim pesan singkat seperti mengobrol dengan admin sendiri</li>
+            <li>• Tim agen menyiapkan draf tindakan, pemilik memegang kendali Setujui/Tolak</li>
+            <li>• Visual kantor 3D membuat aktivitas tiap divisi terlihat transparan</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 JENIS USAHA -->
+    <section class="sec" id="usaha">
+      <div class="sec-head">
+        <h2>Disesuaikan untuk dua model usaha utama UMKM.</h2>
+        <p>Pilih jenis usahamu saat onboarding agar modul dan istilah langsung relevan.</p>
+      </div>
+
+      <div class="type-cards">
+        <div class="type-card">
+          <span class="type-tag">Template Produk</span>
+          <h3>Usaha Barang &amp; Kuliner</h3>
+          <p style="color:var(--ink-2)">
+            Cocok untuk warung makan, kafe, toko kue, kelontong, dan retail. Mengaktifkan pelacakan jumlah stok fisik, pemotongan otomatis saat terjual, dan pengingat batas stok minimum.
+          </p>
+        </div>
+        <div class="type-card">
+          <span class="type-tag">Template Jasa</span>
+          <h3>Usaha Layanan</h3>
+          <p style="color:var(--ink-2)">
+            Cocok untuk laundry, bengkel, barbershop, salon, dan jasa servis. Daftar layanan dicatat tanpa mewajibkan angka stok fisik, fokus pada arus kas harian dan materi promosi.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <span><strong>3UMKM</strong> — Kantor Virtual Pegawai AI untuk UMKM</span>
+      <div style="display:flex;gap:18px">
+        <a href="/auth" style="color:var(--ink-2);text-decoration:none">Masuk</a>
+        <a href="/auth" style="color:var(--mint);text-decoration:none;font-weight:700">Coba Akun Demo</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+// 1. Spotlight mouse tracker on Bento cards
+const grid = document.getElementById("spotlightGrid");
+if (grid) {
+  grid.addEventListener("pointermove", e => {
+    grid.querySelectorAll(".spot-card").forEach(card => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+  }, { passive: true });
+}
+
+// 2. Interactive Sandbox Scenarios + 3D Camera Panning
+const SCENARIOS = [
+  {
+    badge: "Sorotan Kamera: Ruang Kasir",
+    bubble: "<strong>Kasir:</strong> Menyiapkan draf pemasukan Rp100.000 &amp; belanja telur Rp50.000...",
+    division: "Usulan Kasir & Gudang",
+    proposal: "Tambah pemasukan Rp100.000, catat pengeluaran Rp50.000, dan perbarui stok telur +2 kg.",
+    camX: -2.4,
+    profitAfter: "Rp 1.500.000",
+    stockAfter: "49 aman",
+    archiveAfter: "12 siap pakai",
+    doneMsg: "Tersimpan! Laba bersih +Rp50.000 & stok diperbarui."
+  },
+  {
+    badge: "Sorotan Kamera: Ruang Gudang",
+    bubble: "<strong>Gudang:</strong> Biji kopi tersisa 6 pouch (di bawah batas minimum 10 pouch)!",
+    division: "Peringatan Stok Menipis",
+    proposal: "Tandai Biji Kopi Arabika sebagai prioritas belanja besok pagi di Daftar Tugas?",
+    camX: 0,
+    profitAfter: "Rp 1.450.000",
+    stockAfter: "1 perlu restock",
+    archiveAfter: "12 siap pakai",
+    doneMsg: "Disetujui! Pengingat belanja masuk ke Daftar Tugas."
+  },
+  {
+    badge: "Sorotan Kamera: Ruang Copywriter",
+    bubble: "<strong>Copywriter:</strong> Merangkai caption promo Jumat dengan gaya bicara Ramah...",
+    division: "Draf Materi Promosi",
+    proposal: "\"Jumat makin semangat bareng paket hemat kami! Pesan hari ini, gratis ongkir sekitar toko.\"",
+    camX: 2.4,
+    profitAfter: "Rp 1.450.000",
+    stockAfter: "48 aman",
+    archiveAfter: "13 siap pakai",
+    doneMsg: "Disetujui! Caption disimpan ke menu Arsip & siap disalin."
+  }
+];
+
+let activeIdx = 0;
+let targetCamX = SCENARIOS[0].camX;
+
+function loadScenario(idx) {
+  activeIdx = idx;
+  const s = SCENARIOS[idx];
+  targetCamX = s.camX;
+  document.querySelectorAll(".prompt-chip").forEach((b, i) => b.classList.toggle("is-selected", i === idx));
+  document.getElementById("camTargetBadge").textContent = s.badge;
+  document.getElementById("bubbleText").innerHTML = s.bubble;
+  document.getElementById("cardDivision").textContent = s.division;
+  document.getElementById("cardProposal").textContent = s.proposal;
+  const st = document.getElementById("cardState");
+  st.textContent = "Menunggu Persetujuan (!)";
+  st.style.color = "var(--gold)";
+  document.getElementById("btnSimApprove").disabled = false;
+  document.getElementById("btnSimApprove").textContent = "Setujui Tindakan";
+}
+
+document.querySelectorAll(".prompt-chip").forEach(btn => {
+  btn.addEventListener("click", () => loadScenario(Number(btn.dataset.idx)));
+});
+
+document.getElementById("btnSimApprove").addEventListener("click", () => {
+  const s = SCENARIOS[activeIdx];
+  const st = document.getElementById("cardState");
+  st.textContent = "Disetujui & Tersimpan";
+  st.style.color = "var(--mint)";
+  document.getElementById("cardProposal").textContent = s.doneMsg;
+  document.getElementById("simProfit").textContent = s.profitAfter;
+  document.getElementById("simStock").textContent = s.stockAfter;
+  document.getElementById("simArchive").textContent = s.archiveAfter;
+  document.getElementById("btnSimApprove").disabled = true;
+  document.getElementById("btnSimApprove").textContent = "Sudah Disetujui";
+});
+
+document.getElementById("btnSimReset").addEventListener("click", () => {
+  document.getElementById("simProfit").textContent = "Rp 1.450.000";
+  document.getElementById("simStock").textContent = "48 aman";
+  document.getElementById("simArchive").textContent = "12 siap pakai";
+  loadScenario(activeIdx);
+});
+
+// 3. 3D Sandbox Canvas with Camera Panning per Division
+(function initSandbox3D() {
+  if (typeof THREE === "undefined") return;
+  const canvas = document.getElementById("sandboxCanvas");
+  const wrap = canvas?.parentElement;
+  if (!canvas || !wrap) return;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d1018);
+  const camera = new THREE.PerspectiveCamera(35, wrap.clientWidth / wrap.clientHeight, 0.1, 50);
+  camera.position.set(-2.4, 5.4, 7.6);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+
+  scene.add(new THREE.AmbientLight(0xc8d4f0, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(4, 10, 6);
+  scene.add(sun);
+
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 6), mat(0x171c28));
+  floor.position.y = -0.1;
+  scene.add(floor);
+
+  const desks = [
+    { x: -2.6, col: 0x5eead4, rug: 0x154e48 },
+    { x: 0, col: 0xfde047, rug: 0x544416 },
+    { x: 2.6, col: 0xf9a8d4, rug: 0x522342 }
+  ];
+
+  const avatars = [];
+  desks.forEach((d, idx) => {
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.03, 2.6), mat(d.rug));
+    rug.position.set(d.x, 0.02, 0);
+    scene.add(rug);
+
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.8), mat(0x2b3245));
+    desk.position.set(d.x, 0.28, -0.2);
+    scene.add(desk);
+
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.05), new THREE.MeshBasicMaterial({ color: d.col }));
+    screen.position.set(d.x, 0.72, -0.35);
+    scene.add(screen);
+
+    const g = new THREE.Group();
+    g.position.set(d.x, 0.45, 0.55);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.65, 0.38), mat(d.col));
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat(0xf1c29b));
+    head.position.y = 0.58;
+    g.add(head);
+
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    marker.position.y = 1.18;
+    g.add(marker);
+
+    scene.add(g);
+    avatars.push({ g, head, marker, idx });
+  });
+
+  let lookX = -2.4, visible = true;
+  const io = new IntersectionObserver(e => { visible = e[0]?.isIntersecting ?? true; });
+  io.observe(wrap);
+
+  window.addEventListener("resize", () => {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  });
+
+  const clock = new THREE.Clock();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!visible) return;
+    const t = clock.getElapsedTime();
+    camera.position.x += (targetCamX - camera.position.x) * 0.06;
+    lookX += (targetCamX - lookX) * 0.07;
+    camera.lookAt(lookX, 0.5, 0);
+
+    if (!reduced) {
+      avatars.forEach(a => {
+        const isTarget = a.idx === activeIdx;
+        a.g.position.y = 0.45 + Math.sin(t * (isTarget ? 4.5 : 2) + a.idx) * (isTarget ? 0.06 : 0.025);
+        a.head.rotation.y = Math.sin(t * 2 + a.idx) * 0.25;
+        a.marker.visible = isTarget;
+        a.marker.rotation.y = t * 2.5;
+        a.marker.position.y = 1.18 + Math.sin(t * 4) * 0.06;
+      });
+    }
+    renderer.render(scene, camera);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

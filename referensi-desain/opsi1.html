@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0d0f14" />
+<title>3UMKM — Opsi 1: Cinematic Sticky Scroll-Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-0: #0d0f14;
+  --bg-1: #12151d;
+  --bg-2: #181c27;
+  --glass: rgba(22, 26, 36, 0.76);
+  --glass-strong: rgba(18, 21, 29, 0.92);
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-hover: rgba(255, 255, 255, 0.085);
+  --bd: rgba(255, 255, 255, 0.11);
+  --bd-strong: rgba(255, 255, 255, 0.24);
+  --ink: #f7f8fc;
+  --ink-2: #cfd4e2;
+  --muted: #aeb5c7;
+  --on-pill: #0a0c10;
+  --pill: #fefefe;
+  --pill-hover: #e5e9f2;
+  --emerald: #6ee7b7;
+  --emerald-bg: rgba(110, 231, 183, 0.12);
+  --amber: #fcd34d;
+  --amber-bg: rgba(252, 211, 77, 0.13);
+  --rose: #fda4af;
+  --ice: #dce4ff;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-body: "Figtree", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  background-color: var(--bg-0);
+}
+
+body {
+  overflow-x: clip;
+  background-color: var(--bg-0);
+  background-image:
+    radial-gradient(60% 42% at 50% 0%, rgba(56, 65, 92, 0.42) 0%, transparent 72%),
+    linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(220, 228, 255, 0.24);
+  color: var(--ink);
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-0); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* Sticky Scroll Progress Top Line */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 90;
+  background: rgba(255, 255, 255, 0.05);
+}
+.scroll-progress-bar {
+  height: 100%;
+  width: 100%;
+  background: var(--ice);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* Navbar */
+.nav-wrap {
+  position: sticky;
+  top: 14px;
+  z-index: 80;
+  padding: 0 20px;
+  margin-top: 14px;
+}
+.navbar {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 18px 12px 22px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--bd);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+.brand-cube {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--pill);
+  color: var(--on-pill);
+  display: grid;
+  place-items: center;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  list-style: none;
+}
+.nav-links a {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: color 0.18s;
+}
+.nav-links a:hover { color: var(--ink); }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 11px 22px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--pill);
+  color: var(--on-pill);
+  box-shadow: 0 8px 26px rgba(255, 255, 255, 0.14);
+}
+.btn-primary:hover { background: var(--pill-hover); transform: translateY(-2px); }
+.btn-ghost {
+  background: var(--surface);
+  border-color: var(--bd-strong);
+  color: var(--ink);
+}
+.btn-ghost:hover { background: var(--surface-hover); transform: translateY(-2px); }
+.btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+
+/* Hero */
+.hero {
+  padding: 68px 0 56px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 44px;
+  align-items: center;
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 3.85rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  margin-bottom: 20px;
+}
+.hero-lead {
+  font-size: 1.12rem;
+  color: var(--ink-2);
+  max-width: 50ch;
+  margin-bottom: 30px;
+}
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.hero-note {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.hero-diorama {
+  position: relative;
+  height: 430px;
+  border-radius: 26px;
+  border: 1px solid var(--bd);
+  background: var(--bg-1);
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+}
+.hero-diorama canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.diorama-hud {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--glass-strong);
+  border: 1px solid var(--bd);
+  backdrop-filter: blur(12px);
+  font-size: 0.84rem;
+}
+.hud-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+.pulse-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--emerald-bg);
+  color: var(--emerald);
+  font-weight: 600;
+  font-size: 0.76rem;
+}
+
+/* Sticky 4-Act Scroll-Storytelling Section */
+.story-track {
+  position: relative;
+  height: 360vh;
+  margin-top: 24px;
+}
+.story-sticky {
+  position: sticky;
+  top: 76px;
+  height: calc(100vh - 96px);
+  min-height: 540px;
+  display: flex;
+  align-items: center;
+}
+.story-frame {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 40px;
+  align-items: center;
+  padding: 36px;
+  border-radius: 28px;
+  border: 1px solid var(--bd);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.52);
+}
+
+.act-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.act-item {
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  transform: translateX(0);
+  transition: transform 0.32s var(--ease), background-color 0.32s var(--ease), border-color 0.32s var(--ease), color 0.32s var(--ease);
+  cursor: pointer;
+}
+.act-item.is-active {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--bd-strong);
+  transform: translateX(6px);
+}
+.act-item h3 {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: inherit;
+}
+.act-item p {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.act-item.is-active p {
+  color: var(--ink-2);
+}
+
+/* Story Visual Stage */
+.story-stage {
+  position: relative;
+  min-height: 410px;
+  border-radius: 22px;
+  border: 1px solid var(--bd);
+  background: var(--bg-0);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bd);
+}
+.stage-room-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.room-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  color: var(--muted);
+  transition: all 0.28s var(--ease);
+}
+.room-pill.on-emerald {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: var(--emerald-bg);
+  color: var(--emerald);
+}
+.room-pill.on-amber {
+  border-color: rgba(252, 211, 77, 0.45);
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.stage-cards {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 0;
+}
+.chat-bubble {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 14px 18px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--pill);
+  color: var(--on-pill);
+  font-weight: 600;
+  font-size: 0.94rem;
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease);
+}
+.chat-bubble.vis { transform: none; opacity: 1; }
+
+.manager-dispatch {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 14px 18px;
+  border-radius: 18px 18px 18px 4px;
+  border: 1px solid var(--bd-strong);
+  background: var(--bg-2);
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease);
+}
+.manager-dispatch.vis { transform: none; opacity: 1; }
+.manager-dispatch strong { color: var(--ink); }
+
+.approval-box {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(252, 211, 77, 0.45);
+  background: rgba(252, 211, 77, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease);
+}
+.approval-box.vis { transform: none; opacity: 1; }
+.approval-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+.approval-sub {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.approval-btns { display: flex; gap: 8px; }
+.chip-approve {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--emerald);
+  color: #062117;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.chip-reject {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bd-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.stage-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bd);
+}
+.metric-tile {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--bd);
+}
+.metric-label { font-size: 0.76rem; color: var(--muted); }
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Comparison Section */
+.section {
+  padding: 96px 0;
+}
+.section-head {
+  max-width: 640px;
+  margin-bottom: 44px;
+}
+.section-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.3vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  margin-bottom: 12px;
+}
+.section-head p {
+  color: var(--ink-2);
+  font-size: 1.02rem;
+}
+
+.compare-table {
+  border-radius: 24px;
+  border: 1px solid var(--bd);
+  background: var(--glass);
+  padding: 14px;
+  overflow: hidden;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--bd);
+  transition: background-color 0.2s;
+}
+.compare-row:last-child { border-bottom: none; }
+.compare-row:hover { background: rgba(255, 255, 255, 0.025); }
+.compare-head {
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 14px;
+  border-bottom: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.compare-cell {
+  padding: 20px 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+.compare-cell.old {
+  color: var(--muted);
+  border-right: 1px solid var(--bd);
+}
+.compare-cell.now {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Agents Roster */
+.roster-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+.manager-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px;
+  border-radius: 22px;
+  border: 1px solid var(--bd-strong);
+  background: linear-gradient(135deg, rgba(220, 228, 255, 0.09), rgba(22, 26, 36, 0.8));
+}
+.manager-banner h3 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+.manager-banner p { color: var(--ink-2); font-size: 0.94rem; }
+
+.agents-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.agent-panel {
+  padding: 26px;
+  border-radius: 22px;
+  border: 1px solid var(--bd);
+  background: var(--glass);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.22s var(--ease);
+}
+.agent-panel:hover { border-color: var(--bd-strong); }
+.agent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.agent-role-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--bd);
+  color: var(--ink-2);
+}
+.agent-panel h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.agent-panel p {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  flex: 1;
+}
+.agent-sample {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-0);
+  border: 1px solid var(--bd);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.soon-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 24px;
+  border-radius: 18px;
+  border: 1px dashed var(--bd-strong);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.soon-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.soon-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+/* 2 Template Switcher (Produk & Jasa) */
+.tpl-switcher {
+  display: inline-flex;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--bd);
+  margin-bottom: 28px;
+}
+.tpl-tab {
+  padding: 10px 26px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.tpl-tab.is-active {
+  background: var(--pill);
+  color: var(--on-pill);
+}
+.tpl-showcase {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 28px;
+  padding: 32px;
+  border-radius: 24px;
+  border: 1px solid var(--bd);
+  background: var(--glass);
+}
+.tpl-showcase h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+}
+.tpl-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+.tpl-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 0.93rem;
+}
+.tpl-prompt-box {
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--bg-0);
+  border: 1px solid var(--bd);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.tpl-prompt-label { font-size: 0.8rem; color: var(--muted); }
+.tpl-prompt-quote {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* CTA & Footer */
+.cta-band {
+  margin: 40px 0 72px;
+  padding: 56px 40px;
+  border-radius: 28px;
+  border: 1px solid var(--bd-strong);
+  background: radial-gradient(70% 90% at 50% 0%, rgba(220, 228, 255, 0.14), rgba(18, 21, 29, 0.92));
+  text-align: center;
+}
+.cta-band h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+  margin-bottom: 12px;
+}
+.cta-band p {
+  color: var(--ink-2);
+  max-width: 48ch;
+  margin: 0 auto 28px;
+}
+.cta-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer {
+  border-top: 1px solid var(--bd);
+  padding: 32px 0 44px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 940px) {
+  .hero-grid, .story-frame, .agents-trio, .tpl-showcase {
+    grid-template-columns: 1fr;
+  }
+  .story-track { height: auto; }
+  .story-sticky { position: static; height: auto; }
+  .nav-links { display: none; }
+  .compare-row { grid-template-columns: 1fr; }
+  .compare-cell.old { border-right: none; border-bottom: 1px solid var(--bd); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="scroll-progress" aria-hidden="true">
+  <div class="scroll-progress-bar" id="scrollBar"></div>
+</div>
+
+<div class="nav-wrap">
+  <header class="navbar">
+    <a href="#" class="brand">
+      <span class="brand-cube" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 11h6"/><path d="M9 15h6"/></svg>
+      </span>
+      <span>3UMKM</span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#cara-kerja">Cara Kerja</a></li>
+      <li><a href="#perbandingan">Pembeda</a></li>
+      <li><a href="#tim-agen">Tim Agen</a></li>
+      <li><a href="#jenis-usaha">Jenis Usaha</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <a href="/auth" class="btn btn-ghost btn-sm">Coba Akun Demo</a>
+      <a href="/auth" class="btn btn-primary btn-sm">Masuk / Daftar</a>
+    </div>
+  </header>
+</div>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <h1>Kantor virtual berisi pegawai AI untuk mengurus usahamu.</h1>
+        <p class="hero-lead">
+          Cukup beri perintah lewat chat. Tim agen mengerjakan keuangan, memantau stok, dan menyiapkan promosi, lalu kamu tinggal menyetujui.
+        </p>
+        <div class="hero-ctas">
+          <a href="/auth" class="btn btn-primary">
+            <span>Mulai Sekarang</span>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="/auth" class="btn btn-ghost">Coba Akun Demo</a>
+        </div>
+        <p class="hero-note">Dirancang untuk pemilik usaha Produk maupun Jasa tanpa perlu keahlian teknis.</p>
+      </div>
+
+      <div class="hero-diorama">
+        <canvas id="officeCanvas"></canvas>
+        <div class="diorama-hud">
+          <div class="hud-status">
+            <span class="pulse-badge">Kantor Aktif</span>
+            <span>Pemimpin, Kasir, Gudang, dan Copywriter siap menerima chat</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STICKY 4-ACT SCROLL STORY -->
+  <section class="story-track" id="cara-kerja">
+    <div class="story-sticky">
+      <div class="container">
+        <div class="story-frame">
+          <div class="act-steps" id="actList">
+            <h2 style="font-family:var(--font-display);font-size:1.55rem;letter-spacing:-0.025em;padding:0 20px">Cara kerja dalam empat langkah</h2>
+            <div class="act-item is-active" data-act="0">
+              <h3>1. Ketik perintah seperti chat biasa</h3>
+              <p>Tidak perlu buka banyak form. Cukup tulis penjualan atau pengeluaran hari ini dalam satu kalimat.</p>
+            </div>
+            <div class="act-item" data-act="1">
+              <h3>2. AI Manager membagi tugas ke ruangan</h3>
+              <p>Pemimpin kantor membaca perintahmu dan langsung menugaskan Kasir serta Gudang di Kantor 3D.</p>
+            </div>
+            <div class="act-item" data-act="2">
+              <h3>3. Meja berkedip meminta persetujuan</h3>
+              <p>Jika mode Tanya Dulu aktif, agen mengusulkan perubahan dan menunggu keputusan Setujui atau Tolak darimu.</p>
+            </div>
+            <div class="act-item" data-act="3">
+              <h3>4. Keuangan dan stok langsung rapi</h3>
+              <p>Begitu disetujui, laporan laba bersih terbarui, stok terpotong otomatis, dan riwayat tercatat jelas.</p>
+            </div>
+          </div>
+
+          <div class="story-stage">
+            <div class="stage-top">
+              <strong style="font-size:0.9rem">Simulasi Command Center 3UMKM</strong>
+              <div class="stage-room-pills">
+                <span class="room-pill" id="pillKasir">Ruang Kasir</span>
+                <span class="room-pill" id="pillGudang">Ruang Gudang</span>
+              </div>
+            </div>
+
+            <div class="stage-cards">
+              <div class="chat-bubble vis" id="stChat">
+                "Catat penjualan 5 nasi goreng 100rb, sekalian beli telur 2 kg 50rb."
+              </div>
+
+              <div class="manager-dispatch" id="stDispatch">
+                <strong>AI Manager:</strong> Membagi tugas ke <strong>Kasir</strong> (catat pemasukan Rp100.000 &amp; pengeluaran Rp50.000) dan <strong>Gudang</strong> (perbarui stok bahan).
+              </div>
+
+              <div class="approval-box" id="stApprove">
+                <div>
+                  <div class="approval-title">! Menunggu Persetujuan Pemilik</div>
+                  <div class="approval-sub">Stok telur tersisa 1 kg (di bawah batas aman). Simpan pencatatan?</div>
+                </div>
+                <div class="approval-btns">
+                  <span class="chip-approve">Setujui</span>
+                  <span class="chip-reject">Tolak</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-metrics">
+              <div class="metric-tile">
+                <div class="metric-label">Pemasukan Hari Ini</div>
+                <div class="metric-val" id="mOmzet">Rp 0</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">Pengeluaran</div>
+                <div class="metric-val" id="mBiaya">Rp 0</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">Status Gudang</div>
+                <div class="metric-val" id="mStok">Normal</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARISON -->
+  <section class="section" id="perbandingan">
+    <div class="container">
+      <div class="section-head">
+        <h2>Dashboard biasa, Anda yang bekerja. Di 3UMKM, tim yang bekerja.</h2>
+        <p>Bukan sekadar tabel pembukuan yang harus diisi sendiri sepulang tutup warung.</p>
+      </div>
+
+      <div class="compare-table">
+        <div class="compare-row compare-head">
+          <div class="compare-cell old">Aplikasi Usaha Biasa</div>
+          <div class="compare-cell now">3UMKM Kantor Virtual AI</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-cell old">Pemilik tetap menginput form transaksi satu per satu</div>
+          <div class="compare-cell now">Pemilik cukup mengirim perintah lewat chat atau foto struk</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-cell old">Data hanya ditampilkan dalam tabel dan grafik pasif</div>
+          <div class="compare-cell now">Agen aktif mengusulkan tindakan, pemilik tinggal menyetujui</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-cell old">Sulit memantau proses yang sedang berjalan</div>
+          <div class="compare-cell now">Kantor virtual 3D memperlihatkan siapa sedang mengerjakan apa</div>
+        </div>
+        <div class="compare-row">
+          <div class="compare-cell old">Satu tampilan kaku untuk semua bidang usaha</div>
+          <div class="compare-cell now">Menyesuaikan usaha Produk maupun Jasa sejak onboarding</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENTS ROSTER -->
+  <section class="section" id="tim-agen">
+    <div class="container">
+      <div class="section-head">
+        <h2>Kenalan dengan pegawai di kantormu.</h2>
+        <p>Dipimpin satu AI Manager yang membagi pekerjaan ke tiga divisi inti dan menyusun laporan harian.</p>
+      </div>
+
+      <div class="roster-layout">
+        <div class="manager-banner">
+          <div>
+            <h3>AI Manager (Kepala Kantor)</h3>
+            <p>Menerima chat darimu, menentukan agen yang tepat, mengawasi mode persetujuan, dan merangkum laporan.</p>
+          </div>
+          <span class="pulse-badge">Koordinator Utama</span>
+        </div>
+
+        <div class="agents-trio">
+          <article class="agent-panel">
+            <div class="agent-top">
+              <span class="agent-role-tag">Divisi Keuangan</span>
+              <span class="pulse-badge">Aktif</span>
+            </div>
+            <h3>Kasir</h3>
+            <p>Mencatat pemasukan dan pengeluaran dari chat atau foto nota, lalu menyusun ringkasan laba bersih.</p>
+            <div class="agent-sample">Contoh: "Catat pesanan katering 30 kotak lunas 750 ribu."</div>
+          </article>
+
+          <article class="agent-panel">
+            <div class="agent-top">
+              <span class="agent-role-tag">Divisi Operasional</span>
+              <span class="pulse-badge">Aktif</span>
+            </div>
+            <h3>Gudang</h3>
+            <p>Memantau ketersediaan barang, memotong stok otomatis saat terjual, dan memberi peringatan saat stok menipis.</p>
+            <div class="agent-sample">Contoh: "Potong stok kemasan botol 20 pcs dan cek sisa kopi."</div>
+          </article>
+
+          <article class="agent-panel">
+            <div class="agent-top">
+              <span class="agent-role-tag">Divisi Pemasaran</span>
+              <span class="pulse-badge">Aktif</span>
+            </div>
+            <h3>Copywriter</h3>
+            <p>Menyiapkan caption media sosial dan materi promosi siap pakai yang tersimpan rapi di menu Arsip.</p>
+            <div class="agent-sample">Contoh: "Buatkan caption promo paket hemat akhir pekan."</div>
+          </article>
+        </div>
+
+        <div class="soon-strip">
+          <span>Divisi berikutnya dalam pengembangan:</span>
+          <div class="soon-pills">
+            <span class="soon-pill">Penagih Piutang</span>
+            <span class="soon-pill">Analis Penjualan</span>
+            <span class="soon-pill">Balas Chat Pelanggan</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 BUSINESS TYPES: PRODUK & JASA -->
+  <section class="section" id="jenis-usaha">
+    <div class="container">
+      <div class="section-head">
+        <h2>Cocok untuk usaha Produk maupun Jasa.</h2>
+        <p>Pengaturan kantor otomatis menyesuaikan istilah, alur pencatatan, dan kebutuhan stok usahamu.</p>
+      </div>
+
+      <div class="tpl-switcher" role="tablist" aria-label="Pilih jenis usaha">
+        <button type="button" class="tpl-tab is-active" role="tab" aria-selected="true" data-tpl="produk">Usaha Produk</button>
+        <button type="button" class="tpl-tab" role="tab" aria-selected="false" data-tpl="jasa">Usaha Jasa</button>
+      </div>
+
+      <div class="tpl-showcase" id="tplCard">
+        <div>
+          <h3 id="tplTitle">Toko, Warung Makan, Kuliner &amp; Retail</h3>
+          <p style="color:var(--ink-2)" id="tplDesc">
+            Dirancang untuk usaha yang menjual barang fisik atau makanan. Stok bahan dan produk terpantau otomatis setiap ada transaksi masuk.
+          </p>
+          <ul class="tpl-list" id="tplPoints">
+            <li>Pemotongan jumlah stok otomatis saat barang terjual</li>
+            <li>Indikator merah ketika stok bahan berada di bawah batas minimum</li>
+            <li>Rekap HPP, omzet harian, dan materi promosi produk baru</li>
+          </ul>
+        </div>
+        <div class="tpl-prompt-box">
+          <span class="tpl-prompt-label">Contoh perintah pemilik usaha:</span>
+          <p class="tpl-prompt-quote" id="tplQuote">" Hari ini laku 18 botol kopi susu, terus beli susu segar 5 liter 95 ribu. "</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="container">
+    <section class="cta-band">
+      <h2>Rasakan punya tim admin sendiri hari ini.</h2>
+      <p>Coba langsung menggunakan akun demo berisi data contoh tanpa perlu mendaftar terlebih dahulu.</p>
+      <div class="cta-actions">
+        <a href="/auth" class="btn btn-primary">Coba Akun Demo Sekarang</a>
+        <a href="/auth" class="btn btn-ghost">Buat Ruang Kerja Baru</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span><strong>3UMKM</strong> — Kantor Virtual Pegawai AI untuk UMKM Indonesia</span>
+    <span>Keuangan · Stok &amp; Layanan · Arsip Promosi · Kantor 3D</span>
+  </div>
+</footer>
+
+<script>
+// 1. Scroll progress + Sticky 4-Act Story Controller
+const scrollBar = document.getElementById("scrollBar");
+const storyTrack = document.getElementById("cara-kerja");
+const actItems = document.querySelectorAll(".act-item");
+const stDispatch = document.getElementById("stDispatch");
+const stApprove = document.getElementById("stApprove");
+const pillKasir = document.getElementById("pillKasir");
+const pillGudang = document.getElementById("pillGudang");
+const mOmzet = document.getElementById("mOmzet");
+const mBiaya = document.getElementById("mBiaya");
+const mStok = document.getElementById("mStok");
+
+let currentAct = 0;
+function applyAct(act) {
+  currentAct = act;
+  actItems.forEach((el, idx) => el.classList.toggle("is-active", idx === act));
+  stDispatch.classList.toggle("vis", act >= 1);
+  stApprove.classList.toggle("vis", act >= 2);
+  pillKasir.classList.toggle("on-emerald", act >= 1);
+  pillGudang.classList.toggle("on-amber", act >= 2);
+
+  if (act < 3) {
+    mOmzet.textContent = "Rp 0";
+    mBiaya.textContent = "Rp 0";
+    mStok.textContent = act === 2 ? "Menunggu (!)" : "Normal";
+    mStok.style.color = act === 2 ? "var(--amber)" : "var(--ink)";
+  } else {
+    mOmzet.textContent = "Rp 100.000";
+    mBiaya.textContent = "Rp 50.000";
+    mStok.textContent = "Telur +2 kg";
+    mStok.style.color = "var(--emerald)";
+  }
+}
+
+actItems.forEach(item => {
+  item.addEventListener("click", () => applyAct(Number(item.dataset.act)));
+});
+
+window.addEventListener("scroll", () => {
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  if (docH > 0) {
+    scrollBar.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / docH))})`;
+  }
+  if (window.innerWidth > 940 && storyTrack) {
+    const rect = storyTrack.getBoundingClientRect();
+    const scrollable = rect.height - window.innerHeight;
+    if (scrollable > 0) {
+      const p = Math.min(0.999, Math.max(0, -rect.top / scrollable));
+      const nextAct = Math.floor(p * 4);
+      if (nextAct !== currentAct) applyAct(nextAct);
+    }
+  }
+}, { passive: true });
+
+// 2. Produk & Jasa Switcher
+const TPL_DATA = {
+  produk: {
+    title: "Toko, Warung Makan, Kuliner & Retail",
+    desc: "Dirancang untuk usaha yang menjual barang fisik atau makanan. Stok bahan dan produk terpantau otomatis setiap ada transaksi masuk.",
+    points: [
+      "Pemotongan jumlah stok otomatis saat barang terjual",
+      "Indikator merah ketika stok bahan berada di bawah batas minimum",
+      "Rekap HPP, omzet harian, dan materi promosi produk baru"
+    ],
+    quote: "\"Hari ini laku 18 botol kopi susu, terus beli susu segar 5 liter 95 ribu.\""
+  },
+  jasa: {
+    title: "Laundry, Bengkel, Salon & Layanan Jasa",
+    desc: "Dirancang untuk usaha berbasis layanan tanpa kewajiban menghitung stok barang fisik. Fokus pada antrean pengerjaan, pemasukan jasa, dan promosi.",
+    points: [
+      "Daftar harga layanan tanpa perlu mengisi jumlah stok fisik",
+      "Pencatatan pemasukan jasa dan biaya operasional harian lewat chat",
+      "Pembuatan materi promosi paket layanan siap unggah di Arsip"
+    ],
+    quote: "\"Catat servis ringan 4 motor total 320 ribu, beli oli samping 85 ribu.\""
+  }
+};
+
+document.querySelectorAll(".tpl-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tpl-tab").forEach(t => {
+      t.classList.remove("is-active");
+      t.setAttribute("aria-selected", "false");
+    });
+    tab.classList.add("is-active");
+    tab.setAttribute("aria-selected", "true");
+    const d = TPL_DATA[tab.dataset.tpl];
+    document.getElementById("tplTitle").textContent = d.title;
+    document.getElementById("tplDesc").textContent = d.desc;
+    document.getElementById("tplQuote").textContent = d.quote;
+    document.getElementById("tplPoints").innerHTML = d.points.map(p => `<li>• ${p}</li>`).join("");
+  });
+});
+
+// 3. Lightweight 3D Virtual Office Diorama (Three.js, pauses off-screen)
+(function init3D() {
+  if (typeof THREE === "undefined") return;
+  const canvas = document.getElementById("officeCanvas");
+  const boxEl = canvas?.parentElement;
+  if (!canvas || !boxEl) return;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x10131b);
+  const camera = new THREE.PerspectiveCamera(36, boxEl.clientWidth / boxEl.clientHeight, 0.1, 60);
+  camera.position.set(8.5, 8.2, 9.5);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(boxEl.clientWidth, boxEl.clientHeight, false);
+
+  scene.add(new THREE.AmbientLight(0xb8c4e8, 0.72));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+  dir.position.set(6, 12, 7);
+  scene.add(dir);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 });
+  const mkBox = (w, h, d, c, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+    m.position.set(x, y, z);
+    root.add(m);
+    return m;
+  };
+
+  // Floor & 3 division carpets + manager zone
+  mkBox(10.5, 0.2, 8.5, 0x1c202d, 0, -0.1, 0);
+  mkBox(0.15, 2.2, 8.5, 0x262c3d, -5.2, 1.0, 0);
+  mkBox(10.5, 2.2, 0.15, 0x262c3d, 0, 1.0, -4.2);
+
+  const rooms = [
+    { x: -2.6, z: -2.0, col: 0x1f6f5b, agentCol: 0x6ee7b7 }, // Kasir
+    { x: 2.4, z: -2.0, col: 0x78551f, agentCol: 0xfcd34d },  // Gudang
+    { x: 2.4, z: 2.0, col: 0x6d2e5b, agentCol: 0xfda4af },   // Copywriter
+    { x: -2.6, z: 2.0, col: 0x2c3b6e, agentCol: 0xdce4ff }   // AI Manager
+  ];
+
+  const agents = [];
+  rooms.forEach((r, i) => {
+    mkBox(3.6, 0.04, 3.0, r.col, r.x, 0.02, r.z);
+    mkBox(1.8, 0.55, 0.9, 0x32384c, r.x, 0.3, r.z - 0.3);
+    mkBox(0.65, 0.4, 0.06, 0xdce4ff, r.x, 0.78, r.z - 0.45);
+
+    const ag = new THREE.Group();
+    ag.position.set(r.x, 0.55, r.z + 0.45);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.68, 0.42), mat(r.agentCol));
+    ag.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), mat(0xf2c6a0));
+    head.position.y = 0.62;
+    ag.add(head);
+    root.add(ag);
+    agents.push({ group: ag, head, phase: i * 1.4 });
+  });
+
+  let mx = 0, my = 0, visible = true;
+  window.addEventListener("mousemove", e => {
+    mx = (e.clientX / window.innerWidth - 0.5) * 0.55;
+    my = (e.clientY / window.innerHeight - 0.5) * 0.25;
+  }, { passive: true });
+
+  const io = new IntersectionObserver(entries => {
+    visible = entries[0]?.isIntersecting ?? true;
+  });
+  io.observe(boxEl);
+
+  window.addEventListener("resize", () => {
+    const w = boxEl.clientWidth, h = boxEl.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  });
+
+  const clock = new THREE.Clock();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!visible) return;
+    const t = clock.getElapsedTime();
+    if (!reduced) {
+      root.rotation.y += (mx - root.rotation.y) * 0.05;
+      root.rotation.x += (my * 0.3 - root.rotation.x) * 0.05;
+      agents.forEach(a => {
+        a.group.position.y = 0.42 + Math.sin(t * 2.4 + a.phase) * 0.04;
+        a.head.rotation.y = Math.sin(t * 1.5 + a.phase) * 0.28;
+      });
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

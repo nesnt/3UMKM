@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import {
+  getCachedUserWorkspaceSummary,
   getCurrentUserWorkspaceSummary,
   type UserWorkspaceSummary,
 } from "@/lib/supabase/auth-service";
@@ -28,12 +30,24 @@ export function Sidebar() {
   const [userSummary, setUserSummary] = useState<UserWorkspaceSummary | null>(
     null
   );
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const cached = getCachedUserWorkspaceSummary();
+    if (cached) {
+      setUserSummary(cached);
+      setIsProfileLoading(false);
+    }
+
     const loadProfile = async () => {
       const summary = await getCurrentUserWorkspaceSummary();
-      if (active) setUserSummary(summary);
+      if (active) {
+        setUserSummary(summary);
+        setIsProfileLoading(false);
+      }
     };
     void loadProfile();
 
@@ -52,29 +66,47 @@ export function Sidebar() {
 
   const closeSidebar = () => setSidebarOpen(false);
 
-  const displayName =
+  const resolvedName =
     profile?.full_name ||
     userSummary?.fullName ||
     (user?.user_metadata?.full_name as string | undefined) ||
     user?.email?.split("@")[0] ||
-    (authLoading ? "Memuat…" : "Tamu Nova");
+    null;
 
-  const displayBusiness =
+  const resolvedBusiness =
     business?.name ||
     userSummary?.businessName ||
-    (authLoading ? "Menyiapkan usaha…" : "Workspace 3UMKM");
+    (resolvedName ? "Pemilik Usaha" : null);
 
   const initials =
     userSummary?.initials ||
-    displayName
-      .replace(/\(.*?\)/g, "")
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") ||
-    "NV";
+    (resolvedName
+      ? resolvedName
+          .replace(/\(.*?\)/g, "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() ?? "")
+          .join("")
+      : "");
+
+  const handleConfirmSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem("nova_user_summary");
+      }
+      setUserSummary(null);
+      setConfirmSignOutOpen(false);
+      setSidebarOpen(false);
+      await signOut();
+    } catch (err) {
+      console.error("Gagal sign out:", err);
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <>
@@ -393,38 +425,43 @@ export function Sidebar() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="profile-chip" title={`${displayName} · ${displayBusiness}`}>
-            <div className="avatar" aria-hidden="true">
-              {initials}
-            </div>
-            <div className="profile-meta">
-              <p className="profile-name">{displayName}</p>
-              <p className="profile-role">{displayBusiness}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="back-link"
-            title="Keluar dari akun"
-            onClick={() => void signOut()}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
+          {resolvedName ? (
+            <div
+              className="profile-chip"
+              title={`${resolvedName}${resolvedBusiness ? ` · ${resolvedBusiness}` : ""}`}
             >
-              <path
-                d="M6.2 2.5H3.8C3.1 2.5 2.5 3.1 2.5 3.8V12.2C2.5 12.9 3.1 13.5 3.8 13.5H6.2M10.5 11L13.5 8L10.5 5M13.5 8H6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>Keluar</span>
-          </button>
+              <div className="avatar" aria-hidden="true">
+                {initials}
+              </div>
+              <div className="profile-meta">
+                <p className="profile-name">{resolvedName}</p>
+                <p className="profile-role">{resolvedBusiness}</p>
+              </div>
+            </div>
+          ) : authLoading || isProfileLoading ? (
+            <div
+              className="profile-chip"
+              aria-busy="true"
+              aria-label="Memuat profil"
+            >
+              <div className="avatar" aria-hidden="true" />
+              <div
+                className="profile-meta"
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                }}
+              >
+                <div className="profile-skeleton-line" style={{ width: "72%" }} />
+                <div
+                  className="profile-skeleton-line"
+                  style={{ width: "54%", height: 9 }}
+                />
+              </div>
+            </div>
+          ) : null}
           <Link href="/" className="back-link" title="Back to Landing Page">
             <svg
               width="14"
@@ -443,8 +480,40 @@ export function Sidebar() {
             </svg>
             <span>Back to Landing Page</span>
           </Link>
+          {resolvedName && (
+            <button
+              type="button"
+              className="back-link signout-link"
+              title="Keluar dari akun"
+              onClick={() => setConfirmSignOutOpen(true)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 14H3.33A1.33 1.33 0 0 1 2 12.67V3.33A1.33 1.33 0 0 1 3.33 2H6M10.67 11.33L14 8l-3.33-3.33M14 8H6"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          )}
         </div>
       </aside>
+
+      <SignOutConfirmDialog
+        open={confirmSignOutOpen}
+        isLoading={isSigningOut}
+        onConfirm={() => void handleConfirmSignOut()}
+        onCancel={() => setConfirmSignOutOpen(false)}
+      />
     </>
   );
 }

@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatQty,
   formatRupiah,
+  generateAutoSku,
   GOODS_UNITS,
   isProductLowStock,
   isProductOutOfStock,
@@ -12,6 +13,43 @@ import {
 } from "./types";
 
 export type ProductDrawerMode = "view" | "edit" | "create";
+
+const MIN_PRODUCT_PRICE = 100;
+const MAX_PRODUCT_PRICE = 1_000_000_000;
+const MAX_STOCK_QTY = 1_000_000;
+
+function sanitizeDigitsOnly(raw: string): string {
+  return raw.replace(/\D+/g, "");
+}
+
+function clampNumericInput(raw: string, max: number): string {
+  const digits = sanitizeDigitsOnly(raw);
+  if (!digits) return "";
+  const num = Number(digits);
+  if (!Number.isFinite(num)) return String(max);
+  return num > max ? String(max) : digits;
+}
+
+function blockNonDigitKey(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const allowed = [
+    "Backspace",
+    "Delete",
+    "Tab",
+    "Escape",
+    "Enter",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "End",
+  ];
+  if (allowed.includes(e.key)) return;
+  if (!/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+  }
+}
 
 export interface ProductFormPayload {
   item_type: "goods";
@@ -28,6 +66,7 @@ interface ProductDrawerProps {
   open: boolean;
   mode: ProductDrawerMode;
   editing: ProductRow | null;
+  existingSkus: string[];
   saving: boolean;
   onClose: () => void;
   onSwitchToEdit: () => void;
@@ -39,6 +78,7 @@ export function ProductDrawer({
   open,
   mode,
   editing,
+  existingSkus,
   saving,
   onClose,
   onSwitchToEdit,
@@ -46,12 +86,13 @@ export function ProductDrawer({
   onSubmit,
 }: ProductDrawerProps) {
   const [name, setName] = useState(editing?.name ?? "");
-  const [sku, setSku] = useState(editing?.sku ?? "");
   const [unit, setUnit] = useState(editing?.unit ?? "pcs");
-  const [price, setPrice] = useState(editing ? String(editing.price) : "");
+  const [price, setPrice] = useState(
+    editing ? String(Math.round(Number(editing.price) || 0)) : ""
+  );
   const [costPrice, setCostPrice] = useState(
     editing?.cost_price !== null && editing?.cost_price !== undefined
-      ? String(editing.cost_price)
+      ? String(Math.round(Number(editing.cost_price) || 0))
       : ""
   );
   const [stockQty, setStockQty] = useState(
@@ -86,37 +127,56 @@ export function ProductDrawer({
     }
 
     const parsedPrice = Number(price);
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setFormError("Harga jual harus berupa angka 0 atau lebih.");
+    if (!Number.isFinite(parsedPrice) || parsedPrice < MIN_PRODUCT_PRICE) {
+      setFormError("Harga jual minimal Rp 100.");
+      return;
+    }
+    if (parsedPrice > MAX_PRODUCT_PRICE) {
+      setFormError("Harga jual maksimal Rp 1.000.000.000 (1 miliar).");
       return;
     }
 
     const parsedCost = costPrice.trim() === "" ? null : Number(costPrice);
     if (
       parsedCost !== null &&
-      (!Number.isFinite(parsedCost) || parsedCost < 0)
+      (!Number.isFinite(parsedCost) ||
+        parsedCost < 0 ||
+        parsedCost > MAX_PRODUCT_PRICE)
     ) {
-      setFormError("Harga modal (HPP) tidak boleh negatif.");
+      setFormError(
+        "Harga modal (HPP) harus antara Rp 0 hingga Rp 1.000.000.000."
+      );
       return;
     }
 
     const parsedStock = stockQty.trim() === "" ? 0 : Number(stockQty);
     const parsedMin = minStock.trim() === "" ? 0 : Number(minStock);
 
-    if (!Number.isFinite(parsedStock) || parsedStock < 0) {
-      setFormError("Jumlah stok tidak boleh kurang dari 0.");
+    if (
+      !Number.isFinite(parsedStock) ||
+      parsedStock < 0 ||
+      parsedStock > MAX_STOCK_QTY
+    ) {
+      setFormError("Jumlah stok harus antara 0 hingga 1.000.000.");
       return;
     }
-    if (!Number.isFinite(parsedMin) || parsedMin < 0) {
-      setFormError("Batas minimum stok tidak boleh kurang dari 0.");
+    if (
+      !Number.isFinite(parsedMin) ||
+      parsedMin < 0 ||
+      parsedMin > MAX_STOCK_QTY
+    ) {
+      setFormError("Batas minimum stok harus antara 0 hingga 1.000.000.");
       return;
     }
 
     try {
+      const resolvedSku =
+        editing?.sku?.trim() || generateAutoSku(cleanName, existingSkus);
+
       await onSubmit({
         item_type: "goods",
         name: cleanName,
-        sku: sku.trim() || null,
+        sku: resolvedSku,
         unit: unit.trim() || "pcs",
         price: parsedPrice,
         cost_price: parsedCost,
@@ -223,7 +283,7 @@ export function ProductDrawer({
 
               <div className="stok-meta-card">
                 <div className="stok-meta-item">
-                  <span className="detail-label">SKU / Kode Barang</span>
+                  <span className="detail-label">SKU (Otomatis)</span>
                   <span className="detail-val mono-val">
                     {editing.sku || "-"}
                   </span>
@@ -346,36 +406,21 @@ export function ProductDrawer({
                 />
               </div>
 
-              <div className="stok-form-grid">
-                <div className="field">
-                  <label htmlFor="stok-sku">SKU / Kode (Opsional)</label>
-                  <input
-                    id="stok-sku"
-                    type="text"
-                    className="text-input"
-                    placeholder="Contoh: KSA-001"
-                    value={sku}
-                    disabled={saving}
-                    onChange={(e) => setSku(e.target.value)}
-                  />
-                </div>
-
-                <div className="field">
-                  <label htmlFor="stok-unit">Satuan</label>
-                  <select
-                    id="stok-unit"
-                    className="select-input"
-                    value={unit}
-                    disabled={saving}
-                    onChange={(e) => setUnit(e.target.value)}
-                  >
-                    {unitOptions.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="field">
+                <label htmlFor="stok-unit">Satuan</label>
+                <select
+                  id="stok-unit"
+                  className="select-input"
+                  value={unit}
+                  disabled={saving}
+                  onChange={(e) => setUnit(e.target.value)}
+                >
+                  {unitOptions.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="stok-form-grid">
@@ -383,15 +428,18 @@ export function ProductDrawer({
                   <label htmlFor="stok-price">Harga Jual (Rp)</label>
                   <input
                     id="stok-price"
-                    type="number"
-                    min={0}
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     required
                     className="text-input"
                     placeholder="Contoh: 18000"
                     value={price}
                     disabled={saving}
-                    onChange={(e) => setPrice(e.target.value)}
+                    onKeyDown={blockNonDigitKey}
+                    onChange={(e) =>
+                      setPrice(clampNumericInput(e.target.value, MAX_PRODUCT_PRICE))
+                    }
                   />
                 </div>
 
@@ -399,31 +447,42 @@ export function ProductDrawer({
                   <label htmlFor="stok-cost">Harga Modal / HPP (Rp)</label>
                   <input
                     id="stok-cost"
-                    type="number"
-                    min={0}
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     className="text-input"
                     placeholder="Opsional"
                     value={costPrice}
                     disabled={saving}
-                    onChange={(e) => setCostPrice(e.target.value)}
+                    onKeyDown={blockNonDigitKey}
+                    onChange={(e) =>
+                      setCostPrice(
+                        clampNumericInput(e.target.value, MAX_PRODUCT_PRICE)
+                      )
+                    }
                   />
                 </div>
               </div>
+              <span className="keu-field-hint" style={{ marginTop: "-0.4rem" }}>
+                Min. Rp 100 · Maks. Rp 1M (angka saja)
+              </span>
 
               <div className="stok-form-grid">
                 <div className="field">
                   <label htmlFor="stok-qty">Stok Saat Ini</label>
                   <input
                     id="stok-qty"
-                    type="number"
-                    min={0}
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     required
                     className="text-input"
                     value={stockQty}
                     disabled={saving}
-                    onChange={(e) => setStockQty(e.target.value)}
+                    onKeyDown={blockNonDigitKey}
+                    onChange={(e) =>
+                      setStockQty(clampNumericInput(e.target.value, MAX_STOCK_QTY))
+                    }
                   />
                 </div>
 
@@ -431,14 +490,17 @@ export function ProductDrawer({
                   <label htmlFor="stok-min">Batas Minimum Stok</label>
                   <input
                     id="stok-min"
-                    type="number"
-                    min={0}
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     required
                     className="text-input"
                     value={minStock}
                     disabled={saving}
-                    onChange={(e) => setMinStock(e.target.value)}
+                    onKeyDown={blockNonDigitKey}
+                    onChange={(e) =>
+                      setMinStock(clampNumericInput(e.target.value, MAX_STOCK_QTY))
+                    }
                   />
                 </div>
               </div>

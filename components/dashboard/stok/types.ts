@@ -81,3 +81,34 @@ export function isProductLowStock(product: ProductRow): boolean {
   const min = Number(product.min_stock) || 0;
   return min > 0 && qty < min;
 }
+
+/**
+ * Menghasilkan kode SKU otomatis dari nama barang (mis. "Kopi Susu Aren" -> "KSA-001")
+ * dan memastikan tidak bentrok dengan SKU yang sudah ada.
+ */
+export function generateAutoSku(name: string, existingSkus: string[]): string {
+  const words = name
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  let prefix = "";
+  if (words.length >= 3) {
+    prefix = `${words[0]![0]}${words[1]![0]}${words[2]![0]}`;
+  } else if (words.length === 2) {
+    prefix = `${words[0]![0]}${words[1]!.slice(0, 2)}`;
+  } else if (words.length === 1) {
+    prefix = words[0]!.slice(0, 3);
+  }
+  prefix = prefix.padEnd(3, "X").slice(0, 3);
+
+  const used = new Set(existingSkus.map((s) => s.toUpperCase()));
+  for (let i = 1; i <= 999; i += 1) {
+    const candidate = `${prefix}-${String(i).padStart(3, "0")}`;
+    if (!used.has(candidate)) return candidate;
+  }
+
+  return `${prefix}-${Date.now().toString().slice(-4)}`;
+}

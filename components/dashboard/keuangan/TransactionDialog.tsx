@@ -14,6 +14,51 @@ import {
 
 export type TransactionDrawerMode = "view" | "edit" | "create";
 
+const MIN_TXN_AMOUNT = 1000;
+const MAX_TXN_AMOUNT = 1_000_000_000;
+
+function shiftIsoDate(
+  baseIso: string,
+  offset: { years?: number; days?: number }
+): string {
+  const parts = baseIso.split("-").map(Number);
+  const d =
+    parts.length === 3 && parts.every((n) => Number.isFinite(n))
+      ? new Date(parts[0]!, parts[1]! - 1, parts[2]!)
+      : new Date();
+  if (offset.years) d.setFullYear(d.getFullYear() + offset.years);
+  if (offset.days) d.setDate(d.getDate() + offset.days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function sanitizeDigitsOnly(raw: string): string {
+  return raw.replace(/\D+/g, "");
+}
+
+function blockNonDigitKey(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const allowed = [
+    "Backspace",
+    "Delete",
+    "Tab",
+    "Escape",
+    "Enter",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "End",
+  ];
+  if (allowed.includes(e.key)) return;
+  if (!/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+  }
+}
+
 interface TransactionItemDetail {
   id: string;
   product_name: string;
@@ -79,13 +124,22 @@ export function TransactionDialog({
         : ""
   );
   const [amount, setAmount] = useState<string>(
-    editing ? String(editing.amount) : ""
+    editing ? String(Math.round(Number(editing.amount) || 0)) : ""
   );
   const [description, setDescription] = useState<string>(
     editing?.description ?? ""
   );
   const [transactionDate, setTransactionDate] = useState<string>(
     editing?.transaction_date ?? defaultDate
+  );
+
+  const minDateStr = useMemo(
+    () => (defaultDate ? shiftIsoDate(defaultDate, { years: -1 }) : ""),
+    [defaultDate]
+  );
+  const maxDateStr = useMemo(
+    () => (defaultDate ? shiftIsoDate(defaultDate, { days: 7 }) : ""),
+    [defaultDate]
   );
   const [items, setItems] = useState<TransactionItemDraft[]>([]);
   const [detailItems, setDetailItems] = useState<TransactionItemDetail[]>([]);
@@ -213,14 +267,35 @@ export function TransactionDialog({
     e.preventDefault();
     setFormError(null);
 
-    const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setFormError("Nominal transaksi harus lebih dari 0.");
+    if (!transactionDate) {
+      setFormError("Tanggal transaksi wajib diisi.");
       return;
     }
 
-    if (!transactionDate) {
-      setFormError("Tanggal transaksi wajib diisi.");
+    if (
+      (minDateStr && transactionDate < minDateStr) ||
+      (maxDateStr && transactionDate > maxDateStr)
+    ) {
+      setFormError(
+        `Tanggal transaksi harus berada di antara ${formatShortDate(minDateStr)} hingga ${formatShortDate(maxDateStr)}.`
+      );
+      return;
+    }
+
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_TXN_AMOUNT) {
+      setFormError("Nominal transaksi minimal Rp 1.000.");
+      return;
+    }
+
+    if (parsedAmount > MAX_TXN_AMOUNT) {
+      setFormError("Nominal transaksi maksimal Rp 1.000.000.000 (1 miliar).");
+      return;
+    }
+
+    const cleanDescription = description.trim();
+    if (!cleanDescription) {
+      setFormError("Deskripsi / catatan transaksi wajib diisi.");
       return;
     }
 
@@ -229,7 +304,7 @@ export function TransactionDialog({
         type,
         category_id: categoryId ? Number(categoryId) : null,
         amount: parsedAmount,
-        description: description.trim(),
+        description: cleanDescription,
         transaction_date: transactionDate,
         items: type === "income" && mode === "create" ? items : [],
       });
@@ -498,6 +573,8 @@ export function TransactionDialog({
                     id="txn-date"
                     type="date"
                     required
+                    min={minDateStr || undefined}
+                    max={maxDateStr || undefined}
                     className="text-input"
                     value={transactionDate}
                     disabled={saving}
@@ -528,25 +605,40 @@ export function TransactionDialog({
                 <label htmlFor="txn-amount">Nominal (Rp)</label>
                 <input
                   id="txn-amount"
-                  type="number"
-                  min={1}
-                  step="any"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   required
                   className="text-input"
-                  placeholder="Contoh: 150000"
+                  placeholder="Contoh: 150000 (tanpa titik/koma)"
                   value={amount}
                   disabled={saving}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onKeyDown={blockNonDigitKey}
+                  onChange={(e) => {
+                    const digits = sanitizeDigitsOnly(e.target.value);
+                    if (!digits) {
+                      setAmount("");
+                      return;
+                    }
+                    const num = Number(digits);
+                    setAmount(
+                      num > MAX_TXN_AMOUNT ? String(MAX_TXN_AMOUNT) : digits
+                    );
+                  }}
                 />
+                <span className="keu-field-hint">
+                  Min. Rp 1.000 · Maks. Rp 1M (angka saja)
+                </span>
               </div>
 
               <div className="field">
-                <label htmlFor="txn-desc">Deskripsi / Catatan</label>
+                <label htmlFor="txn-desc">Deskripsi / Catatan *</label>
                 <textarea
                   id="txn-desc"
                   rows={4}
+                  required
                   className="text-input keu-textarea"
-                  placeholder="Contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
+                  placeholder="Wajib diisi — contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
                   value={description}
                   disabled={saving}
                   onChange={(e) => setDescription(e.target.value)}

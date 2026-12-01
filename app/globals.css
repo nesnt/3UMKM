@@ -1701,6 +1701,78 @@ dialog.glass-dialog::backdrop {
   .topbar-right {
     gap: 0.45rem;
   }
+
+  .main-content {
+    padding: 1rem 0.9rem 2.25rem;
+    gap: 1rem;
+  }
+
+  .workspace-toolbar {
+    gap: 0.65rem;
+  }
+
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .seg-btn {
+    white-space: nowrap;
+    padding: 0.42rem 0.78rem;
+  }
+
+  .panel-header,
+  .panel-body,
+  .table-toolbar {
+    padding-inline: 1rem;
+  }
+
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .table-filters {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-field {
+    width: 100%;
+  }
+
+  .search-field .text-input,
+  .table-toolbar .select-input {
+    width: 100%;
+  }
+
+  table.ledger th,
+  table.ledger td {
+    padding: 0.72rem 0.85rem;
+    white-space: nowrap;
+  }
+
+  .drawer-panel {
+    width: 100vw;
+    border-left: none;
+  }
+
+  .drawer-header,
+  .drawer-body {
+    padding-inline: 1rem;
+  }
+
+  .toast {
+    left: 0.9rem;
+    right: 0.9rem;
+    bottom: 0.9rem;
+  }
 }
 
 @media (max-width: 580px) {

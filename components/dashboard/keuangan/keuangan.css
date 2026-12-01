@@ -160,6 +160,12 @@
   line-height: 1.5;
 }
 
+.keu-field-hint {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
 .keu-drawer-footer {
   display: flex;
   align-items: center;
@@ -250,6 +256,31 @@
 
 .keu-print-only {
   display: none;
+}
+
+@media (max-width: 640px) {
+  .keu-toolbar-actions {
+    width: 100%;
+  }
+
+  .keu-toolbar-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .keu-drawer-footer {
+    padding: 0.9rem 1rem 1.1rem;
+    flex-wrap: wrap;
+  }
+
+  .keu-meta-card {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .keu-hero-amount {
+    font-size: 1.4rem;
+  }
 }
 
 @media (max-width: 580px) {

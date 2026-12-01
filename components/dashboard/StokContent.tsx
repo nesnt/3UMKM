@@ -537,7 +537,7 @@ export function StokContent() {
                           <div className="project-cell">
                             <span className="project-name">{p.name}</span>
                             <span className="project-domain">
-                              {p.sku ? `SKU: ${p.sku}` : "Tanpa SKU"}
+                              {p.sku ? `SKU: ${p.sku}` : "SKU otomatis"}
                             </span>
                           </div>
                         </td>
@@ -670,6 +670,9 @@ export function StokContent() {
         open={drawerOpen}
         mode={drawerMode}
         editing={editing}
+        existingSkus={products
+          .map((p) => p.sku)
+          .filter((s): s is string => Boolean(s))}
         saving={saving}
         onClose={() => {
           setDrawerOpen(false);

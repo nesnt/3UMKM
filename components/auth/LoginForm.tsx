@@ -8,6 +8,10 @@ import {
   signInWithEmail,
   type AuthActionResult,
 } from "@/lib/supabase/auth-service";
+import {
+  AuthInlineAlert,
+  type AuthInlineFeedback,
+} from "./AuthInlineAlert";
 
 interface LoginFormProps {
   recoveryMode?: boolean;
@@ -15,7 +19,6 @@ interface LoginFormProps {
   onRecoveryComplete?: (result: AuthActionResult) => void;
   onCancelRecovery?: () => void;
   onSwitchToRegister: () => void;
-  onNotify: (message: string, isError?: boolean) => void;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,13 +64,13 @@ export function LoginForm({
   onRecoveryComplete,
   onCancelRecovery,
   onSwitchToRegister,
-  onNotify,
 }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<AuthInlineFeedback | null>(null);
 
   // Recovery state
   const [recoveryPass, setRecoveryPass] = useState("");
@@ -92,15 +95,19 @@ export function LoginForm({
     e.preventDefault();
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      onNotify("Isi email dan kata sandi terlebih dahulu.", true);
+      setFeedback({
+        message: "Isi email dan kata sandi terlebih dahulu.",
+        tone: "error",
+      });
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      onNotify("Format email belum benar.", true);
+      setFeedback({ message: "Format email belum benar.", tone: "error" });
       return;
     }
 
     setIsSubmitting(true);
+    setFeedback(null);
     try {
       if (typeof window !== "undefined") {
         try {
@@ -114,14 +121,17 @@ export function LoginForm({
         }
       }
       const result = await signInWithEmail(trimmedEmail, password);
-      onNotify(`Selamat datang kembali, ${result.fullName}.`);
+      setFeedback({
+        message: `Selamat datang kembali, ${result.fullName}. Mengarahkan...`,
+        tone: "success",
+      });
       onSuccess(result);
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
           : "Gagal masuk. Periksa email dan kata sandi.";
-      onNotify(msg, true);
+      setFeedback({ message: msg, tone: "error" });
     } finally {
       setIsSubmitting(false);
     }
@@ -130,33 +140,41 @@ export function LoginForm({
   const handleForgotPassword = async () => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
-      onNotify(
-        "Masukkan email yang valid terlebih dahulu untuk reset kata sandi.",
-        true
-      );
+      setFeedback({
+        message:
+          "Masukkan email yang valid terlebih dahulu untuk reset kata sandi.",
+        tone: "error",
+      });
       return;
     }
     try {
+      setFeedback({ message: "Mengirim tautan reset...", tone: "info" });
       await sendPasswordResetEmail(trimmedEmail);
-      onNotify("Tautan atur ulang kata sandi dikirim ke emailmu.");
+      setFeedback({
+        message: "Tautan atur ulang kata sandi dikirim ke emailmu.",
+        tone: "success",
+      });
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Gagal mengirim tautan reset.";
-      onNotify(msg, true);
+      setFeedback({ message: msg, tone: "error" });
     }
   };
 
   const handleDemoLogin = async () => {
     setIsSubmitting(true);
+    setFeedback({ message: "Masuk ke akun demo UMKM...", tone: "info" });
     try {
-      onNotify("Masuk ke akun demo UMKM...");
       const result = await signInWithDemoAccount();
-      onNotify(`Berhasil masuk sebagai ${result.fullName}. Membuka dashboard...`);
+      setFeedback({
+        message: `Berhasil masuk sebagai ${result.fullName}. Membuka dashboard...`,
+        tone: "success",
+      });
       onSuccess(result);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Gagal masuk ke akun demo.";
-      onNotify(msg, true);
+      setFeedback({ message: msg, tone: "error" });
     } finally {
       setIsSubmitting(false);
     }
@@ -165,30 +183,43 @@ export function LoginForm({
   const handleRecoverySubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (recoveryPass.length < 6) {
-      onNotify("Kata sandi baru minimal 6 karakter.", true);
+      setFeedback({
+        message: "Kata sandi baru minimal 6 karakter.",
+        tone: "error",
+      });
       return;
     }
     if (recoveryPass !== recoveryConfirm) {
-      onNotify("Konfirmasi kata sandi tidak cocok.", true);
+      setFeedback({
+        message: "Konfirmasi kata sandi tidak cocok.",
+        tone: "error",
+      });
       return;
     }
 
     setIsSubmitting(true);
+    setFeedback(null);
     try {
       const result = await completePasswordRecovery(recoveryPass);
       setRecoveryPass("");
       setRecoveryConfirm("");
-      onNotify("Kata sandi berhasil diperbarui. Mengarahkan...");
+      setFeedback({
+        message: "Kata sandi berhasil diperbarui. Mengarahkan...",
+        tone: "success",
+      });
       if (onRecoveryComplete) {
         onRecoveryComplete(result);
       } else {
         onSuccess(result);
       }
     } catch (err) {
-      onNotify(
-        err instanceof Error ? err.message : "Gagal mengatur ulang kata sandi.",
-        true
-      );
+      setFeedback({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Gagal mengatur ulang kata sandi.",
+        tone: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -202,6 +233,8 @@ export function LoginForm({
           Masukkan kata sandi baru untuk mengamankan kembali akunmu.
         </p>
 
+        <AuthInlineAlert feedback={feedback} />
+
         <div className="input-group has-toggle">
           <input
             type={showRecoveryPass ? "text" : "password"}
@@ -210,16 +243,17 @@ export function LoginForm({
             autoComplete="new-password"
             minLength={6}
             value={recoveryPass}
-            onChange={(e) => setRecoveryPass(e.target.value)}
+            onChange={(e) => {
+              setFeedback(null);
+              setRecoveryPass(e.target.value);
+            }}
             required
           />
           <button
             type="button"
             className={`toggle-password${showRecoveryPass ? " on" : ""}`}
             aria-label={
-              showRecoveryPass
-                ? "Sembunyikan kata sandi"
-                : "Lihat kata sandi"
+              showRecoveryPass ? "Sembunyikan kata sandi" : "Lihat kata sandi"
             }
             aria-pressed={showRecoveryPass}
             onClick={() => setShowRecoveryPass((prev) => !prev)}
@@ -236,7 +270,10 @@ export function LoginForm({
             autoComplete="new-password"
             minLength={6}
             value={recoveryConfirm}
-            onChange={(e) => setRecoveryConfirm(e.target.value)}
+            onChange={(e) => {
+              setFeedback(null);
+              setRecoveryConfirm(e.target.value);
+            }}
             required
           />
         </div>
@@ -263,6 +300,8 @@ export function LoginForm({
         Lanjutkan pengelolaan usahamu bersama tim agen AI.
       </p>
 
+      <AuthInlineAlert feedback={feedback} />
+
       <div className="input-group">
         <input
           type="email"
@@ -270,7 +309,10 @@ export function LoginForm({
           placeholder="Email"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setFeedback(null);
+            setEmail(e.target.value);
+          }}
           required
         />
       </div>
@@ -282,7 +324,10 @@ export function LoginForm({
           placeholder="Kata sandi"
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setFeedback(null);
+            setPassword(e.target.value);
+          }}
           required
         />
         <button
@@ -310,7 +355,7 @@ export function LoginForm({
         <button
           type="button"
           className="forgot-link"
-          onClick={handleForgotPassword}
+          onClick={() => void handleForgotPassword()}
         >
           Lupa kata sandi?
         </button>

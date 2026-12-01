@@ -6,11 +6,14 @@ import {
   signUpWithEmail,
   type AuthActionResult,
 } from "@/lib/supabase/auth-service";
+import {
+  AuthInlineAlert,
+  type AuthInlineFeedback,
+} from "./AuthInlineAlert";
 
 interface RegisterFormProps {
   onSuccess: (result: AuthActionResult) => void;
   onSwitchToLogin: () => void;
-  onNotify: (message: string, isError?: boolean) => void;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,13 +21,13 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function RegisterForm({
   onSuccess,
   onSwitchToLogin,
-  onNotify,
 }: RegisterFormProps) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<AuthInlineFeedback | null>(null);
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(
     null
   );
@@ -36,34 +39,45 @@ export function RegisterForm({
     const trimmedEmail = email.trim();
 
     if (!trimmedName || !trimmedEmail || !password) {
-      onNotify("Lengkapi nama lengkap, email, dan kata sandi.", true);
+      setFeedback({
+        message: "Lengkapi nama lengkap, email, dan kata sandi.",
+        tone: "error",
+      });
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      onNotify("Format email belum benar.", true);
+      setFeedback({ message: "Format email belum benar.", tone: "error" });
       return;
     }
     if (password.length < 6) {
-      onNotify("Kata sandi minimal 6 karakter.", true);
+      setFeedback({
+        message: "Kata sandi minimal 6 karakter.",
+        tone: "error",
+      });
       return;
     }
 
     setIsSubmitting(true);
+    setFeedback(null);
     try {
       const result = await signUpWithEmail(trimmedName, trimmedEmail, password);
       if (result.needsEmailConfirmation) {
         setPendingConfirmEmail(result.email);
-        onNotify(
-          `Pendaftaran berhasil. Verifikasi email ${result.email} untuk melanjutkan.`
-        );
+        setFeedback({
+          message: `Pendaftaran berhasil. Verifikasi email ${result.email} untuk melanjutkan.`,
+          tone: "success",
+        });
         return;
       }
-      onNotify(`Akun ${trimmedName} berhasil dibuat. Lanjut setup usaha.`);
+      setFeedback({
+        message: `Akun ${trimmedName} berhasil dibuat. Lanjut setup usaha...`,
+        tone: "success",
+      });
       onSuccess(result);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Gagal mendaftarkan akun baru.";
-      onNotify(msg, true);
+      setFeedback({ message: msg, tone: "error" });
     } finally {
       setIsSubmitting(false);
     }
@@ -72,14 +86,21 @@ export function RegisterForm({
   const handleResend = async () => {
     if (!pendingConfirmEmail || resending) return;
     setResending(true);
+    setFeedback(null);
     try {
       await resendSignUpConfirmation(pendingConfirmEmail);
-      onNotify("Tautan konfirmasi baru telah dikirim ke emailmu.");
+      setFeedback({
+        message: "Tautan konfirmasi baru telah dikirim ke emailmu.",
+        tone: "success",
+      });
     } catch (err) {
-      onNotify(
-        err instanceof Error ? err.message : "Gagal mengirim ulang tautan.",
-        true
-      );
+      setFeedback({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Gagal mengirim ulang tautan.",
+        tone: "error",
+      });
     } finally {
       setResending(false);
     }
@@ -94,6 +115,8 @@ export function RegisterForm({
           Klik tautan di kotak masukmu untuk melanjutkan setup usaha.
         </p>
 
+        <AuthInlineAlert feedback={feedback} />
+
         <div className="social-container" style={{ marginTop: 8 }}>
           <button
             type="button"
@@ -102,7 +125,9 @@ export function RegisterForm({
             disabled={resending}
             onClick={() => void handleResend()}
           >
-            <span>{resending ? "Mengirim ulang..." : "Kirim Ulang Tautan"}</span>
+            <span>
+              {resending ? "Mengirim ulang..." : "Kirim Ulang Tautan"}
+            </span>
           </button>
         </div>
 
@@ -112,6 +137,7 @@ export function RegisterForm({
             className="social-btn"
             onClick={() => {
               setPendingConfirmEmail(null);
+              setFeedback(null);
               onSwitchToLogin();
             }}
           >
@@ -129,6 +155,8 @@ export function RegisterForm({
         Daftar singkat untuk menyiapkan profil dan ruang kerja usahamu.
       </p>
 
+      <AuthInlineAlert feedback={feedback} />
+
       <div className="input-group">
         <input
           type="text"
@@ -136,7 +164,10 @@ export function RegisterForm({
           placeholder="Nama lengkap"
           autoComplete="name"
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          onChange={(e) => {
+            setFeedback(null);
+            setFullName(e.target.value);
+          }}
           required
         />
       </div>
@@ -148,7 +179,10 @@ export function RegisterForm({
           placeholder="Email"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setFeedback(null);
+            setEmail(e.target.value);
+          }}
           required
         />
       </div>
@@ -161,7 +195,10 @@ export function RegisterForm({
           autoComplete="new-password"
           minLength={6}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setFeedback(null);
+            setPassword(e.target.value);
+          }}
           required
         />
         <button

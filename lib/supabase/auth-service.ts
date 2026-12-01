@@ -63,6 +63,37 @@ export async function getUserBusinessStatus(
   };
 }
 
+function formatAuthErrorMessage(
+  rawMessage: string | undefined,
+  fallback: string
+): string {
+  const msg = rawMessage?.trim() || "";
+  if (!msg) return fallback;
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("user already registered") ||
+    lower.includes("already been registered")
+  ) {
+    return "Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.";
+  }
+  if (lower.includes("invalid login credentials")) {
+    return "Email atau kata sandi salah.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Email belum diverifikasi. Periksa kotak masuk Anda terlebih dahulu.";
+  }
+  if (lower.includes("password should be at least")) {
+    return "Kata sandi minimal 6 karakter.";
+  }
+  if (lower.includes("new password should be different")) {
+    return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
+  }
+  if (lower.includes("rate limit")) {
+    return "Terlalu banyak percobaan. Silakan tunggu sebentar dan coba lagi.";
+  }
+  return msg;
+}
+
 export async function signInWithEmail(
   email: string,
   password: string
@@ -74,7 +105,12 @@ export async function signInWithEmail(
   });
 
   if (error || !data.user) {
-    throw new Error(error?.message || "Gagal masuk. Periksa email dan kata sandi.");
+    throw new Error(
+      formatAuthErrorMessage(
+        error?.message,
+        "Gagal masuk. Periksa email dan kata sandi."
+      )
+    );
   }
 
   const status = await getUserBusinessStatus(data.user.id);
@@ -115,7 +151,9 @@ export async function signUpWithEmail(
   });
 
   if (error || !data.user) {
-    throw new Error(error?.message || "Gagal membuat akun baru.");
+    throw new Error(
+      formatAuthErrorMessage(error?.message, "Gagal membuat akun baru.")
+    );
   }
 
   // Ensure profile full_name is synced if session is active
@@ -154,7 +192,10 @@ export async function resendSignUpConfirmation(email: string): Promise<void> {
 
   if (error) {
     throw new Error(
-      error.message || "Gagal mengirim ulang tautan konfirmasi."
+      formatAuthErrorMessage(
+        error.message,
+        "Gagal mengirim ulang tautan konfirmasi."
+      )
     );
   }
 }

@@ -152,9 +152,53 @@
 .nova-auth-root .form-sub {
   font-size: 0.92rem;
   color: var(--text-2);
-  margin: 0 0 22px;
+  margin: 0 0 18px;
   max-width: 34ch;
   line-height: 1.5;
+}
+
+.nova-auth-root .auth-inline-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--bd);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.nova-auth-root .auth-inline-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.nova-auth-root .auth-inline-alert.is-error {
+  border-color: rgba(255, 154, 154, 0.34);
+  background: rgba(255, 120, 120, 0.11);
+  color: var(--err);
+}
+
+.nova-auth-root .auth-inline-alert.is-success {
+  border-color: rgba(139, 226, 180, 0.34);
+  background: rgba(110, 231, 183, 0.1);
+  color: var(--ok);
+}
+
+.nova-auth-root .auth-inline-alert.is-info {
+  border-color: rgba(220, 227, 255, 0.28);
+  background: rgba(220, 227, 255, 0.08);
+  color: var(--focus);
+}
+
+.nova-auth-root:not(.setup-active) .toast {
+  display: none;
 }
 
 .nova-auth-root .input-group {

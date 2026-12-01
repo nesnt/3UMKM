@@ -379,7 +379,6 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
               <RegisterForm
                 onSuccess={handleRegisterSuccess}
                 onSwitchToLogin={() => switchAuthMode(false)}
-                onNotify={showToast}
               />
             </div>
 
@@ -395,7 +394,6 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
                   }
                 }}
                 onSwitchToRegister={() => switchAuthMode(true)}
-                onNotify={showToast}
               />
             </div>
           </div>
@@ -418,14 +416,16 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
         </div>
       )}
 
-      <div
-        className={`toast${toast.visible ? " show" : ""}${toast.isError ? " is-error" : ""}`}
-        role="status"
-        aria-live="polite"
-      >
-        <span className="toast-dot" />
-        <span>{toast.message}</span>
-      </div>
+      {setupActive && (
+        <div
+          className={`toast${toast.visible ? " show" : ""}${toast.isError ? " is-error" : ""}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="toast-dot" />
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }

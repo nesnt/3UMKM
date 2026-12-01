@@ -66,6 +66,33 @@ export function Sidebar() {
 
   const closeSidebar = () => setSidebarOpen(false);
 
+  // Lock background page scroll whenever the mobile slide-over sidebar is open
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const syncScrollLock = () => {
+      const isMobile = window.innerWidth <= 960;
+      if (sidebarOpen && isMobile) {
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+      } else {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        if (!isMobile && sidebarOpen) {
+          setSidebarOpen(false);
+        }
+      }
+    };
+
+    syncScrollLock();
+    window.addEventListener("resize", syncScrollLock);
+    return () => {
+      window.removeEventListener("resize", syncScrollLock);
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+    };
+  }, [sidebarOpen, setSidebarOpen]);
+
   const resolvedName =
     profile?.full_name ||
     userSummary?.fullName ||

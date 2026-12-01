@@ -1,7 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { saveBusinessSetupToDatabase } from "@/lib/supabase/auth-service";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type TouchEvent,
+} from "react";
+import {
+  loadSetupContextAndDraft,
+  saveBusinessSetupStepCheckpoint,
+  saveBusinessSetupToDatabase,
+  type SavedSetupDraft,
+} from "@/lib/supabase/auth-service";
 import type {
   AgentTone,
   AutonomyMode,
@@ -15,6 +26,61 @@ interface SetupWizardProps {
   onCompleteToDashboard: () => void;
   onNotify: (message: string, isError?: boolean) => void;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
+  onStepChange?: (step: number) => void;
+}
+
+const STEP_TOPICS: Record<number, string> = {
+  1: "Identitas usaha",
+  2: "Jenis usaha",
+  3: "Prioritas masalah",
+  4: "Cara kerja agen",
+  5: "WhatsApp",
+  6: "Rangkuman",
+};
+
+const DRAFT_KEY_PREFIX = "nova_setup_draft:";
+const ACTIVE_SCOPE_KEY = "nova_setup_active_scope";
+const draftStorageKey = (scope: string) => `${DRAFT_KEY_PREFIX}${scope}`;
+
+function getInitialScope(): string {
+  if (typeof window === "undefined") return "guest";
+  try {
+    return window.localStorage.getItem(ACTIVE_SCOPE_KEY) || "guest";
+  } catch {
+    return "guest";
+  }
+}
+
+function readLocalDraft(scope: string): Partial<SavedSetupDraft> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(draftStorageKey(scope));
+    if (!raw) return null;
+    return JSON.parse(raw) as Partial<SavedSetupDraft>;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDraft(scope: string, draft: SavedSetupDraft): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ACTIVE_SCOPE_KEY, scope);
+    window.localStorage.setItem(draftStorageKey(scope), JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearLocalDraft(scope: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(draftStorageKey(scope));
+    window.localStorage.removeItem(draftStorageKey("guest"));
+    window.localStorage.removeItem(ACTIVE_SCOPE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 const PROBLEMS: { code: string; label: string }[] = [
@@ -95,13 +161,22 @@ export function SetupWizard({
   onCompleteToDashboard,
   onNotify,
   scrollContainerRef,
+  onStepChange,
 }: SetupWizardProps) {
   const [isShown, setIsShown] = useState(false);
   const [step, setStep] = useState<number>(1);
+  const [dir, setDir] = useState<1 | -1>(1);
   const [isSaving, setIsSaving] = useState(false);
+
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const otherNoteRef = useRef<HTMLTextAreaElement | null>(null);
   const waInputRef = useRef<HTMLInputElement | null>(null);
+  const swipeRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
 
   // Step 1: Identitas Usaha
   const [name, setName] = useState("");
@@ -121,6 +196,7 @@ export function SetupWizard({
   // Step 3: Permasalahan UMKM
   const [selectedProblems, setSelectedProblems] = useState<string[]>([]);
   const [otherNote, setOtherNote] = useState("");
+  const [otherInvalid, setOtherInvalid] = useState(false);
 
   // Step 4: Preferensi AI Agent
   const [autonomy, setAutonomy] = useState<AutonomyMode>("ask_first");
@@ -139,27 +215,184 @@ export function SetupWizard({
     phone_number: string;
   } | null>(null);
 
+  const draftScopeRef = useRef<string>("guest");
+  const draftHydratedRef = useRef<boolean>(false);
+
+  const applyDraft = useCallback((d: Partial<SavedSetupDraft>) => {
+    if (typeof d.name === "string") setName(d.name);
+    if (typeof d.description === "string") setDescription(d.description);
+    if (typeof d.city === "string") setCity(d.city);
+    if (typeof d.phone === "string") setPhone(d.phone);
+    if (typeof d.address === "string") setAddress(d.address);
+    if (typeof d.timezone === "string" && d.timezone) setTimezone(d.timezone);
+    if (d.templateCode === "goods" || d.templateCode === "service") {
+      setTemplateCode(d.templateCode);
+    }
+    if (Array.isArray(d.selectedProblems)) {
+      setSelectedProblems(d.selectedProblems);
+    }
+    if (typeof d.otherNote === "string") setOtherNote(d.otherNote);
+    if (d.autonomy === "ask_first" || d.autonomy === "allow_all") {
+      setAutonomy(d.autonomy);
+    }
+    if (d.tone === "friendly" || d.tone === "casual" || d.tone === "formal") {
+      setTone(d.tone);
+    }
+    if (typeof d.workStart === "string" && d.workStart) setWorkStart(d.workStart);
+    if (typeof d.workEnd === "string" && d.workEnd) setWorkEnd(d.workEnd);
+    if (typeof d.reportActive === "boolean") setReportActive(d.reportActive);
+    if (typeof d.sendTime === "string" && d.sendTime) setSendTime(d.sendTime);
+    if (
+      d.waProvider === "fonnte" ||
+      d.waProvider === "meta_cloud" ||
+      d.waProvider === "twilio"
+    ) {
+      setWaProvider(d.waProvider);
+    }
+    if (typeof d.waNumber === "string") setWaNumber(d.waNumber);
+    if (d.savedWa !== undefined) setSavedWa(d.savedWa);
+    if (typeof d.step === "number" && d.step >= 1 && d.step <= 6) {
+      setStep(d.step);
+    }
+  }, []);
+
+  // Hydrate saved draft (instant guest check + user-scoped localStorage / Supabase fallback)
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      if (isVisible) {
+    if (!isVisible) {
+      setIsShown(false);
+      return;
+    }
+
+    let cancelled = false;
+    const initialScope = getInitialScope();
+    draftScopeRef.current = initialScope;
+    const instantDraft = readLocalDraft(initialScope);
+    if (instantDraft) {
+      applyDraft(instantDraft);
+    }
+
+    const revealFrame = requestAnimationFrame(() => {
+      if (!cancelled) {
         setIsShown(true);
-        nameInputRef.current?.focus();
-      } else {
-        setIsShown(false);
       }
     });
-    return () => cancelAnimationFrame(id);
-  }, [isVisible]);
+
+    void loadSetupContextAndDraft().then(({ userId, dbDraft }) => {
+      if (cancelled) return;
+      const scope = userId || "guest";
+      draftScopeRef.current = scope;
+      try {
+        window.localStorage.setItem(ACTIVE_SCOPE_KEY, scope);
+      } catch {
+        // Ignore storage errors
+      }
+
+      const userLocalDraft = userId ? readLocalDraft(userId) : null;
+      const guestDraft = readLocalDraft("guest");
+      const chosenDraft = userLocalDraft || dbDraft || guestDraft;
+      if (chosenDraft) {
+        applyDraft(chosenDraft);
+      } else if (initialScope !== scope) {
+        // Switched to a fresh account with no draft: reset back to Step 1
+        applyDraft({
+          step: 1,
+          name: "",
+          description: "",
+          city: "",
+          phone: "",
+          address: "",
+          timezone: "Asia/Jakarta",
+          templateCode: null,
+          selectedProblems: [],
+          otherNote: "",
+          autonomy: "ask_first",
+          tone: "friendly",
+          workStart: "08:00",
+          workEnd: "17:00",
+          reportActive: false,
+          sendTime: "18:00",
+          waProvider: "fonnte",
+          waNumber: "",
+          savedWa: null,
+        });
+      }
+      draftHydratedRef.current = true;
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(revealFrame);
+    };
+  }, [isVisible, applyDraft]);
+
+  const getSnapshot = useCallback(
+    (overrideStep?: number): SavedSetupDraft => ({
+      step: overrideStep ?? step,
+      name,
+      description,
+      city,
+      phone,
+      address,
+      timezone,
+      templateCode,
+      selectedProblems,
+      otherNote,
+      autonomy,
+      tone,
+      workStart,
+      workEnd,
+      reportActive,
+      sendTime,
+      waProvider,
+      waNumber,
+      savedWa,
+    }),
+    [
+      step,
+      name,
+      description,
+      city,
+      phone,
+      address,
+      timezone,
+      templateCode,
+      selectedProblems,
+      otherNote,
+      autonomy,
+      tone,
+      workStart,
+      workEnd,
+      reportActive,
+      sendTime,
+      waProvider,
+      waNumber,
+      savedWa,
+    ]
+  );
+
+  // Auto-save every field & step change immediately to localStorage
+  useEffect(() => {
+    if (!isVisible || !draftHydratedRef.current) return;
+    writeLocalDraft(draftScopeRef.current, getSnapshot());
+  }, [isVisible, getSnapshot]);
+
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
 
   const scrollTop = () => {
     if (scrollContainerRef?.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (typeof window !== "undefined") {
+    }
+    if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const toggleProblem = (code: string) => {
+    if (code === "other") {
+      setOtherInvalid(false);
+    }
     setSelectedProblems((prev) =>
       prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     );
@@ -203,6 +436,7 @@ export function SetupWizard({
       await saveBusinessSetupToDatabase(payload);
       setSavedWa(waOverride);
       onNotify("Setup usaha berhasil disimpan.");
+      setDir(1);
       setStep(6);
       scrollTop();
     } catch (err) {
@@ -218,6 +452,7 @@ export function SetupWizard({
 
   const handleNext = async () => {
     if (step === 6) {
+      clearLocalDraft(draftScopeRef.current);
       onNotify("Membuka dashboard...");
       onCompleteToDashboard();
       return;
@@ -245,6 +480,16 @@ export function SetupWizard({
       return;
     }
 
+    if (step === 3 && selectedProblems.includes("other")) {
+      if (!otherNote.trim()) {
+        setOtherInvalid(true);
+        otherNoteRef.current?.focus();
+        onNotify("Ceritakan masalah lainnya terlebih dahulu.", true);
+        return;
+      }
+      setOtherInvalid(false);
+    }
+
     if (step === 4 && workStart >= workEnd) {
       onNotify("Jam selesai harus setelah jam mulai.", true);
       return;
@@ -266,7 +511,14 @@ export function SetupWizard({
       return;
     }
 
-    setStep((prev) => prev + 1);
+    const currentStep = step;
+    const nextStep = currentStep + 1;
+    const nextSnapshot = getSnapshot(nextStep);
+    writeLocalDraft(draftScopeRef.current, nextSnapshot);
+    void saveBusinessSetupStepCheckpoint(currentStep, nextSnapshot);
+
+    setDir(1);
+    setStep(nextStep);
     scrollTop();
   };
 
@@ -276,15 +528,49 @@ export function SetupWizard({
   };
 
   const handleBack = () => {
-    if (step > 1 && step <= 5) {
+    if (step > 1 && step <= 5 && !isSaving) {
+      setDir(-1);
       setStep((prev) => prev - 1);
       scrollTop();
+    }
+  };
+
+  const handleJumpToStep = (target: number) => {
+    if (target >= 1 && target < step && step < 6 && !isSaving) {
+      setDir(-1);
+      setStep(target);
+      scrollTop();
+    }
+  };
+
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (window.innerWidth > 680 || e.touches.length !== 1) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, button")) return;
+    swipeRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      active: true,
+    };
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const start = swipeRef.current;
+    if (!start.active || window.innerWidth > 680) return;
+    swipeRef.current.active = false;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (dx > 64 && dx > Math.abs(dy) * 1.5 && step > 1 && step <= 5 && !isSaving) {
+      handleBack();
     }
   };
 
   if (!isVisible) return null;
 
   const isDone = step === 6;
+  const panelClass = `panel show${dir < 0 ? " from-prev" : ""}`;
   const tplInfo = templateCode ? TEMPLATE_META[templateCode] : null;
   const autonomyTitle =
     AUTONOMY_OPTIONS.find((a) => a.value === autonomy)?.title || "-";
@@ -294,32 +580,55 @@ export function SetupWizard({
     : null;
 
   return (
-    <div className={`setup-wrap${isShown ? " is-shown" : ""}`}>
-      <div className="setup-brand">
-        <span className="setup-badge">
-          <svg viewBox="0 0 38 26" fill="currentColor">
-            <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" />
-            <path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" />
-          </svg>
-          Nova
-        </span>
-        <span className="step-count">
-          {isDone ? "Selesai" : `Langkah ${step} dari 5`}
-        </span>
-      </div>
+    <div
+      className={`setup-wrap${isShown ? " is-shown" : ""}${step === 5 ? " has-skip" : ""}`}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      <header className="top-chrome">
+        <div className="setup-brand">
+          <span className="setup-badge">
+            <svg viewBox="0 0 38 26" fill="currentColor" aria-hidden="true">
+              <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" />
+              <path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" />
+            </svg>
+            Nova
+          </span>
+          <div className="step-meta">
+            <span className="step-topic">{STEP_TOPICS[step] || "Setup"}</span>
+            <span className="step-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="step-count">
+              {isDone ? "Selesai" : `${step} / 5`}
+            </span>
+          </div>
+        </div>
 
-      <div className="stepper" aria-hidden="true">
-        {[1, 2, 3, 4, 5].map((idx) => (
-          <i
-            key={idx}
-            className={idx < step ? "done" : idx === step ? "now" : ""}
-          />
-        ))}
-      </div>
+        <div
+          className="stepper"
+          role="group"
+          aria-label="Progres setup usaha"
+        >
+          {[1, 2, 3, 4, 5].map((idx) => {
+            const canGoBack = idx < step && !isDone && !isSaving;
+            return (
+              <button
+                key={idx}
+                type="button"
+                className={idx < step ? "done" : idx === step ? "now" : ""}
+                disabled={!canGoBack}
+                aria-label={`Langkah ${idx}: ${STEP_TOPICS[idx]}`}
+                onClick={() => handleJumpToStep(idx)}
+              />
+            );
+          })}
+        </div>
+      </header>
 
       {/* 1. Identitas Usaha (F-06) */}
       {step === 1 && (
-        <section className="panel show">
+        <section key="step-1" className={panelClass}>
           <h1>Ceritakan tentang usahamu</h1>
           <p className="sub">
             Informasi ini membantu agen AI memahami usahamu. Cukup nama usaha
@@ -328,7 +637,9 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-name">
-              Nama usaha <em>*</em>
+              <span>
+                Nama usaha <em>*</em>
+              </span>
             </label>
             <input
               ref={nameInputRef}
@@ -353,7 +664,8 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-desc">
-              Deskripsi singkat usaha <span className="tag">Opsional</span>
+              <span>Deskripsi singkat usaha</span>
+              <span className="tag">Opsional</span>
             </label>
             <textarea
               id="setup-biz-desc"
@@ -366,7 +678,8 @@ export function SetupWizard({
           <div className="row">
             <div className="field">
               <label className="l" htmlFor="setup-biz-city">
-                Kota / lokasi <span className="tag">Opsional</span>
+                <span>Kota / lokasi</span>
+                <span className="tag">Opsional</span>
               </label>
               <input
                 id="setup-biz-city"
@@ -378,7 +691,8 @@ export function SetupWizard({
             </div>
             <div className="field">
               <label className="l" htmlFor="setup-biz-phone">
-                Nomor telepon / HP usaha <span className="tag">Opsional</span>
+                <span>Nomor telepon / HP usaha</span>
+                <span className="tag">Opsional</span>
               </label>
               <input
                 ref={phoneInputRef}
@@ -400,7 +714,8 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-address">
-              Alamat usaha <span className="tag">Opsional</span>
+              <span>Alamat usaha</span>
+              <span className="tag">Opsional</span>
             </label>
             <input
               id="setup-biz-address"
@@ -414,7 +729,7 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-tz">
-              Zona waktu
+              <span>Zona waktu</span>
             </label>
             <select
               id="setup-biz-tz"
@@ -431,7 +746,7 @@ export function SetupWizard({
 
       {/* 2. Jenis & Template Usaha (F-07): Produk & Jasa */}
       {step === 2 && (
-        <section className="panel show">
+        <section key="step-2" className={panelClass}>
           <h1>Usahamu bergerak di bidang apa?</h1>
           <p className="sub">
             Pilih satu jenis usaha. Nova akan menyesuaikan agen dan saran awal
@@ -502,7 +817,7 @@ export function SetupWizard({
 
       {/* 3. Permasalahan UMKM (F-08) */}
       {step === 3 && (
-        <section className="panel show">
+        <section key="step-3" className={panelClass}>
           <h1>Apa yang paling merepotkan?</h1>
           <p className="sub">
             Boleh pilih lebih dari satu. Jawabanmu menentukan prioritas kerja
@@ -536,13 +851,21 @@ export function SetupWizard({
           {selectedProblems.includes("other") && (
             <div className="reveal">
               <label className="l" htmlFor="setup-other-note">
-                Ceritakan masalah lainnya
+                <span>
+                  Ceritakan masalah lainnya <em>*</em>
+                </span>
               </label>
               <textarea
+                ref={otherNoteRef}
                 id="setup-other-note"
+                className={otherInvalid ? "invalid" : ""}
                 placeholder="Tulis kendala yang kamu hadapi..."
                 value={otherNote}
-                onChange={(e) => setOtherNote(e.target.value)}
+                required
+                onChange={(e) => {
+                  setOtherNote(e.target.value);
+                  if (e.target.value.trim()) setOtherInvalid(false);
+                }}
               />
             </div>
           )}
@@ -551,7 +874,7 @@ export function SetupWizard({
 
       {/* 4. Preferensi AI Agent (F-09, F-10, F-11) */}
       {step === 4 && (
-        <section className="panel show">
+        <section key="step-4" className={panelClass}>
           <h1>Atur cara kerja agenmu</h1>
           <p className="sub">Semua bisa diubah kapan saja dari pengaturan.</p>
 
@@ -602,10 +925,10 @@ export function SetupWizard({
           </div>
 
           <div className="sec">Jam kerja kantor</div>
-          <div className="row">
+          <div className="row time-row">
             <div className="field">
               <label className="l" htmlFor="setup-work-start">
-                Jam mulai
+                <span>Jam mulai</span>
               </label>
               <input
                 id="setup-work-start"
@@ -616,7 +939,7 @@ export function SetupWizard({
             </div>
             <div className="field">
               <label className="l" htmlFor="setup-work-end">
-                Jam selesai
+                <span>Jam selesai</span>
               </label>
               <input
                 id="setup-work-end"
@@ -651,7 +974,7 @@ export function SetupWizard({
           {reportActive && (
             <div className="reveal">
               <label className="l" htmlFor="setup-send-time">
-                Jam kirim
+                <span>Jam kirim</span>
               </label>
               <input
                 id="setup-send-time"
@@ -666,7 +989,7 @@ export function SetupWizard({
 
       {/* 5. WhatsApp (F-12) */}
       {step === 5 && (
-        <section className="panel show">
+        <section key="step-5" className={panelClass}>
           <h1>
             Hubungkan WhatsApp<span className="tag">Opsional</span>
           </h1>
@@ -700,7 +1023,7 @@ export function SetupWizard({
 
           <div className="field" style={{ marginTop: 18 }}>
             <label className="l" htmlFor="setup-wa-number">
-              Nomor WhatsApp bisnis
+              <span>Nomor WhatsApp bisnis</span>
             </label>
             <input
               ref={waInputRef}
@@ -730,7 +1053,7 @@ export function SetupWizard({
 
       {/* 6. Rangkuman Setup (F-13) */}
       {step === 6 && (
-        <section className="panel show">
+        <section key="step-6" className={panelClass}>
           <h1>Nova siap bekerja untukmu</h1>
           <p className="sub">
             Ini rangkuman setup usahamu. Tim agen AI sudah aktif dan siap
@@ -739,7 +1062,7 @@ export function SetupWizard({
 
           <div className="sum">
             <div className="card">
-              <h3>Usahamu</h3>
+              <h2>Usahamu</h2>
               <p>
                 <b>{name.trim() || "-"}</b>
               </p>
@@ -750,7 +1073,7 @@ export function SetupWizard({
             </div>
 
             <div className="card">
-              <h3>Masalah utama</h3>
+              <h2>Masalah utama</h2>
               {selectedProblems.length > 0 ? (
                 <ul>
                   {selectedProblems.map((code) => {
@@ -771,7 +1094,7 @@ export function SetupWizard({
             </div>
 
             <div className="card">
-              <h3>3 agen AI aktif</h3>
+              <h2>3 agen AI aktif</h2>
               <div className="agents">
                 <div className="agent">
                   <b>Agen Keuangan</b>
@@ -798,7 +1121,7 @@ export function SetupWizard({
             </div>
 
             <div className="card">
-              <h3>Pengaturan agen</h3>
+              <h2>Pengaturan agen</h2>
               <div className="kv">
                 Kemandirian<b>{autonomyTitle}</b>
               </div>
@@ -857,7 +1180,7 @@ export function SetupWizard({
               onClick={() => void handleSkipWa()}
               disabled={isSaving}
             >
-              Lewati dulu
+              Lewati dulu, hubungkan nanti
             </button>
           )}
 

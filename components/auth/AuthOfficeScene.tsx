@@ -5,15 +5,24 @@ import * as THREE from "three";
 
 interface AuthOfficeSceneProps {
   paused?: boolean;
+  isRegisterActive?: boolean;
 }
 
-export function AuthOfficeScene({ paused = false }: AuthOfficeSceneProps) {
+export function AuthOfficeScene({
+  paused = false,
+  isRegisterActive = false,
+}: AuthOfficeSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
+  const isRegisterRef = useRef(isRegisterActive);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  useEffect(() => {
+    isRegisterRef.current = isRegisterActive;
+  }, [isRegisterActive]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -705,15 +714,28 @@ export function AuthOfficeScene({ paused = false }: AuthOfficeSceneProps) {
 
     let mx = 0;
     let my = 0;
+    let camZ = 9.2;
+
     const onMouseMove = (e: MouseEvent) => {
       mx = (e.clientX / window.innerWidth - 0.5) * 0.9;
       my = (e.clientY / window.innerHeight - 0.5) * 0.5;
     };
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const rect = parent.getBoundingClientRect();
+      mx = ((touch.clientX - rect.left) / (rect.width || 1) - 0.5) * 1.35;
+      my = ((touch.clientY - rect.top) / (rect.height || 1) - 0.5) * 0.65;
+    };
     window.addEventListener("mousemove", onMouseMove, { passive: true });
+    parent.addEventListener("touchmove", onTouchMove, { passive: true });
 
     const onResize = () => {
       const { w, h } = getSize();
       if (w <= 0 || h <= 0) return;
+      const isMob = window.innerWidth <= 820;
+      cam.fov = isMob ? (window.innerWidth < 480 ? 39 : 35) : 36;
+      camZ = isMob ? 8.4 : 9.2;
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -725,6 +747,7 @@ export function AuthOfficeScene({ paused = false }: AuthOfficeSceneProps) {
         ? new ResizeObserver(onResize)
         : null;
     ro?.observe(parent);
+    onResize();
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -799,9 +822,12 @@ export function AuthOfficeScene({ paused = false }: AuthOfficeSceneProps) {
       }
       pp.needsUpdate = true;
 
-      cam.position.x += (mx - cam.position.x) * 0.05;
+      const isMob = window.innerWidth <= 820;
+      const panelCamX = isMob ? (isRegisterRef.current ? 0.72 : -0.48) : 0;
+      cam.position.x += (mx + panelCamX - cam.position.x) * 0.05;
       cam.position.y += (CY + my - cam.position.y) * 0.05;
-      cam.lookAt(0, -0.2, -0.9);
+      cam.position.z += (camZ - cam.position.z) * 0.05;
+      cam.lookAt(0, isMob ? -0.08 : -0.2, -0.9);
       renderer.render(scene, cam);
     };
 
@@ -821,6 +847,7 @@ export function AuthOfficeScene({ paused = false }: AuthOfficeSceneProps) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", onMouseMove);
+      parent.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
       renderer.dispose();

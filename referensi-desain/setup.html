@@ -14,24 +14,33 @@
 --b2:rgba(255,255,255,.24);--b2h:rgba(255,255,255,.48);--bd:rgba(255,255,255,.12);--surface:rgba(255,255,255,.04);
 --bg-btn:rgba(21,22,26,.72);--bg-btn-h:rgba(38,40,48,.88);--focus:#dce3ff;--ok:#8be2b4;--err:#ff9a9a;--ease:cubic-bezier(.22,1,.36,1)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;font-family:"Plus Jakarta Sans","Inter",-apple-system,"Segoe UI",sans-serif}
-body{min-height:100vh;background-color:var(--bg-base);color:var(--text);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+html,body{overflow-x:clip}
+body{min-height:100vh;min-height:100dvh;background-color:var(--bg-base);color:var(--text);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
 background:radial-gradient(62% 56% at 6% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),radial-gradient(62% 56% at 94% 4%,var(--glow) 0%,var(--glow-soft) 32%,transparent 74%),linear-gradient(155deg,var(--bg-mid),var(--bg-base) 58%,var(--bg-deep)) fixed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
 .wrap{max-width:720px;margin:0 auto;padding:28px 20px 48px;animation:in .5s var(--ease)}
-.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
-.badge{display:inline-flex;align-items:center;gap:9px;padding:6px 16px 6px 12px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);font-size:.82rem;font-weight:600}
+.top-chrome{margin-bottom:28px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.badge{display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 12px;border-radius:9999px;border:1px solid var(--b2);background-color:#15161a;background:var(--bg-btn);font-size:.82rem;font-weight:600}
 .badge svg{width:20px;height:14px}
-.step-count{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.stepper{display:flex;gap:8px;margin-bottom:28px}
-.stepper i{flex:1;height:4px;border-radius:4px;background:var(--bd);transition:background .3s var(--ease)}
-.stepper i.done{background:var(--b2h)}.stepper i.now{background:var(--text)}
-.panel{display:none;animation:in .45s var(--ease)}.panel.show{display:block}
-@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-h1{font-size:2rem;font-weight:700;letter-spacing:-.028em;line-height:1.12;margin-bottom:8px}
+.step-meta{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.step-topic{color:var(--text-2);font-weight:600}
+.step-sep{color:var(--muted)}
+.stepper{display:flex;gap:8px}
+.stepper button{flex:1;height:6px;padding:0;border:0;border-radius:999px;background:var(--bd);cursor:default;transition:background-color .3s var(--ease),transform .2s var(--ease)}
+.stepper button.done{background:var(--b2h);cursor:pointer}
+.stepper button.done:hover{background:var(--text)}
+.stepper button.now{background:var(--text)}
+.panel{display:none}.panel.show{display:block;animation:in .42s var(--ease)}
+.panel.show.from-prev{animation:inPrev .38s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes inPrev{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+h1{font-size:2rem;font-weight:700;letter-spacing:-.028em;line-height:1.14;margin-bottom:8px}
 .sub{font-size:.92rem;color:var(--text-2);line-height:1.55;margin-bottom:24px;max-width:52ch}
-.tag{display:inline-block;font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:9999px;border:1px solid var(--bd);color:var(--muted);margin-left:8px;vertical-align:middle}
+.tag{display:inline-block;font-size:.76rem;font-weight:500;color:var(--muted);margin-left:6px}
 .field{margin-bottom:14px}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-label.l{display:block;font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px}
+label.l{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.82rem;font-weight:600;color:var(--text-2);margin-bottom:7px}
+label.l .tag{margin-left:auto}
 label.l em{color:var(--err);font-style:normal}
 input[type=text],input[type=tel],input[type=time],select,textarea{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--b2);background:var(--surface);color:var(--text);font-size:.92rem;outline:none;transition:border-color .2s var(--ease),background-color .2s var(--ease),box-shadow .2s var(--ease)}
 textarea{resize:vertical;min-height:84px;line-height:1.5}
@@ -44,9 +53,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
 .opts{display:grid;gap:12px}.opts.c3{grid-template-columns:repeat(3,1fr)}.opts.c2{grid-template-columns:repeat(2,1fr)}
 .opt{position:relative;display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid var(--b2);background:var(--surface);cursor:pointer;transition:border-color .2s var(--ease),background-color .2s var(--ease),transform .16s var(--ease)}
 .opt:hover{border-color:var(--b2h);transform:translateY(-2px)}
+.opt:active{transform:scale(.99)}
 .opt input{position:absolute;opacity:0;pointer-events:none}
-.opt:has(input:checked){border-color:var(--focus);background:rgba(220,227,255,.09);box-shadow:0 0 0 3px rgba(220,227,255,.12)}
-.opt .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--bd);background:var(--bg-btn)}
+.opt:has(input:checked){border-color:var(--focus);background-color:#1e212b;background:rgba(220,227,255,.09);box-shadow:0 0 0 3px rgba(220,227,255,.12)}
+.opt .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--bd);background-color:#15161a;background:var(--bg-btn)}
 .opt .ic svg{width:19px;height:19px}
 .opt b{display:block;font-size:.92rem;font-weight:600;margin-bottom:3px}
 .opt span.d{font-size:.8rem;color:var(--text-2);line-height:1.45}
@@ -70,41 +80,170 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
 .btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:12px;border-radius:9999px;border:1px solid transparent;background:var(--pill);color:var(--on-light);font-size:.95rem;font-weight:600;padding:14px 40px;cursor:pointer;box-shadow:0 4px 24px rgba(255,255,255,.1);transition:transform .16s var(--ease),background-color .16s var(--ease),box-shadow .16s var(--ease)}
 .btn-primary:hover{background:var(--pill-hover);transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.18)}
 .btn-primary:hover .arrow{transform:translateX(3px)}.btn-primary:active{transform:translateY(1px) scale(.99)}
-.btn-ghost{display:inline-flex;align-items:center;gap:10px;border-radius:9999px;border:1px solid var(--b2);background:var(--bg-btn);color:var(--text);font-size:.92rem;font-weight:500;padding:13px 28px;cursor:pointer;transition:background-color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease)}
+.btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:9999px;border:1px solid var(--b2);background-color:#15161a;background:var(--bg-btn);color:var(--text);font-size:.92rem;font-weight:500;padding:13px 28px;cursor:pointer;transition:background-color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease)}
 .btn-ghost:hover{background:var(--bg-btn-h);border-color:var(--b2h);transform:translateY(-2px)}
-.btn-ghost[hidden]{display:none}
+.btn-ghost[hidden],.skip[hidden]{display:none}
 .arrow{width:1.15em;height:1.15em;transition:transform .16s var(--ease)}
 .right{display:flex;gap:10px;align-items:center;margin-left:auto}
-.skip{background:none;border:none;color:var(--text-2);font-size:.88rem;cursor:pointer;text-decoration:underline;padding:8px}.skip:hover{color:var(--text)}
+.skip{background:none;border:none;color:var(--text-2);font-size:.88rem;font-weight:500;cursor:pointer;text-decoration:underline;padding:10px 12px;border-radius:9999px;transition:color .2s var(--ease)}.skip:hover{color:var(--text)}
 .sum{display:grid;gap:12px}
-.card{padding:18px;border-radius:16px;border:1px solid var(--bd);background:var(--surface)}
-.card h3{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.card{padding:18px;border-radius:16px;border:1px solid var(--bd);background-color:#181920;background:var(--surface)}
+.card h2{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .card p,.card li{font-size:.9rem;line-height:1.6}.card ul{list-style:none}
 .card li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--text-2);margin-right:10px;vertical-align:middle}
 .agents{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.agent{padding:14px;border-radius:14px;border:1px solid var(--b2);background:var(--bg-btn);text-align:center}
+.agent{padding:14px;border-radius:14px;border:1px solid var(--b2);background-color:#15161a;background:var(--bg-btn);text-align:center}
 .agent .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
-.agent b{font-size:.86rem;display:block;margin-bottom:4px}.agent span{font-size:.74rem;color:var(--ok)}
-.kv{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;padding:5px 0;color:var(--text-2)}.kv b{color:var(--text);font-weight:600;text-align:right}
-.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:9999px;background:rgba(20,21,26,.96);border:1px solid var(--bd);font-size:.88rem;font-weight:500;box-shadow:0 28px 80px rgba(0,0,0,.65);opacity:0;pointer-events:none;z-index:999;transition:all .35s var(--ease)}
-.toast.show{transform:translate(-50%,0);opacity:1}.toast i{width:9px;height:9px;border-radius:50%;background:var(--ok)}.toast.err i{background:var(--err)}
-@media(max-width:640px){h1{font-size:1.7rem}.row,.opts.tpl,.opts.c2,.agents{grid-template-columns:1fr}.opts.tpl .opt{flex-direction:row}.opts.tpl .ck{position:static}.btn-primary{padding:14px 28px}}
+.agent b{font-size:.86rem;display:block;margin-bottom:4px}.agent span{font-size:.76rem;font-weight:600;color:var(--ok)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:.88rem;padding:6px 0;color:var(--text-2);border-bottom:1px solid rgba(255,255,255,.06)}.kv:last-child{border-bottom:0;padding-bottom:0}.kv b{color:var(--text);font-weight:600;text-align:right}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,90px);display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:9999px;background-color:#14151a;background:rgba(20,21,26,.96);border:1px solid var(--bd);font-size:.88rem;font-weight:500;box-shadow:0 28px 80px rgba(0,0,0,.65);opacity:0;pointer-events:none;z-index:999;transition:all .35s var(--ease)}
+.toast.show{transform:translate(-50%,0);opacity:1}.toast i{width:9px;height:9px;border-radius:50%;background:var(--ok);flex-shrink:0}.toast.err i{background:var(--err)}
+
+@media (max-width:760px) and (min-width:681px){
+  .wrap{padding:24px 24px 44px}
+  .opts.c3{grid-template-columns:repeat(3,1fr);gap:10px}
+  .opts.c3 .opt{padding:14px}
+}
+
+@media (max-width:680px){
+  body{padding-top:0;padding-bottom:0}
+  .wrap{
+    padding:0 18px calc(116px + env(safe-area-inset-bottom,0px));
+  }
+  .wrap.has-skip{
+    padding-bottom:calc(160px + env(safe-area-inset-bottom,0px));
+  }
+
+  /* Sticky Frosted App Header */
+  .top-chrome{
+    position:sticky;top:0;z-index:40;
+    margin:0 -18px 22px;
+    padding:max(14px,env(safe-area-inset-top,14px)) 18px 14px;
+    background-color:var(--bg-base);
+    background:rgba(19,20,24,.88);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--bd);
+  }
+  .brand{margin-bottom:12px}
+  .badge{padding:8px 14px 8px 11px;font-size:.8rem}
+  .step-meta{font-size:.78rem;gap:6px}
+  .stepper{gap:6px}
+  .stepper button{height:5px}
+
+  /* Tipografi & Form Ergonomi Sentuh */
+  h1{font-size:1.62rem;line-height:1.18;margin-bottom:8px}
+  .sub{font-size:.9rem;line-height:1.5;margin-bottom:20px}
+  .sec{margin:22px 0 10px;font-size:.75rem}
+  .row{grid-template-columns:1fr;gap:0}
+  .row.time-row{grid-template-columns:1fr 1fr;gap:12px}
+  input[type=text],input[type=tel],input[type=time],select,textarea{
+    font-size:1rem;min-height:50px;padding:13px 15px;border-radius:14px;
+  }
+  textarea{min-height:92px}
+
+  /* Kartu Pilihan (Produk/Jasa, Masalah, Kemandirian, Gaya Bicara, Provider) */
+  .opts{gap:10px}
+  .opts.tpl,.opts.c2,.opts.c3{grid-template-columns:1fr}
+  .opt{
+    align-items:center;
+    padding:15px 16px;border-radius:16px;min-height:58px;
+  }
+  .opts.tpl .opt{flex-direction:row;align-items:flex-start;padding:16px}
+  .opts.tpl .ck{position:static;margin-top:2px}
+  .opt .ic{width:44px;height:44px;border-radius:13px}
+  .opt .ck{width:22px;height:22px}
+  .opt:hover{transform:none}
+  .opt:active{transform:scale(.985)}
+  .sw{padding:15px 16px;border-radius:16px}
+  .tg{width:50px;height:28px}
+  .tg i::after{width:22px;height:22px}
+  .tg input:checked+i::after{transform:translateX(22px)}
+
+  /* Rangkuman Setup di Mobile */
+  .card{padding:16px}
+  .agents{grid-template-columns:1fr;gap:8px}
+  .agent{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:13px 16px;text-align:left;
+  }
+  .agent b{margin-bottom:0;font-size:.9rem}
+
+  /* Fixed Obsidian Thumb-Zone Bottom Action Dock */
+  .foot{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    flex-wrap:wrap;align-items:center;gap:10px;
+    margin-top:0;
+    padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid rgba(255,255,255,.14);
+    background-color:var(--bg-base);
+    background:linear-gradient(180deg,rgba(23,24,29,.94) 0%,rgba(17,18,22,.98) 100%);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 -14px 36px rgba(0,0,0,.5);
+  }
+  .right{display:contents}
+  .btn-ghost{
+    min-height:52px;padding:13px 20px;font-size:.9rem;flex-shrink:0;
+  }
+  .btn-primary{
+    flex:1;min-height:52px;padding:14px 22px;font-size:.96rem;
+  }
+  .skip{
+    order:-1;flex:1 0 100%;min-height:40px;padding:9px 14px;
+    text-align:center;font-size:.85rem;text-decoration:none;
+    color:var(--text-2);background-color:#1b1d24;background:rgba(255,255,255,.05);
+    border:1px solid var(--bd);
+  }
+
+  .toast{
+    width:calc(100% - 32px);max-width:380px;
+    bottom:calc(90px + env(safe-area-inset-bottom,0px));
+    justify-content:center;text-align:center;
+    padding:12px 18px;font-size:.85rem;
+  }
+  .wrap.has-skip ~ .toast{
+    bottom:calc(136px + env(safe-area-inset-bottom,0px));
+  }
+}
+
+@media (max-width:360px){
+  .wrap{padding-inline:14px}
+  .top-chrome{margin-inline:-14px;padding-inline:14px}
+  .foot{padding-inline:14px}
+  h1{font-size:1.48rem}
+  .row.time-row{grid-template-columns:1fr;gap:0}
+  .step-topic{display:none}
+  .step-sep{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand">
-    <span class="badge"><svg viewBox="0 0 38 26" fill="currentColor"><path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"/><path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"/></svg>Nova</span>
-    <span class="step-count" id="count">Langkah 1 dari 5</span>
-  </div>
-  <div class="stepper" id="stepper"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="wrap" id="wrap">
+  <header class="top-chrome">
+    <div class="brand">
+      <span class="badge"><svg viewBox="0 0 38 26" fill="currentColor"><path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"/><path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"/></svg>Nova</span>
+      <div class="step-meta">
+        <span class="step-topic" id="stepTopic">Identitas usaha</span>
+        <span class="step-sep" aria-hidden="true">·</span>
+        <span class="step-count" id="count">1 / 5</span>
+      </div>
+    </div>
+    <div class="stepper" id="stepper" role="group" aria-label="Progres setup usaha">
+      <button type="button" data-goto="1" aria-label="Langkah 1: Identitas usaha"></button>
+      <button type="button" data-goto="2" aria-label="Langkah 2: Jenis usaha"></button>
+      <button type="button" data-goto="3" aria-label="Langkah 3: Permasalahan"></button>
+      <button type="button" data-goto="4" aria-label="Langkah 4: Cara kerja agen"></button>
+      <button type="button" data-goto="5" aria-label="Langkah 5: WhatsApp"></button>
+    </div>
+  </header>
 
   <!-- 1. Identitas Usaha (F-06) -->
   <section class="panel show" data-step="1">
     <h1>Ceritakan tentang usahamu</h1>
     <p class="sub">Informasi ini membantu agen AI memahami usahamu. Cukup nama usaha yang wajib diisi.</p>
-    <div class="field"><label class="l" for="name">Nama usaha <em>*</em></label><input type="text" id="name" placeholder="Contoh: Warung Bu Sari" autocomplete="organization" /></div>
+    <div class="field"><label class="l" for="name"><span>Nama usaha <em>*</em></span></label><input type="text" id="name" placeholder="Contoh: Warung Bu Sari" autocomplete="organization" /></div>
     <div class="field"><label class="l" for="description">Deskripsi singkat usaha <span class="tag">Opsional</span></label><textarea id="description" placeholder="Apa yang kamu jual atau layani, siapa pelangganmu? Ini jadi konteks untuk agen AI."></textarea></div>
     <div class="row">
       <div class="field"><label class="l" for="city">Kota / lokasi <span class="tag">Opsional</span></label><input type="text" id="city" placeholder="Contoh: Bandung" /></div>
@@ -130,7 +269,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
     <h1>Apa yang paling merepotkan?</h1>
     <p class="sub">Boleh pilih lebih dari satu. Jawabanmu menentukan prioritas kerja tim agen AI.</p>
     <div class="opts c2 multi" id="probOpts"></div>
-    <div class="reveal" id="otherBox"><label class="l" for="otherNote">Ceritakan masalah lainnya</label><textarea id="otherNote" placeholder="Tulis kendala yang kamu hadapi..."></textarea></div>
+    <div class="reveal" id="otherBox"><label class="l" for="otherNote"><span>Ceritakan masalah lainnya <em>*</em></span></label><textarea id="otherNote" placeholder="Tulis kendala yang kamu hadapi..."></textarea></div>
   </section>
 
   <!-- 4. Preferensi AI Agent (F-09, F-10, F-11) -->
@@ -142,7 +281,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
     <div class="sec">Gaya bicara agen</div>
     <div class="opts c3" id="toneOpts"></div>
     <div class="sec">Jam kerja kantor</div>
-    <div class="row">
+    <div class="row time-row">
       <div class="field"><label class="l" for="workStart">Jam mulai</label><input type="time" id="workStart" value="08:00" /></div>
       <div class="field"><label class="l" for="workEnd">Jam selesai</label><input type="time" id="workEnd" value="17:00" /></div>
     </div>
@@ -168,10 +307,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--focus);background:rgb
   </section>
 
   <div class="foot" id="foot">
-    <button class="btn-ghost" id="back" hidden><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M16.25 10H3.75M3.75 10L8.75 5M3.75 10L8.75 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Kembali</button>
+    <button type="button" class="btn-ghost" id="back" hidden><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M16.25 10H3.75M3.75 10L8.75 5M3.75 10L8.75 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Kembali</button>
     <div class="right">
-      <button class="skip" id="skip" hidden>Lewati dulu</button>
-      <button class="btn-primary" id="next"><span id="nextLabel">Lanjut</span><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="skip" id="skip" hidden>Lewati dulu, hubungkan nanti</button>
+      <button type="button" class="btn-primary" id="next"><span id="nextLabel">Lanjut</span><svg class="arrow" viewBox="0 0 20 20" fill="none"><path d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </div>
 </div>
@@ -190,24 +329,87 @@ mk("autoOpts","radio","auto",AUTONOMY,"ask_first");
 mk("toneOpts","radio","tone",TONES,"friendly");
 mk("provOpts","radio","prov",PROVS,"fonnte");
 
-const S={step:1,total:5};
+const S={step:1,total:5,dir:1,wa:null};
+const DRAFT_KEY="nova_setup_html_draft";
+const TOPICS=["","Identitas usaha","Jenis usaha","Prioritas masalah","Cara kerja agen","WhatsApp","Rangkuman"];
 const names={goods:"Barang",service:"Jasa"};
-let tt;
+let tt,hydrated=false;
 function toast(m,e){$("toastMsg").textContent=m;$("toast").classList.toggle("err",!!e);$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("show"),3200)}
 const val=n=>document.querySelector(`input[name=${n}]:checked`);
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-$("probOpts").addEventListener("change",()=>$("otherBox").classList.toggle("show",!!document.querySelector("input[value=other]:checked")));
+function saveDraft(){
+  if(!hydrated)return;
+  try{
+    localStorage.setItem(DRAFT_KEY,JSON.stringify({
+      step:S.step,
+      name:$("name").value,description:$("description").value,city:$("city").value,
+      phone:$("phone").value,address:$("address").value,timezone:$("timezone").value,
+      tpl:val("tpl")?.value||null,
+      probs:[...document.querySelectorAll("input[name=prob]:checked")].map(i=>i.value),
+      otherNote:$("otherNote").value,
+      auto:val("auto")?.value||"ask_first",tone:val("tone")?.value||"friendly",
+      workStart:$("workStart").value,workEnd:$("workEnd").value,
+      repOn:$("repOn").checked,sendTime:$("sendTime").value,
+      prov:val("prov")?.value||"fonnte",waNumber:$("waNumber").value,wa:S.wa
+    }));
+  }catch(_){}
+}
+function loadDraft(){
+  try{
+    const raw=localStorage.getItem(DRAFT_KEY);
+    if(!raw)return;
+    const d=JSON.parse(raw);
+    if(typeof d.name==="string")$("name").value=d.name;
+    if(typeof d.description==="string")$("description").value=d.description;
+    if(typeof d.city==="string")$("city").value=d.city;
+    if(typeof d.phone==="string")$("phone").value=d.phone;
+    if(typeof d.address==="string")$("address").value=d.address;
+    if(d.timezone)$("timezone").value=d.timezone;
+    if(d.tpl){const r=document.querySelector(`input[name=tpl][value="${d.tpl}"]`);if(r)r.checked=true}
+    if(Array.isArray(d.probs)){
+      document.querySelectorAll("input[name=prob]").forEach(c=>{c.checked=d.probs.includes(c.value)});
+      $("otherBox").classList.toggle("show",d.probs.includes("other"));
+    }
+    if(typeof d.otherNote==="string")$("otherNote").value=d.otherNote;
+    if(d.auto){const r=document.querySelector(`input[name=auto][value="${d.auto}"]`);if(r)r.checked=true}
+    if(d.tone){const r=document.querySelector(`input[name=tone][value="${d.tone}"]`);if(r)r.checked=true}
+    if(d.workStart)$("workStart").value=d.workStart;
+    if(d.workEnd)$("workEnd").value=d.workEnd;
+    if(typeof d.repOn==="boolean"){$("repOn").checked=d.repOn;$("repBox").classList.toggle("show",d.repOn)}
+    if(d.sendTime)$("sendTime").value=d.sendTime;
+    if(d.prov){const r=document.querySelector(`input[name=prov][value="${d.prov}"]`);if(r)r.checked=true}
+    if(typeof d.waNumber==="string")$("waNumber").value=d.waNumber;
+    if(d.wa)S.wa=d.wa;
+    if(typeof d.step==="number"&&d.step>=1&&d.step<=6){S.step=d.step;if(d.step===6&&val("tpl"))summary()}
+  }catch(_){}
+}
+
+$("probOpts").addEventListener("change",()=>{
+  const on=!!document.querySelector("input[value=other]:checked");
+  $("otherBox").classList.toggle("show",on);
+  if(!on)$("otherNote").classList.remove("invalid");
+});
 $("repOn").addEventListener("change",e=>$("repBox").classList.toggle("show",e.target.checked));
 
 function render(){
-  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("show",+p.dataset.step===S.step));
-  document.querySelectorAll("#stepper i").forEach((b,i)=>{b.className=i+1<S.step?"done":i+1===S.step?"now":""});
+  document.querySelectorAll(".panel").forEach(p=>{
+    const active=+p.dataset.step===S.step;
+    p.classList.toggle("show",active);
+    p.classList.toggle("from-prev",active&&S.dir<0);
+  });
+  document.querySelectorAll("#stepper button").forEach((b,i)=>{
+    b.className=i+1<S.step?"done":i+1===S.step?"now":"";
+    b.disabled=!(i+1<S.step);
+  });
   const done=S.step===6;
-  $("count").textContent=done?"Selesai":`Langkah ${S.step} dari ${S.total}`;
+  $("stepTopic").textContent=TOPICS[S.step]||"Setup";
+  $("count").textContent=done?"Selesai":`${S.step} / ${S.total}`;
   $("back").hidden=S.step===1||done;
   $("skip").hidden=S.step!==5;
+  $("wrap").classList.toggle("has-skip",S.step===5);
   $("nextLabel").textContent=done?"Masuk ke dashboard":S.step===5?"Hubungkan":"Lanjut";
+  saveDraft();
   scrollTo({top:0,behavior:"smooth"});
 }
 function collect(){
@@ -229,6 +431,11 @@ function validate(){
     p.classList.remove("invalid");
   }
   if(S.step===2&&!val("tpl")){toast("Pilih satu jenis usaha dulu.",true);return false}
+  if(S.step===3&&document.querySelector("input[value=other]:checked")){
+    const o=$("otherNote");
+    if(!o.value.trim()){o.classList.add("invalid");o.focus();toast("Ceritakan masalah lainnya terlebih dahulu.",true);return false}
+    o.classList.remove("invalid");
+  }
   if(S.step===4&&$("workStart").value>=$("workEnd").value){toast("Jam selesai harus setelah jam mulai.",true);return false}
   if(S.step===5){
     const n=$("waNumber").value.replace(/\D/g,"");
@@ -243,13 +450,13 @@ function summary(){
   const au=AUTONOMY.find(a=>a[0]===d.agent_preferences.autonomy)[1],tn=TONES.find(t=>t[0]===d.agent_preferences.tone)[1];
   const prov=S.wa?PROVS.find(p=>p[0]===S.wa.provider)[1]:null;
   $("summary").innerHTML=`
-  <div class="card"><h3>Usahamu</h3><p><b>${esc(d.business.name)}</b></p><p style="color:var(--text-2)">${tplName} · ${names[tpl.dataset.kind]}${d.business.city?" · "+esc(d.business.city):""}</p></div>
-  <div class="card"><h3>Masalah utama</h3>${pl.length?`<ul>${pl.map(x=>`<li>${x}</li>`).join("")}</ul>`:`<p style="color:var(--text-2)">Belum ada yang dipilih.</p>`}</div>
-  <div class="card"><h3>3 agen AI aktif</h3><div class="agents">
+  <div class="card"><h2>Usahamu</h2><p><b>${esc(d.business.name)}</b></p><p style="color:var(--text-2)">${tplName} · ${names[tpl.dataset.kind]}${d.business.city?" · "+esc(d.business.city):""}</p></div>
+  <div class="card"><h2>Masalah utama</h2>${pl.length?`<ul>${pl.map(x=>`<li>${x}</li>`).join("")}</ul>`:`<p style="color:var(--text-2)">Belum ada yang dipilih.</p>`}</div>
+  <div class="card"><h2>3 agen AI aktif</h2><div class="agents">
     <div class="agent"><b>Agen Keuangan</b><span><i class="dot"></i>Aktif</span></div>
     <div class="agent"><b>Agen Pemasaran</b><span><i class="dot"></i>Aktif</span></div>
     <div class="agent"><b>Agen Stok</b><span><i class="dot"></i>Aktif</span></div></div></div>
-  <div class="card"><h3>Pengaturan agen</h3>
+  <div class="card"><h2>Pengaturan agen</h2>
     <div class="kv">Kemandirian<b>${au}</b></div><div class="kv">Gaya bicara<b>${tn}</b></div>
     <div class="kv">Jam kerja<b>${d.agent_preferences.work_start} – ${d.agent_preferences.work_end}</b></div>
     <div class="kv">Laporan harian<b>${d.report_schedules.is_active?"Aktif, "+d.report_schedules.send_time:"Tidak aktif"}</b></div>
@@ -260,20 +467,46 @@ function finish(){
   /* TODO Supabase: insert ke businesses, business_problems, agent_preferences, report_schedules, whatsapp_connections;
      set businesses.onboarding_completed_at = now(). Modal sambutan di dashboard tampil selama welcome_dismissed_at kosong. */
   console.log("Setup payload",payload);
-  summary();S.step=6;render();
+  summary();S.dir=1;S.step=6;render();
 }
 $("next").addEventListener("click",()=>{
-  if(S.step===6){toast("Membuka dashboard...");/* location.href="dashboard.html"; */return}
+  if(S.step===6){try{localStorage.removeItem(DRAFT_KEY)}catch(_){}toast("Membuka dashboard...");/* location.href="dashboard.html"; */return}
   if(!validate())return;
-  S.step===5?finish():(S.step++,render());
+  if(S.step===5)finish();else{S.dir=1;S.step++;render()}
 });
 $("skip").addEventListener("click",()=>{S.wa=null;finish()});
-$("back").addEventListener("click",()=>{if(S.step>1){S.step--;render()}});
+$("back").addEventListener("click",()=>{if(S.step>1){S.dir=-1;S.step--;render()}});
+$("stepper").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-goto]");
+  if(!btn||btn.disabled)return;
+  const target=+btn.dataset.goto;
+  if(target>=1&&target<S.step){S.dir=-1;S.step=target;render()}
+});
+
+/* Gestur swipe kanan di mobile untuk kembali ke langkah sebelumnya */
+{
+  let sx=0,sy=0,tracking=false;
+  document.addEventListener("touchstart",e=>{
+    if(innerWidth>680||e.touches.length!==1)return;
+    if(e.target.closest("input,textarea,select,button"))return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=true;
+  },{passive:true});
+  document.addEventListener("touchend",e=>{
+    if(!tracking||innerWidth>680)return;
+    tracking=false;
+    const t=e.changedTouches[0];if(!t)return;
+    const dx=t.clientX-sx,dy=t.clientY-sy;
+    if(dx>64&&dx>Math.abs(dy)*1.5&&S.step>1&&S.step<6){S.dir=-1;S.step--;render()}
+  },{passive:true});
+}
 $("name").addEventListener("input",e=>e.target.classList.remove("invalid"));
+$("otherNote").addEventListener("input",e=>{if(e.target.value.trim())e.target.classList.remove("invalid")});
 $("phone").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"");e.target.classList.remove("invalid")});
 $("waNumber").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"");e.target.classList.remove("invalid")});
+document.addEventListener("input",saveDraft);
+document.addEventListener("change",saveDraft);
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[type=text],input[type=tel]")){e.preventDefault();$("next").click()}});
-render();
+loadDraft();hydrated=true;render();
 </script>
 </body>
 </html>

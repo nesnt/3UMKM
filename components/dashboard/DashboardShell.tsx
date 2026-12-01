@@ -10,11 +10,11 @@ import { Sidebar } from "./Sidebar";
 import { Toast } from "./Toast";
 
 function ShellFrame({ children }: { children: React.ReactNode }) {
-  const { sidebarCollapsed } = useDashboard();
+  const { sidebarCollapsed, sidebarOpen } = useDashboard();
 
   return (
     <div
-      className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}
+      className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}${sidebarOpen ? " is-sidebar-open" : ""}`}
     >
       <Sidebar />
 

@@ -425,11 +425,11 @@ export default function OfficeScene({
       const w = el.clientWidth || 1;
       const h = el.clientHeight || 1;
       const aspect = w / h;
-      // Portrait full screen (reels): the camera turns toward the long side, so the office runs down the screen.
-      portrait = !!cinematic && aspect < 0.8;
-      let halfW = cinematic ? (portrait ? 9.0 : 14.0) : 14.5;
+      // Portrait mobile screen: frame the entire isometric floorplan cleanly without clipping East/West wings
+      portrait = !!cinematic && aspect < 0.82;
+      let halfW = cinematic ? (portrait ? 12.2 : 14.0) : 14.5;
       let halfH = halfW / aspect;
-      const minH = cinematic ? (portrait ? 5.4 : 8.6) : 9.0;
+      const minH = cinematic ? (portrait ? 7.2 : 8.6) : 9.0;
       if (halfH < minH) {
         halfH = minH;
         halfW = halfH * aspect;
@@ -491,9 +491,14 @@ export default function OfficeScene({
     let dragX = 0;
     let dragY = 0;
     let movedDist = 0;
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let pinchDist = 0;
+    let pinchMidX = 0;
+    let pinchMidY = 0;
     const keysDown = new Set<string>();
     const dom = renderer.domElement;
     dom.style.cursor = manual ? 'default' : 'grab';
+    dom.style.touchAction = manual ? 'auto' : 'none';
     const raycaster = new Raycaster();
     const pointerNdc = new Vector2();
     const hitAgentAt = (clientX: number, clientY: number): Actor | null => {
@@ -522,15 +527,53 @@ export default function OfficeScene({
     };
     const onPointerDown = (e: PointerEvent) => {
       if (manual) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      dom.setPointerCapture?.(e.pointerId);
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        pinchDist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+        pinchMidX = (pts[0]!.x + pts[1]!.x) / 2;
+        pinchMidY = (pts[0]!.y + pts[1]!.y) / 2;
+        movedDist = 99;
+        return;
+      }
+
       dragging = true;
       dragMode = e.button === 1 || e.button === 2 || e.shiftKey ? 'pan' : 'orbit';
       dragX = e.clientX;
       dragY = e.clientY;
       movedDist = 0;
       dom.style.cursor = 'grabbing';
-      dom.setPointerCapture?.(e.pointerId);
     };
     const onPointerMove = (e: PointerEvent) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const nextDist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+        const nextMidX = (pts[0]!.x + pts[1]!.x) / 2;
+        const nextMidY = (pts[0]!.y + pts[1]!.y) / 2;
+        switchToFreeFromCurrent();
+        if (pinchDist > 8 && nextDist > 8) {
+          const ratio = nextDist / pinchDist;
+          targetZoom = Math.max(0.65, Math.min(3.5, targetZoom * ratio));
+        }
+        const mdx = nextMidX - pinchMidX;
+        const mdy = nextMidY - pinchMidY;
+        const s = 0.024 / curZoom;
+        const cos = Math.cos(curYaw);
+        const sin = Math.sin(curYaw);
+        panX = Math.max(-15, Math.min(15, panX + (-mdx * cos - mdy * sin) * s));
+        panZ = Math.max(-13, Math.min(13, panZ + (mdx * sin - mdy * cos) * s));
+        pinchDist = nextDist;
+        pinchMidX = nextMidX;
+        pinchMidY = nextMidY;
+        return;
+      }
+
       if (!dragging) {
         if (!manual) {
           dom.style.cursor = hitAgentAt(e.clientX, e.clientY) ? 'pointer' : 'grab';
@@ -556,9 +599,16 @@ export default function OfficeScene({
       }
     };
     const onPointerUp = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      dom.releasePointerCapture?.(e.pointerId);
+      if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0]!;
+        dragX = rem.x;
+        dragY = rem.y;
+        return;
+      }
       if (!dragging) return;
       dragging = false;
-      dom.releasePointerCapture?.(e.pointerId);
       if (!manual && movedDist < 5 && e.button === 0) {
         const picked = hitAgentAt(e.clientX, e.clientY);
         if (picked) {
@@ -640,7 +690,7 @@ export default function OfficeScene({
         curZoom += (targetZoom - curZoom) * 0.16;
         curPanX += (panX - curPanX) * 0.16;
         curPanZ += (panZ - curPanZ) * 0.16;
-        look.set(home.x + curPanX, home.y, home.z + curPanZ);
+        look.set(home.x + curPanX, (portrait ? 2.15 : home.y), home.z + curPanZ);
       } else if (cinematic && !reduce) {
         const swing = (portrait ? 0.12 : 0.26) * Math.sin(t * 0.18);
         curYaw = (portrait ? 1.15 : Math.PI / 4) + swing;
@@ -673,10 +723,23 @@ export default function OfficeScene({
     const proj = new Vector3();
     const place = (node: HTMLElement | null | undefined, at: Vector3) => {
       if (!node) return;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
       proj.copy(at).project(camera);
-      const x = ((proj.x + 1) / 2) * el.clientWidth;
-      const y = ((1 - proj.y) / 2) * el.clientHeight;
+      const x = ((proj.x + 1) / 2) * w;
+      const y = ((1 - proj.y) / 2) * h;
+      const halfBubble = Math.min(116, w * 0.36);
+      const pad = 12;
+      const shift =
+        w > (halfBubble + pad) * 2
+          ? x < halfBubble + pad
+            ? halfBubble + pad - x
+            : x > w - halfBubble - pad
+              ? w - halfBubble - pad - x
+              : 0
+          : 0;
       node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      node.style.setProperty('--bx', `${shift.toFixed(1)}px`);
     };
     const boardAt = new Vector3(office.boardPos.x, office.boardPos.y, office.boardPos.z);
     const labelAt = new Vector3();

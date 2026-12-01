@@ -260,6 +260,7 @@ export function OfficeView() {
       data-night={night || !!g.malam || undefined}
       data-phase={phase}
       data-gaya={gaya}
+      data-bubble-mode={bubbleMode}
       style={latar ? { background: latar } : undefined}
     >
       <div className="ko-stage">
@@ -325,10 +326,10 @@ export function OfficeView() {
       <header className="ko-hud">
         <div className="ko-brand">
           <span className="ko-live" />
-          <div>
+          <div className="ko-brand-meta">
             <b>{KANTOR.nama}</b>
             <small>
-              {KANTOR.subjudul} ·{" "}
+              <span className="ko-sub-org">{KANTOR.subjudul} · </span>
               {allHandsMeeting
                 ? `📊 Meeting Tim (${desks.length} peserta)`
                 : sleeping > 0 && working === 0
@@ -350,8 +351,12 @@ export function OfficeView() {
         <div className="ko-clock">
           <b>{displayClock.replace(":", ".")}</b>
           <small>
-            {PHASE_LABEL[phase]} · {HARI[currentDate.getDay()]},{" "}
-            {currentDate.getDate()} {BULAN[currentDate.getMonth()]}
+            {PHASE_LABEL[phase]}
+            <span className="ko-clock-date">
+              {" "}
+              · {HARI[currentDate.getDay()]}, {currentDate.getDate()}{" "}
+              {BULAN[currentDate.getMonth()]}
+            </span>
           </small>
         </div>
       </header>
@@ -458,7 +463,13 @@ export function OfficeView() {
         onClick={() => setFullOffice((v) => !v)}
         title={fullOffice ? "Keluar layar penuh (Esc)" : "Tampilkan layar penuh"}
       >
-        {fullOffice ? "✕ Keluar" : "⛶ Layar Penuh"}
+        {fullOffice ? (
+          "✕ Keluar"
+        ) : (
+          <>
+            ⛶ <span className="ko-view-extra">Layar </span>Penuh
+          </>
+        )}
       </button>
 
       {lapse && (
@@ -681,11 +692,15 @@ function Tag({
                                     ? "📌"
                                     : null;
 
+  const hasAlert = d.waiting.length > 0 || hasUrgent;
+
   return (
     <div
       className="ko-tag"
       ref={refFn}
       data-act={a}
+      data-spot={spot || undefined}
+      data-alert={hasAlert || undefined}
       style={{ ["--agent" as string]: d.desk.color }}
     >
       <div className="ko-tag-in">
@@ -708,8 +723,10 @@ function Tag({
             title={`${d.agen.nama} — ${label}`}
           >
             <span className="ko-dot" />
-            {isLeader && "👔 "}
-            {d.agen.nama}
+            <span className="ko-name-text">
+              {isLeader && "👔 "}
+              {d.agen.nama}
+            </span>
           </button>
           {d.waiting.length > 0 && (
             <button

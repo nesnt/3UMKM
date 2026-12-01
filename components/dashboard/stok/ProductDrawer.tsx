@@ -467,7 +467,7 @@ export function ProductDrawer({
                 Min. Rp 100 · Maks. Rp 1M (angka saja)
               </span>
 
-              <div className="stok-form-grid">
+              <div className="stok-form-grid is-compact-2col">
                 <div className="field">
                   <label htmlFor="stok-qty">Stok Saat Ini</label>
                   <input

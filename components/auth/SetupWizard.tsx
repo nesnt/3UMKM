@@ -35,7 +35,6 @@ const STEP_TOPICS: Record<number, string> = {
   3: "Prioritas masalah",
   4: "Cara kerja agen",
   5: "WhatsApp",
-  6: "Rangkuman",
 };
 
 const DRAFT_KEY_PREFIX = "nova_setup_draft:";
@@ -167,6 +166,7 @@ export function SetupWizard({
   const [step, setStep] = useState<number>(1);
   const [dir, setDir] = useState<1 | -1>(1);
   const [isSaving, setIsSaving] = useState(false);
+  const [editModeActive, setEditModeActive] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
@@ -199,8 +199,8 @@ export function SetupWizard({
   const [otherInvalid, setOtherInvalid] = useState(false);
 
   // Step 4: Preferensi AI Agent
-  const [autonomy, setAutonomy] = useState<AutonomyMode>("ask_first");
-  const [tone, setTone] = useState<AgentTone>("friendly");
+  const [autonomy, setAutonomy] = useState<AutonomyMode | null>(null);
+  const [tone, setTone] = useState<AgentTone | null>(null);
   const [workStart, setWorkStart] = useState("08:00");
   const [workEnd, setWorkEnd] = useState("17:00");
   const [reportActive, setReportActive] = useState(false);
@@ -251,7 +251,7 @@ export function SetupWizard({
     }
     if (typeof d.waNumber === "string") setWaNumber(d.waNumber);
     if (d.savedWa !== undefined) setSavedWa(d.savedWa);
-    if (typeof d.step === "number" && d.step >= 1 && d.step <= 6) {
+    if (typeof d.step === "number" && d.step >= 1 && d.step <= 5) {
       setStep(d.step);
     }
   }, []);
@@ -259,16 +259,27 @@ export function SetupWizard({
   // Hydrate saved draft (instant guest check + user-scoped localStorage / Supabase fallback)
   useEffect(() => {
     if (!isVisible) {
-      setIsShown(false);
+      Promise.resolve(false).then((val) => setIsShown(val));
       return;
     }
 
     let cancelled = false;
+    const params =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search)
+        : null;
+    const isEditMode = params?.get("edit") === "1";
+    Promise.resolve(isEditMode).then((flag) => {
+      if (!cancelled) setEditModeActive(flag);
+    });
+
     const initialScope = getInitialScope();
     draftScopeRef.current = initialScope;
-    const instantDraft = readLocalDraft(initialScope);
+    const instantDraft = !isEditMode ? readLocalDraft(initialScope) : null;
     if (instantDraft) {
-      applyDraft(instantDraft);
+      Promise.resolve(instantDraft).then((draftVal) => {
+        if (!cancelled) applyDraft(draftVal);
+      });
     }
 
     const revealFrame = requestAnimationFrame(() => {
@@ -277,7 +288,7 @@ export function SetupWizard({
       }
     });
 
-    void loadSetupContextAndDraft().then(({ userId, dbDraft }) => {
+    void loadSetupContextAndDraft(isEditMode).then(({ userId, dbDraft }) => {
       if (cancelled) return;
       const scope = userId || "guest";
       draftScopeRef.current = scope;
@@ -287,9 +298,11 @@ export function SetupWizard({
         // Ignore storage errors
       }
 
-      const userLocalDraft = userId ? readLocalDraft(userId) : null;
-      const guestDraft = readLocalDraft("guest");
-      const chosenDraft = userLocalDraft || dbDraft || guestDraft;
+      const userLocalDraft = !isEditMode && userId ? readLocalDraft(userId) : null;
+      const guestDraft = !isEditMode ? readLocalDraft("guest") : null;
+      const chosenDraft = isEditMode
+        ? dbDraft
+        : userLocalDraft || dbDraft || guestDraft;
       if (chosenDraft) {
         applyDraft(chosenDraft);
       } else if (initialScope !== scope) {
@@ -305,8 +318,8 @@ export function SetupWizard({
           templateCode: null,
           selectedProblems: [],
           otherNote: "",
-          autonomy: "ask_first",
-          tone: "friendly",
+          autonomy: null,
+          tone: null,
           workStart: "08:00",
           workEnd: "17:00",
           reportActive: false,
@@ -415,8 +428,8 @@ export function SetupWizard({
       note: code === "other" ? otherNote.trim() || null : null,
     })),
     preferences: {
-      autonomy_mode: autonomy,
-      tone,
+      autonomy_mode: autonomy || "ask_first",
+      tone: tone || "friendly",
       work_start: workStart,
       work_end: workEnd,
     },
@@ -435,10 +448,9 @@ export function SetupWizard({
       const payload = buildPayload(waOverride);
       await saveBusinessSetupToDatabase(payload);
       setSavedWa(waOverride);
-      onNotify("Setup usaha berhasil disimpan.");
-      setDir(1);
-      setStep(6);
-      scrollTop();
+      clearLocalDraft(draftScopeRef.current);
+      onNotify("Setup selesai! Membuka dashboard...");
+      onCompleteToDashboard();
     } catch (err) {
       const msg =
         err instanceof Error
@@ -451,13 +463,6 @@ export function SetupWizard({
   };
 
   const handleNext = async () => {
-    if (step === 6) {
-      clearLocalDraft(draftScopeRef.current);
-      onNotify("Membuka dashboard...");
-      onCompleteToDashboard();
-      return;
-    }
-
     if (step === 1) {
       if (!name.trim()) {
         setNameInvalid(true);
@@ -480,28 +485,47 @@ export function SetupWizard({
       return;
     }
 
-    if (step === 3 && selectedProblems.includes("other")) {
-      if (!otherNote.trim()) {
-        setOtherInvalid(true);
-        otherNoteRef.current?.focus();
-        onNotify("Ceritakan masalah lainnya terlebih dahulu.", true);
+    if (step === 3) {
+      if (selectedProblems.length === 0) {
+        onNotify(
+          "Pilih minimal satu masalah yang paling merepotkan dulu.",
+          true
+        );
         return;
       }
-      setOtherInvalid(false);
+      if (selectedProblems.includes("other")) {
+        if (!otherNote.trim()) {
+          setOtherInvalid(true);
+          otherNoteRef.current?.focus();
+          onNotify("Ceritakan masalah lainnya terlebih dahulu.", true);
+          return;
+        }
+        setOtherInvalid(false);
+      }
     }
 
-    if (step === 4 && workStart >= workEnd) {
-      onNotify("Jam selesai harus setelah jam mulai.", true);
-      return;
+    if (step === 4) {
+      if (!autonomy) {
+        onNotify("Pilih satu tingkat kemandirian agen terlebih dahulu.", true);
+        return;
+      }
+      if (!tone) {
+        onNotify("Pilih satu gaya bicara agen terlebih dahulu.", true);
+        return;
+      }
+      if (workStart >= workEnd) {
+        onNotify("Jam selesai harus setelah jam mulai.", true);
+        return;
+      }
     }
 
     if (step === 5) {
       const digits = waNumber.replace(/\D/g, "");
-      if (digits.length < 9 || digits.length > 15) {
+      if (digits.length < 10 || digits.length > 15) {
         setWaInvalid(true);
         waInputRef.current?.focus();
         onNotify(
-          "Masukkan nomor WhatsApp yang valid, atau pilih Lewati dulu.",
+          "Masukkan nomor WhatsApp 10–15 digit yang valid, atau pilih Lewati dulu.",
           true
         );
         return;
@@ -536,7 +560,7 @@ export function SetupWizard({
   };
 
   const handleJumpToStep = (target: number) => {
-    if (target >= 1 && target < step && step < 6 && !isSaving) {
+    if (target >= 1 && target < step && !isSaving) {
       setDir(-1);
       setStep(target);
       scrollTop();
@@ -569,15 +593,7 @@ export function SetupWizard({
 
   if (!isVisible) return null;
 
-  const isDone = step === 6;
   const panelClass = `panel show${dir < 0 ? " from-prev" : ""}`;
-  const tplInfo = templateCode ? TEMPLATE_META[templateCode] : null;
-  const autonomyTitle =
-    AUTONOMY_OPTIONS.find((a) => a.value === autonomy)?.title || "-";
-  const toneTitle = TONE_OPTIONS.find((t) => t.value === tone)?.title || "-";
-  const waProviderTitle = savedWa
-    ? WA_PROVIDERS.find((p) => p.value === savedWa.provider)?.title
-    : null;
 
   return (
     <div
@@ -595,13 +611,13 @@ export function SetupWizard({
             Nova
           </span>
           <div className="step-meta">
-            <span className="step-topic">{STEP_TOPICS[step] || "Setup"}</span>
+            <span className="step-topic">
+              {STEP_TOPICS[step] || "Setup"}
+            </span>
             <span className="step-sep" aria-hidden="true">
               ·
             </span>
-            <span className="step-count">
-              {isDone ? "Selesai" : `${step} / 5`}
-            </span>
+            <span className="step-count">{step} / 5</span>
           </div>
         </div>
 
@@ -611,7 +627,7 @@ export function SetupWizard({
           aria-label="Progres setup usaha"
         >
           {[1, 2, 3, 4, 5].map((idx) => {
-            const canGoBack = idx < step && !isDone && !isSaving;
+            const canGoBack = idx < step && !isSaving;
             return (
               <button
                 key={idx}
@@ -1051,108 +1067,19 @@ export function SetupWizard({
         </section>
       )}
 
-      {/* 6. Rangkuman Setup (F-13) */}
-      {step === 6 && (
-        <section key="step-6" className={panelClass}>
-          <h1>Nova siap bekerja untukmu</h1>
-          <p className="sub">
-            Ini rangkuman setup usahamu. Tim agen AI sudah aktif dan siap
-            membantu.
-          </p>
-
-          <div className="sum">
-            <div className="card">
-              <h2>Usahamu</h2>
-              <p>
-                <b>{name.trim() || "-"}</b>
-              </p>
-              <p style={{ color: "var(--text-2)" }}>
-                {tplInfo ? `${tplInfo.title} · ${tplInfo.kindLabel}` : "-"}
-                {city.trim() ? ` · ${city.trim()}` : ""}
-              </p>
-            </div>
-
-            <div className="card">
-              <h2>Masalah utama</h2>
-              {selectedProblems.length > 0 ? (
-                <ul>
-                  {selectedProblems.map((code) => {
-                    const label =
-                      PROBLEMS.find((p) => p.code === code)?.label || code;
-                    const text =
-                      code === "other" && otherNote.trim()
-                        ? `Lainnya: ${otherNote.trim()}`
-                        : label;
-                    return <li key={code}>{text}</li>;
-                  })}
-                </ul>
-              ) : (
-                <p style={{ color: "var(--text-2)" }}>
-                  Belum ada yang dipilih.
-                </p>
-              )}
-            </div>
-
-            <div className="card">
-              <h2>3 agen AI aktif</h2>
-              <div className="agents">
-                <div className="agent">
-                  <b>Agen Keuangan</b>
-                  <span>
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-                <div className="agent">
-                  <b>Agen Pemasaran</b>
-                  <span>
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-                <div className="agent">
-                  <b>Agen Stok</b>
-                  <span>
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="card">
-              <h2>Pengaturan agen</h2>
-              <div className="kv">
-                Kemandirian<b>{autonomyTitle}</b>
-              </div>
-              <div className="kv">
-                Gaya bicara<b>{toneTitle}</b>
-              </div>
-              <div className="kv">
-                Jam kerja
-                <b>
-                  {workStart} – {workEnd}
-                </b>
-              </div>
-              <div className="kv">
-                Laporan harian
-                <b>{reportActive ? `Aktif, ${sendTime}` : "Tidak aktif"}</b>
-              </div>
-              <div className="kv">
-                WhatsApp
-                <b>
-                  {waProviderTitle
-                    ? `Terhubung (${waProviderTitle})`
-                    : "Belum terhubung"}
-                </b>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       <div className="foot">
-        {step > 1 && !isDone && (
+        {step === 1 && editModeActive && (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={onCompleteToDashboard}
+            disabled={isSaving}
+          >
+            Kembali ke Dashboard
+          </button>
+        )}
+
+        {step > 1 && (
           <button
             type="button"
             className="btn-ghost"
@@ -1193,11 +1120,9 @@ export function SetupWizard({
             <span>
               {isSaving
                 ? "Menyimpan..."
-                : isDone
-                  ? "Masuk ke dashboard"
-                  : step === 5
-                    ? "Hubungkan"
-                    : "Lanjut"}
+                : step === 5
+                  ? "Hubungkan & Masuk"
+                  : "Lanjut"}
             </span>
             <svg className="arrow" viewBox="0 0 20 20" fill="none">
               <path

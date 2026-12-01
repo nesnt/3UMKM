@@ -1,0 +1,304 @@
+import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type {
+  BusinessRow,
+  BusinessTemplateRow,
+  ProblemOptionRow,
+  SetupSubmissionPayload,
+} from "@/lib/supabase/types";
+
+const ALLOWED_TIMEZONES = new Set([
+  "Asia/Jakarta",
+  "Asia/Makassar",
+  "Asia/Jayapura",
+]);
+const ALLOWED_AUTONOMY = new Set(["ask_first", "allow_all"]);
+const ALLOWED_TONES = new Set(["friendly", "casual", "formal"]);
+const ALLOWED_PROVIDERS = new Set(["fonnte", "meta_cloud", "twilio"]);
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser();
+
+    if (authErr || !user) {
+      return NextResponse.json(
+        { error: "Sesi akun belum aktif. Silakan masuk terlebih dahulu." },
+        { status: 401 }
+      );
+    }
+
+    const payload = (await request.json()) as SetupSubmissionPayload;
+    const bizName = payload?.business?.name?.trim() || "";
+    if (!bizName) {
+      return NextResponse.json(
+        { error: "Nama usaha wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const rawTemplateCode = payload?.business?.templateCode;
+    if (rawTemplateCode !== "goods" && rawTemplateCode !== "service") {
+      return NextResponse.json(
+        { error: "Pilih satu jenis usaha terlebih dahulu." },
+        { status: 400 }
+      );
+    }
+    const templateCode = rawTemplateCode;
+    const timezone = ALLOWED_TIMEZONES.has(payload?.business?.timezone)
+      ? payload.business.timezone
+      : "Asia/Jakarta";
+    const cleanPhone = payload?.business?.phone?.replace(/\D/g, "") || null;
+    if (cleanPhone && (cleanPhone.length < 8 || cleanPhone.length > 15)) {
+      return NextResponse.json(
+        { error: "Nomor telepon usaha harus 8–15 digit angka." },
+        { status: 400 }
+      );
+    }
+
+    const problemsInput = Array.isArray(payload?.problems)
+      ? payload.problems
+      : [];
+    if (problemsInput.length === 0) {
+      return NextResponse.json(
+        { error: "Pilih minimal satu prioritas masalah." },
+        { status: 400 }
+      );
+    }
+    const otherEntry = problemsInput.find((p) => p.code === "other");
+    if (otherEntry && !otherEntry.note?.trim()) {
+      return NextResponse.json(
+        { error: "Isi detail masalah untuk pilihan Lainnya." },
+        { status: 400 }
+      );
+    }
+
+    const rawAutonomy = payload?.preferences?.autonomy_mode;
+    if (!rawAutonomy || !ALLOWED_AUTONOMY.has(rawAutonomy)) {
+      return NextResponse.json(
+        { error: "Pilih satu tingkat kemandirian agen." },
+        { status: 400 }
+      );
+    }
+    const rawTone = payload?.preferences?.tone;
+    if (!rawTone || !ALLOWED_TONES.has(rawTone)) {
+      return NextResponse.json(
+        { error: "Pilih satu gaya bicara agen." },
+        { status: 400 }
+      );
+    }
+    const autonomyMode = rawAutonomy;
+    const tone = rawTone;
+    const workStart = payload?.preferences?.work_start || "08:00";
+    const workEnd = payload?.preferences?.work_end || "17:00";
+    if (workStart >= workEnd) {
+      return NextResponse.json(
+        { error: "Jam selesai harus setelah jam mulai." },
+        { status: 400 }
+      );
+    }
+
+    // 1. Resolve template_id
+    const { data: templates } = await supabase
+      .from("business_templates")
+      .select("id, code, business_type")
+      .order("id", { ascending: true })
+      .returns<Pick<BusinessTemplateRow, "id" | "code" | "business_type">[]>();
+
+    let templateId: number | null = null;
+    if (templates && templates.length > 0) {
+      const match = templates.find(
+        (t) => t.code === templateCode || t.business_type === templateCode
+      );
+      templateId = match ? match.id : templates[0].id;
+    }
+
+    // 2. Create or update business row WITHOUT stamping onboarding_completed_at yet
+    const { data: existingBiz } = await supabase
+      .from("businesses")
+      .select("id, onboarding_completed_at")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<Pick<BusinessRow, "id" | "onboarding_completed_at">>();
+
+    const bizBaseFields = {
+      template_id: templateId,
+      name: bizName,
+      description: payload.business.description?.trim() || null,
+      city: payload.business.city?.trim() || null,
+      address: payload.business.address?.trim() || null,
+      phone: cleanPhone,
+      timezone,
+    };
+
+    let businessId: string;
+    if (existingBiz?.id) {
+      const { error: updErr } = await supabase
+        .from("businesses")
+        .update(bizBaseFields)
+        .eq("id", existingBiz.id)
+        .eq("owner_id", user.id);
+      if (updErr) {
+        return NextResponse.json({ error: updErr.message }, { status: 400 });
+      }
+      businessId = existingBiz.id;
+    } else {
+      const { data: createdBiz, error: insErr } = await supabase
+        .from("businesses")
+        .insert({
+          owner_id: user.id,
+          ...bizBaseFields,
+        })
+        .select("id")
+        .single<{ id: string }>();
+
+      if (insErr || !createdBiz) {
+        return NextResponse.json(
+          { error: insErr?.message || "Gagal menyimpan profil usaha." },
+          { status: 400 }
+        );
+      }
+      businessId = createdBiz.id;
+    }
+
+    // 3. Save business_problems
+    const { data: problemOptions } = await supabase
+      .from("problem_options")
+      .select("id, code")
+      .returns<Pick<ProblemOptionRow, "id" | "code">[]>();
+
+    const { error: delProbErr } = await supabase
+      .from("business_problems")
+      .delete()
+      .eq("business_id", businessId);
+    if (delProbErr) {
+      return NextResponse.json({ error: delProbErr.message }, { status: 400 });
+    }
+
+    if (problemOptions && problemsInput.length > 0) {
+      const codeToId = new Map(problemOptions.map((o) => [o.code, o.id]));
+      const rowsToInsert = problemsInput
+        .map((p) => {
+          const problemId = codeToId.get(p.code);
+          if (!problemId) return null;
+          return {
+            business_id: businessId,
+            problem_id: problemId,
+            note: p.note?.trim() || null,
+          };
+        })
+        .filter(
+          (
+            r
+          ): r is { business_id: string; problem_id: number; note: string | null } =>
+            r !== null
+        );
+
+      if (rowsToInsert.length > 0) {
+        const { error: probErr } = await supabase
+          .from("business_problems")
+          .insert(rowsToInsert);
+        if (probErr) {
+          return NextResponse.json({ error: probErr.message }, { status: 400 });
+        }
+      }
+    }
+
+    // 4. Upsert agent_preferences
+    const { error: prefErr } = await supabase.from("agent_preferences").upsert(
+      {
+        business_id: businessId,
+        autonomy_mode: autonomyMode,
+        tone,
+        work_start: workStart,
+        work_end: workEnd,
+      },
+      { onConflict: "business_id" }
+    );
+    if (prefErr) {
+      return NextResponse.json({ error: prefErr.message }, { status: 400 });
+    }
+
+    // 5. Sync report_schedules
+    const { error: delRepErr } = await supabase
+      .from("report_schedules")
+      .delete()
+      .eq("business_id", businessId);
+    if (delRepErr) {
+      return NextResponse.json({ error: delRepErr.message }, { status: 400 });
+    }
+
+    if (payload?.reportSchedule?.is_active && payload?.reportSchedule?.send_time) {
+      const { error: repErr } = await supabase.from("report_schedules").insert({
+        business_id: businessId,
+        send_time: payload.reportSchedule.send_time,
+        is_active: true,
+      });
+      if (repErr) {
+        return NextResponse.json({ error: repErr.message }, { status: 400 });
+      }
+    }
+
+    // 6. Sync whatsapp_connections (optional)
+    if (payload.whatsapp) {
+      const waProvider = ALLOWED_PROVIDERS.has(payload.whatsapp.provider)
+        ? payload.whatsapp.provider
+        : "fonnte";
+      const waNumber = payload.whatsapp.phone_number?.replace(/\D/g, "") || "";
+      if (waNumber.length < 10 || waNumber.length > 15) {
+        return NextResponse.json(
+          { error: "Nomor WhatsApp bisnis harus 10–15 digit angka." },
+          { status: 400 }
+        );
+      }
+      const { error: waErr } = await supabase
+        .from("whatsapp_connections")
+        .upsert(
+          {
+            business_id: businessId,
+            provider: waProvider,
+            phone_number: waNumber,
+            status: "pending",
+          },
+          { onConflict: "business_id" }
+        );
+      if (waErr) {
+        return NextResponse.json({ error: waErr.message }, { status: 400 });
+      }
+    }
+
+    // 7. Mark onboarding completed ONLY after all related records succeeded
+    const nowIso = new Date().toISOString();
+    const { error: finishErr } = await supabase
+      .from("businesses")
+      .update({
+        onboarding_completed_at: nowIso,
+        welcome_dismissed_at: null,
+      })
+      .eq("id", businessId)
+      .eq("owner_id", user.id);
+
+    if (finishErr) {
+      return NextResponse.json({ error: finishErr.message }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      businessId,
+      syncedToDatabase: true,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Gagal menyimpan setup ke database.",
+      },
+      { status: 500 }
+    );
+  }
+}

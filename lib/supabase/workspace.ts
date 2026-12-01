@@ -29,7 +29,7 @@ export async function ensureUserBusiness(
       .from("businesses")
       .select("*")
       .eq("owner_id", user.id)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
   ]);
@@ -45,7 +45,6 @@ export async function ensureUserBusiness(
         name: cleanName,
         template_id: DEFAULT_TEMPLATE_ID,
         timezone: "Asia/Jakarta",
-        onboarding_completed_at: new Date().toISOString(),
       })
       .select("*")
       .single();

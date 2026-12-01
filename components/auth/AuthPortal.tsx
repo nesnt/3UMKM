@@ -9,6 +9,7 @@ import {
   type TouchEvent,
 } from "react";
 import type { AuthActionResult } from "@/lib/supabase/auth-service";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AuthOfficeScene } from "./AuthOfficeScene";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
@@ -53,6 +54,7 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
   );
   const [pause3DScene, setPause3DScene] = useState(initialMode === "setup");
   const [hasSkipBar, setHasSkipBar] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -71,7 +73,50 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
   }, []);
 
   useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("recovery") === "1") {
+        Promise.resolve(true).then((v) => {
+          setRecoveryMode(v);
+          setRightPanelActive(false);
+          setSetupActive(false);
+          setSetupReady(false);
+          setShowSetupWizard(false);
+          setPause3DScene(false);
+        });
+      }
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveryMode(true);
+        setRightPanelActive(false);
+        setSetupActive(false);
+        setSetupReady(false);
+        setShowSetupWizard(false);
+        setPause3DScene(false);
+      }
+    });
+
+    const onPopState = () => {
+      if (typeof window === "undefined") return;
+      if (window.location.pathname === "/auth") {
+        setupTimersRef.current.forEach(clearTimeout);
+        setupTimersRef.current = [];
+        setSetupActive(false);
+        setSetupReady(false);
+        setShowSetupWizard(false);
+        setPause3DScene(false);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
     return () => {
+      subscription.unsubscribe();
+      window.removeEventListener("popstate", onPopState);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (trackTimerRef.current) clearTimeout(trackTimerRef.current);
       setupTimersRef.current.forEach(clearTimeout);
@@ -116,9 +161,13 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
   );
 
   const expandIntoSetup = useCallback(() => {
+    setupTimersRef.current.forEach(clearTimeout);
+    setupTimersRef.current = [];
     setSetupActive(true);
-    if (typeof window !== "undefined" && window.location.pathname !== "/setup") {
-      window.history.replaceState(null, "", "/setup");
+    if (typeof window !== "undefined") {
+      if (window.location.pathname !== "/setup") {
+        window.history.pushState({ novaPortal: "setup" }, "", "/setup");
+      }
     }
     const t1 = setTimeout(() => {
       setShowSetupWizard(true);
@@ -144,9 +193,25 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
     [expandIntoSetup, router]
   );
 
-  const handleRegisterSuccess = useCallback(() => {
-    expandIntoSetup();
-  }, [expandIntoSetup]);
+  const handleRegisterSuccess = useCallback(
+    (result: AuthActionResult) => {
+      if (result.needsEmailConfirmation) return;
+      expandIntoSetup();
+    },
+    [expandIntoSetup]
+  );
+
+  const handleRecoveryComplete = useCallback(
+    (result: AuthActionResult) => {
+      setRecoveryMode(false);
+      if (result.hasCompletedSetup) {
+        router.replace("/dashboard");
+      } else {
+        expandIntoSetup();
+      }
+    },
+    [expandIntoSetup, router]
+  );
 
   const handleSetupComplete = useCallback(() => {
     router.push("/dashboard");
@@ -320,7 +385,15 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
 
             <div ref={loginBoxRef} className="form-container login-container">
               <LoginForm
+                recoveryMode={recoveryMode}
                 onSuccess={handleLoginSuccess}
+                onRecoveryComplete={handleRecoveryComplete}
+                onCancelRecovery={() => {
+                  setRecoveryMode(false);
+                  if (typeof window !== "undefined") {
+                    window.history.replaceState({}, "", "/auth");
+                  }
+                }}
                 onSwitchToRegister={() => switchAuthMode(true)}
                 onNotify={showToast}
               />

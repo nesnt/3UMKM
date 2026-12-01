@@ -21,8 +21,8 @@ export interface SavedSetupDraft {
   templateCode: BusinessTypeKind | null;
   selectedProblems: string[];
   otherNote: string;
-  autonomy: AutonomyMode;
-  tone: AgentTone;
+  autonomy: AutonomyMode | null;
+  tone: AgentTone | null;
   workStart: string;
   workEnd: string;
   reportActive: boolean;
@@ -37,6 +37,7 @@ export interface AuthActionResult {
   email: string;
   fullName: string;
   hasCompletedSetup: boolean;
+  needsEmailConfirmation?: boolean;
   business: BusinessRow | null;
 }
 
@@ -97,10 +98,16 @@ export async function signUpWithEmail(
   password: string
 ): Promise<AuthActionResult> {
   const supabase = getSupabaseBrowserClient();
+  const emailRedirectTo =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/auth`
+      : undefined;
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
+      ...(emailRedirectTo ? { emailRedirectTo } : {}),
       data: {
         full_name: fullName,
       },
@@ -113,10 +120,13 @@ export async function signUpWithEmail(
 
   // Ensure profile full_name is synced if session is active
   if (data.session) {
-    await supabase
+    const { error: profErr } = await supabase
       .from("profiles")
       .update({ full_name: fullName })
       .eq("id", data.user.id);
+    if (profErr) {
+      throw new Error(profErr.message || "Gagal menyimpan nama profil.");
+    }
   }
 
   return {
@@ -124,8 +134,29 @@ export async function signUpWithEmail(
     email: data.user.email || email,
     fullName,
     hasCompletedSetup: false,
+    needsEmailConfirmation: !data.session,
     business: null,
   };
+}
+
+export async function resendSignUpConfirmation(email: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  const emailRedirectTo =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/auth`
+      : undefined;
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+  });
+
+  if (error) {
+    throw new Error(
+      error.message || "Gagal mengirim ulang tautan konfirmasi."
+    );
+  }
 }
 
 export async function signInWithGoogleOAuth(): Promise<void> {
@@ -149,6 +180,7 @@ export interface UserWorkspaceSummary {
   fullName: string;
   initials: string;
   businessName: string;
+  businessType?: BusinessTypeKind;
   isDemo: boolean;
 }
 
@@ -197,12 +229,16 @@ export async function getCurrentUserWorkspaceSummary(): Promise<UserWorkspaceSum
       .maybeSingle<{ full_name: string; is_demo: boolean }>(),
     supabase
       .from("businesses")
-      .select("name")
+      .select("name, template_id")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
-      .maybeSingle<{ name: string }>(),
+      .maybeSingle<{ name: string; template_id: number | null }>(),
   ]);
+
+  const businessType = await getBusinessTypeByTemplateId(
+    business?.template_id ?? null
+  );
 
   const fullName =
     profile?.full_name ||
@@ -214,6 +250,7 @@ export async function getCurrentUserWorkspaceSummary(): Promise<UserWorkspaceSum
     fullName,
     initials: toInitials(fullName),
     businessName: business?.name || "Pemilik Usaha",
+    businessType,
     isDemo: Boolean(profile?.is_demo),
   };
 
@@ -240,18 +277,28 @@ export async function signOutUser(): Promise<void> {
   }
 }
 
-export const DEMO_ACCOUNT_EMAIL = "demo@nova-umkm.com";
-export const DEMO_ACCOUNT_PASSWORD = "DemoNova2026!";
-
 export async function signInWithDemoAccount(): Promise<AuthActionResult> {
-  return signInWithEmail(DEMO_ACCOUNT_EMAIL, DEMO_ACCOUNT_PASSWORD);
+  const res = await fetch("/api/demo-login", {
+    method: "POST",
+    credentials: "same-origin",
+  });
+
+  const body = (await res.json().catch(() => null)) as
+    | (AuthActionResult & { error?: string })
+    | null;
+
+  if (!res.ok || !body || !body.userId) {
+    throw new Error(body?.error || "Gagal masuk ke akun demo.");
+  }
+
+  return body;
 }
 
 export async function sendPasswordResetEmail(email: string): Promise<void> {
   const supabase = getSupabaseBrowserClient();
   const redirectTo =
     typeof window !== "undefined"
-      ? `${window.location.origin}/auth`
+      ? `${window.location.origin}/auth?recovery=1`
       : undefined;
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -263,162 +310,99 @@ export async function sendPasswordResetEmail(email: string): Promise<void> {
   }
 }
 
+export async function completePasswordRecovery(
+  newPassword: string
+): Promise<AuthActionResult> {
+  if (newPassword.length < 6) {
+    throw new Error("Kata sandi baru minimal 6 karakter.");
+  }
+  const supabase = getSupabaseBrowserClient();
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (error || !data.user) {
+    throw new Error(error?.message || "Gagal memperbarui kata sandi.");
+  }
+
+  const status = await getUserBusinessStatus(data.user.id);
+  const fullName =
+    (data.user.user_metadata?.full_name as string | undefined) ||
+    data.user.email?.split("@")[0] ||
+    "Pengguna";
+
+  return {
+    userId: data.user.id,
+    email: data.user.email || "",
+    fullName,
+    hasCompletedSetup: status.hasCompletedSetup,
+    business: status.business,
+  };
+}
+
+async function resolveBusinessTemplateId(
+  businessType: BusinessTypeKind
+): Promise<number | null> {
+  const supabase = getSupabaseBrowserClient();
+  const { data: templates } = await supabase
+    .from("business_templates")
+    .select("id, code, business_type")
+    .order("id", { ascending: true })
+    .returns<Pick<BusinessTemplateRow, "id" | "code" | "business_type">[]>();
+
+  if (!templates || templates.length === 0) return null;
+  const exactMatch = templates.find(
+    (t) => t.code === businessType || t.business_type === businessType
+  );
+  return exactMatch ? exactMatch.id : templates[0].id;
+}
+
+export async function getBusinessTypeByTemplateId(
+  templateId: number | null
+): Promise<BusinessTypeKind> {
+  if (!templateId) return "goods";
+  const supabase = getSupabaseBrowserClient();
+  const { data } = await supabase
+    .from("business_templates")
+    .select("business_type")
+    .eq("id", templateId)
+    .maybeSingle<{ business_type: BusinessTypeKind }>();
+  if (data?.business_type) return data.business_type;
+  return templateId === 2 ? "service" : "goods";
+}
+
 export async function saveBusinessSetupToDatabase(
   payload: SetupSubmissionPayload
 ): Promise<{ businessId: string; syncedToDatabase: boolean }> {
-  const supabase = getSupabaseBrowserClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error("Sesi akun belum aktif. Silakan masuk terlebih dahulu.");
-  }
-
-  // 1. Resolve template_id from public.business_templates
-  const { data: templates } = await supabase
-    .from("business_templates")
-    .select("id, code, name, description, business_type")
-    .order("id", { ascending: true })
-    .returns<BusinessTemplateRow[]>();
-
-  let templateId: number | null = null;
-  if (templates && templates.length > 0) {
-    const exactMatch = templates.find(
-      (t) =>
-        t.code === payload.business.templateCode ||
-        t.business_type === payload.business.templateCode
-    );
-    templateId = exactMatch ? exactMatch.id : templates[0].id;
-  }
-
-  // 2. Check existing business or insert new business row
-  const { data: existingBiz } = await supabase
-    .from("businesses")
-    .select("id")
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle<{ id: string }>();
-
-  const nowIso = new Date().toISOString();
-  let businessId: string;
-
-  if (existingBiz?.id) {
-    const { error: updErr } = await supabase
-      .from("businesses")
-      .update({
-        template_id: templateId,
-        name: payload.business.name,
-        description: payload.business.description,
-        city: payload.business.city,
-        address: payload.business.address,
-        phone: payload.business.phone,
-        timezone: payload.business.timezone,
-        onboarding_completed_at: nowIso,
-      })
-      .eq("id", existingBiz.id);
-
-    if (updErr) throw new Error(updErr.message);
-    businessId = existingBiz.id;
-  } else {
-    const { data: createdBiz, error: insErr } = await supabase
-      .from("businesses")
-      .insert({
-        owner_id: user.id,
-        template_id: templateId,
-        name: payload.business.name,
-        description: payload.business.description,
-        city: payload.business.city,
-        address: payload.business.address,
-        phone: payload.business.phone,
-        timezone: payload.business.timezone,
-        onboarding_completed_at: nowIso,
-      })
-      .select("id")
-      .single<{ id: string }>();
-
-    if (insErr || !createdBiz) {
-      throw new Error(insErr?.message || "Gagal menyimpan profil usaha.");
-    }
-    businessId = createdBiz.id;
-  }
-
-  // 3. Save business_problems (map problem codes -> problem_options.id)
-  const { data: problemOptions } = await supabase
-    .from("problem_options")
-    .select("id, code, label, sort_order")
-    .returns<ProblemOptionRow[]>();
-
-  await supabase.from("business_problems").delete().eq("business_id", businessId);
-
-  if (problemOptions && payload.problems.length > 0) {
-    const codeToId = new Map(problemOptions.map((o) => [o.code, o.id]));
-    const rowsToInsert = payload.problems
-      .map((p) => {
-        const problemId = codeToId.get(p.code);
-        if (!problemId) return null;
-        return {
-          business_id: businessId,
-          problem_id: problemId,
-          note: p.note,
-        };
-      })
-      .filter(
-        (r): r is { business_id: string; problem_id: number; note: string | null } =>
-          r !== null
-      );
-
-    if (rowsToInsert.length > 0) {
-      const { error: probErr } = await supabase
-        .from("business_problems")
-        .insert(rowsToInsert);
-      if (probErr) throw new Error(probErr.message);
-    }
-  }
-
-  // 4. Upsert agent_preferences (trigger on_business_created already creates default row)
-  const { error: prefErr } = await supabase.from("agent_preferences").upsert(
-    {
-      business_id: businessId,
-      autonomy_mode: payload.preferences.autonomy_mode,
-      tone: payload.preferences.tone,
-      work_start: payload.preferences.work_start,
-      work_end: payload.preferences.work_end,
+  const res = await fetch("/api/setup", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
     },
-    { onConflict: "business_id" }
-  );
-  if (prefErr) throw new Error(prefErr.message);
+    credentials: "same-origin",
+    body: JSON.stringify(payload),
+  });
 
-  // 5. Sync report_schedules
-  await supabase.from("report_schedules").delete().eq("business_id", businessId);
-  if (payload.reportSchedule.is_active && payload.reportSchedule.send_time) {
-    const { error: repErr } = await supabase.from("report_schedules").insert({
-      business_id: businessId,
-      send_time: payload.reportSchedule.send_time,
-      is_active: true,
-    });
-    if (repErr) throw new Error(repErr.message);
+  const body = (await res.json().catch(() => null)) as {
+    businessId?: string;
+    syncedToDatabase?: boolean;
+    error?: string;
+  } | null;
+
+  if (!res.ok || !body?.businessId) {
+    throw new Error(body?.error || "Gagal menyimpan setup ke database.");
   }
 
-  // 6. Sync whatsapp_connections (optional)
-  if (payload.whatsapp) {
-    const { error: waErr } = await supabase.from("whatsapp_connections").upsert(
-      {
-        business_id: businessId,
-        provider: payload.whatsapp.provider,
-        phone_number: payload.whatsapp.phone_number,
-        status: "pending",
-      },
-      { onConflict: "business_id" }
-    );
-    if (waErr) throw new Error(waErr.message);
-  }
-
-  return { businessId, syncedToDatabase: true };
+  clearWelcomeModalDismissedLocally(body.businessId);
+  return {
+    businessId: body.businessId,
+    syncedToDatabase: Boolean(body.syncedToDatabase),
+  };
 }
 
-export async function loadSetupContextAndDraft(): Promise<{
+export async function loadSetupContextAndDraft(
+  includeCompleted = false
+): Promise<{
   userId: string | null;
   dbDraft: Partial<SavedSetupDraft> | null;
 }> {
@@ -440,7 +424,7 @@ export async function loadSetupContextAndDraft(): Promise<{
       .limit(1)
       .maybeSingle<BusinessRow>();
 
-    if (!biz || biz.onboarding_completed_at) {
+    if (!biz || (biz.onboarding_completed_at && !includeCompleted)) {
       return { userId: user.id, dbDraft: null };
     }
 
@@ -450,6 +434,7 @@ export async function loadSetupContextAndDraft(): Promise<{
       { data: bizProblems },
       { data: prefs },
       { data: repSched },
+      { data: waConn },
     ] = await Promise.all([
       supabase
         .from("business_templates")
@@ -479,6 +464,11 @@ export async function loadSetupContextAndDraft(): Promise<{
         .select("is_active, send_time")
         .eq("business_id", biz.id)
         .maybeSingle<{ is_active: boolean; send_time: string | null }>(),
+      supabase
+        .from("whatsapp_connections")
+        .select("provider, phone_number")
+        .eq("business_id", biz.id)
+        .maybeSingle<{ provider: WaProvider; phone_number: string }>(),
     ]);
 
     const matchedTpl =
@@ -502,9 +492,12 @@ export async function loadSetupContextAndDraft(): Promise<{
       }
     }
 
-    let inferredStep = 2;
-    if (templateCode) inferredStep = 3;
-    if (selectedProblems.length > 0) inferredStep = 4;
+    let inferredStep = 1;
+    if (!includeCompleted) {
+      inferredStep = 2;
+      if (templateCode) inferredStep = 3;
+      if (selectedProblems.length > 0) inferredStep = 4;
+    }
 
     return {
       userId: user.id,
@@ -525,11 +518,167 @@ export async function loadSetupContextAndDraft(): Promise<{
         workEnd: prefs?.work_end ? prefs.work_end.slice(0, 5) : "17:00",
         reportActive: Boolean(repSched?.is_active),
         sendTime: repSched?.send_time ? repSched.send_time.slice(0, 5) : "18:00",
+        waProvider: waConn?.provider || "fonnte",
+        waNumber: waConn?.phone_number || "",
       },
     };
   } catch {
     return { userId: null, dbDraft: null };
   }
+}
+
+export interface DashboardWelcomeSummaryData {
+  businessName: string;
+  businessType: BusinessTypeKind;
+  city: string | null;
+  timezone: string;
+  problems: string[];
+  autonomyMode: AutonomyMode;
+  tone: AgentTone;
+  workStart: string;
+  workEnd: string;
+  reportActive: boolean;
+  sendTime: string | null;
+  waProvider: WaProvider | null;
+}
+
+export async function getDashboardWelcomeSummary(
+  business: Pick<
+    BusinessRow,
+    "id" | "name" | "city" | "timezone" | "template_id"
+  >
+): Promise<DashboardWelcomeSummaryData> {
+  const supabase = getSupabaseBrowserClient();
+  const [
+    { data: templates },
+    { data: problemOptions },
+    { data: bizProblems },
+    { data: prefs },
+    { data: repSched },
+    { data: waConn },
+  ] = await Promise.all([
+    supabase
+      .from("business_templates")
+      .select("id, business_type")
+      .returns<{ id: number; business_type: BusinessTypeKind }[]>(),
+    supabase
+      .from("problem_options")
+      .select("id, code, label")
+      .returns<{ id: number; code: string; label: string }[]>(),
+    supabase
+      .from("business_problems")
+      .select("problem_id, note")
+      .eq("business_id", business.id)
+      .returns<{ problem_id: number; note: string | null }[]>(),
+    supabase
+      .from("agent_preferences")
+      .select("autonomy_mode, tone, work_start, work_end")
+      .eq("business_id", business.id)
+      .maybeSingle<{
+        autonomy_mode: AutonomyMode;
+        tone: AgentTone;
+        work_start: string;
+        work_end: string;
+      }>(),
+    supabase
+      .from("report_schedules")
+      .select("is_active, send_time")
+      .eq("business_id", business.id)
+      .maybeSingle<{ is_active: boolean; send_time: string | null }>(),
+    supabase
+      .from("whatsapp_connections")
+      .select("provider")
+      .eq("business_id", business.id)
+      .maybeSingle<{ provider: WaProvider }>(),
+  ]);
+
+  const matchedTpl =
+    business.template_id && templates
+      ? templates.find((t) => t.id === business.template_id)
+      : null;
+
+  const optById = new Map((problemOptions || []).map((o) => [o.id, o]));
+  const problems: string[] = [];
+  for (const row of bizProblems || []) {
+    const opt = optById.get(row.problem_id);
+    if (!opt) continue;
+    if (opt.code === "other" && row.note?.trim()) {
+      problems.push(`Lainnya: ${row.note.trim()}`);
+    } else {
+      problems.push(opt.label);
+    }
+  }
+
+  return {
+    businessName: business.name || "Usaha Saya",
+    businessType: matchedTpl?.business_type || "goods",
+    city: business.city || null,
+    timezone: business.timezone || "Asia/Jakarta",
+    problems,
+    autonomyMode: prefs?.autonomy_mode || "ask_first",
+    tone: prefs?.tone || "friendly",
+    workStart: prefs?.work_start ? prefs.work_start.slice(0, 5) : "08:00",
+    workEnd: prefs?.work_end ? prefs.work_end.slice(0, 5) : "17:00",
+    reportActive: Boolean(repSched?.is_active),
+    sendTime: repSched?.send_time ? repSched.send_time.slice(0, 5) : null,
+    waProvider: waConn?.provider || null,
+  };
+}
+
+export const WELCOME_DISMISSED_PREFIX = "nova_welcome_dismissed:";
+
+export function isWelcomeModalDismissedLocally(businessId: string): boolean {
+  if (typeof window === "undefined" || !businessId) return false;
+  try {
+    return (
+      window.localStorage.getItem(`${WELCOME_DISMISSED_PREFIX}${businessId}`) ===
+      "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markWelcomeModalDismissedLocally(businessId: string): void {
+  if (typeof window === "undefined" || !businessId) return;
+  try {
+    window.localStorage.setItem(`${WELCOME_DISMISSED_PREFIX}${businessId}`, "1");
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearWelcomeModalDismissedLocally(businessId: string): void {
+  if (typeof window === "undefined" || !businessId) return;
+  try {
+    window.localStorage.removeItem(`${WELCOME_DISMISSED_PREFIX}${businessId}`);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function dismissWelcomeModalInDatabase(
+  businessId: string
+): Promise<string> {
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    throw new Error("Sesi pengguna tidak aktif.");
+  }
+  const dismissedAt = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("businesses")
+    .update({ welcome_dismissed_at: dismissedAt })
+    .eq("id", businessId)
+    .eq("owner_id", user.id)
+    .select("welcome_dismissed_at")
+    .maybeSingle<{ welcome_dismissed_at: string | null }>();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data?.welcome_dismissed_at || dismissedAt;
 }
 
 export async function saveBusinessSetupStepCheckpoint(
@@ -544,18 +693,9 @@ export async function saveBusinessSetupStepCheckpoint(
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    let templateId: number | null = null;
-    if (draft.templateCode) {
-      const { data: templates } = await supabase
-        .from("business_templates")
-        .select("id, code, business_type")
-        .returns<Pick<BusinessTemplateRow, "id" | "code" | "business_type">[]>();
-      const match = templates?.find(
-        (t) =>
-          t.code === draft.templateCode || t.business_type === draft.templateCode
-      );
-      templateId = match ? match.id : null;
-    }
+    const templateId = draft.templateCode
+      ? await resolveBusinessTemplateId(draft.templateCode)
+      : null;
 
     const { data: existingBiz } = await supabase
       .from("businesses")
@@ -580,7 +720,11 @@ export async function saveBusinessSetupStepCheckpoint(
     };
 
     if (businessId) {
-      await supabase.from("businesses").update(bizFields).eq("id", businessId);
+      await supabase
+        .from("businesses")
+        .update(bizFields)
+        .eq("id", businessId)
+        .eq("owner_id", user.id);
     } else {
       const { data: created } = await supabase
         .from("businesses")
@@ -632,16 +776,18 @@ export async function saveBusinessSetupStepCheckpoint(
     }
 
     if (completedStep >= 4) {
-      await supabase.from("agent_preferences").upsert(
-        {
-          business_id: businessId,
-          autonomy_mode: draft.autonomy,
-          tone: draft.tone,
-          work_start: draft.workStart,
-          work_end: draft.workEnd,
-        },
-        { onConflict: "business_id" }
-      );
+      if (draft.autonomy && draft.tone) {
+        await supabase.from("agent_preferences").upsert(
+          {
+            business_id: businessId,
+            autonomy_mode: draft.autonomy,
+            tone: draft.tone,
+            work_start: draft.workStart,
+            work_end: draft.workEnd,
+          },
+          { onConflict: "business_id" }
+        );
+      }
 
       await supabase
         .from("report_schedules")
@@ -657,5 +803,197 @@ export async function saveBusinessSetupStepCheckpoint(
     }
   } catch {
     // Checkpoint sync is best-effort; localStorage draft remains authoritative locally
+  }
+}
+
+
+export interface UpdateProfileBusinessInput {
+  businessId: string;
+  fullName: string;
+  businessName: string;
+  description: string | null;
+  city: string | null;
+  address: string | null;
+  phone: string | null;
+  timezone: string;
+}
+
+export async function updateUserProfileAndBusiness(
+  input: UpdateProfileBusinessInput
+): Promise<void> {
+  const fullName = input.fullName.trim();
+  const businessName = input.businessName.trim();
+
+  if (!fullName) {
+    throw new Error("Nama lengkap pemilik tidak boleh kosong.");
+  }
+  if (!businessName) {
+    throw new Error("Nama usaha tidak boleh kosong.");
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Sesi akun belum aktif. Silakan masuk terlebih dahulu.");
+  }
+
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("is_demo")
+    .eq("id", user.id)
+    .maybeSingle<{ is_demo: boolean }>();
+
+  const { error: profileErr } = await supabase
+    .from("profiles")
+    .update({ full_name: fullName })
+    .eq("id", user.id);
+
+  if (profileErr) {
+    throw new Error(profileErr.message || "Gagal memperbarui profil pemilik.");
+  }
+
+  if (!profileRow?.is_demo) {
+    await supabase.auth.updateUser({ data: { full_name: fullName } });
+  }
+
+  const normalizedPhone = input.phone?.trim() || null;
+  if (normalizedPhone) {
+    const digits = normalizedPhone.replace(/\D/g, "");
+    if (digits.length < 8 || digits.length > 15) {
+      throw new Error("Nomor telepon usaha harus berisi 8–15 digit angka.");
+    }
+  }
+
+  const { data: updatedBiz, error: bizErr } = await supabase
+    .from("businesses")
+    .update({
+      name: businessName,
+      description: input.description?.trim() || null,
+      city: input.city?.trim() || null,
+      address: input.address?.trim() || null,
+      phone: normalizedPhone,
+      timezone: input.timezone || "Asia/Jakarta",
+    })
+    .eq("id", input.businessId)
+    .eq("owner_id", user.id)
+    .select("id")
+    .maybeSingle<{ id: string }>();
+
+  if (bizErr || !updatedBiz) {
+    throw new Error(bizErr?.message || "Gagal memperbarui profil usaha.");
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const existingCache = getCachedUserWorkspaceSummary();
+      window.sessionStorage.setItem(
+        SUMMARY_CACHE_KEY,
+        JSON.stringify({
+          fullName,
+          initials: toInitials(fullName),
+          businessName,
+          businessType: existingCache?.businessType,
+          isDemo: Boolean(profileRow?.is_demo),
+        } satisfies UserWorkspaceSummary)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+export async function updateAccountEmail(
+  newEmail: string
+): Promise<{ email: string; pendingEmail: string | null }> {
+  const normalized = newEmail.trim().toLowerCase();
+  if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new Error("Masukkan alamat email yang valid.");
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Sesi akun belum aktif. Silakan masuk terlebih dahulu.");
+  }
+
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("is_demo")
+    .eq("id", user.id)
+    .maybeSingle<{ is_demo: boolean }>();
+
+  if (profileRow?.is_demo) {
+    throw new Error(
+      "Perubahan email dinonaktifkan pada akun demo bersama."
+    );
+  }
+
+  if (user.email?.toLowerCase() === normalized) {
+    throw new Error("Email baru sama dengan email akun saat ini.");
+  }
+
+  const emailRedirectTo =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/dashboard/profile`
+      : undefined;
+
+  const { data, error } = await supabase.auth.updateUser(
+    { email: normalized },
+    emailRedirectTo ? { emailRedirectTo } : undefined
+  );
+
+  if (error) {
+    throw new Error(error.message || "Gagal mengajukan perubahan email.");
+  }
+
+  const pendingEmail =
+    (data.user as { new_email?: string | null } | null)?.new_email ?? normalized;
+
+  return {
+    email: data.user?.email || user.email || normalized,
+    pendingEmail,
+  };
+}
+
+export async function updateAccountPassword(
+  newPassword: string
+): Promise<void> {
+  if (newPassword.length < 6) {
+    throw new Error("Kata sandi baru minimal 6 karakter.");
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Sesi akun belum aktif. Silakan masuk terlebih dahulu.");
+  }
+
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select("is_demo")
+    .eq("id", user.id)
+    .maybeSingle<{ is_demo: boolean }>();
+
+  if (profileRow?.is_demo) {
+    throw new Error(
+      "Perubahan kata sandi dinonaktifkan pada akun demo bersama."
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (error) {
+    throw new Error(error.message || "Gagal memperbarui kata sandi.");
   }
 }

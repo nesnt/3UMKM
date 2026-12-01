@@ -16,6 +16,12 @@ import {
   type BusinessRecord,
   type UserProfile,
 } from "@/lib/supabase";
+import {
+  dismissWelcomeModalInDatabase,
+  getBusinessTypeByTemplateId,
+  markWelcomeModalDismissedLocally,
+} from "@/lib/supabase/auth-service";
+import type { BusinessTypeKind } from "@/lib/supabase/types";
 import { INITIAL_PROJECTS } from "./data";
 import type { ProjectEnvironment, ProjectItem } from "./types";
 
@@ -35,10 +41,12 @@ interface DashboardContextValue {
   user: User | null;
   profile: UserProfile | null;
   business: BusinessRecord | null;
+  businessType: BusinessTypeKind | null;
   stockCount: number;
   authLoading: boolean;
   refreshWorkspace: () => Promise<void>;
   refreshStockCount: () => Promise<void>;
+  dismissWelcomeModal: () => Promise<void>;
   signOut: () => Promise<void>;
   projects: ProjectItem[];
   loading: boolean;
@@ -74,6 +82,7 @@ export function DashboardProvider({
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [business, setBusiness] = useState<BusinessRecord | null>(null);
+  const [businessType, setBusinessType] = useState<BusinessTypeKind | null>(null);
   const [stockCount, setStockCount] = useState(0);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -136,14 +145,19 @@ export function DashboardProvider({
         setUser(null);
         setProfile(null);
         setBusiness(null);
+        setBusinessType(null);
         setStockCount(0);
         return;
       }
 
       setUser(currentUser);
       const ws = await ensureUserBusiness(supabase, currentUser);
+      const resolvedType = await getBusinessTypeByTemplateId(
+        ws.business.template_id
+      );
       setProfile(ws.profile);
       setBusiness(ws.business);
+      setBusinessType(resolvedType);
 
       const { count } = await supabase
         .from("products")
@@ -163,15 +177,49 @@ export function DashboardProvider({
     }
   }, [showToast]);
 
+  const currentBusinessId = business?.id;
+  const isDemoProfile = profile?.is_demo;
+  const dismissWelcomeModal = useCallback(async () => {
+    if (!currentBusinessId) return;
+    const optimisticTs = new Date().toISOString();
+    setBusiness((prev) =>
+      prev ? { ...prev, welcome_dismissed_at: optimisticTs } : prev
+    );
+    markWelcomeModalDismissedLocally(currentBusinessId);
+    if (isDemoProfile) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("nova_demo_welcome_dismissed", "1");
+      }
+      return;
+    }
+    try {
+      const savedTs = await dismissWelcomeModalInDatabase(currentBusinessId);
+      setBusiness((prev) =>
+        prev ? { ...prev, welcome_dismissed_at: savedTs } : prev
+      );
+    } catch {
+      // Persistent localStorage flag keeps modal dismissed while DB catches up
+    }
+  }, [currentBusinessId, isDemoProfile]);
+
   const signOut = useCallback(async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("nova_demo_welcome_dismissed");
+      window.sessionStorage.removeItem("nova_user_summary");
+    }
     setUser(null);
     setProfile(null);
     setBusiness(null);
+    setBusinessType(null);
     setStockCount(0);
-    router.push("/auth");
-    router.refresh();
+    if (typeof window !== "undefined") {
+      window.location.replace("/auth");
+    } else {
+      router.replace("/auth");
+      router.refresh();
+    }
   }, [router]);
 
   useEffect(() => {
@@ -189,15 +237,24 @@ export function DashboardProvider({
           setUser(null);
           setProfile(null);
           setBusiness(null);
+          setBusinessType(null);
           setStockCount(0);
+          if (typeof window !== "undefined") {
+            window.location.replace("/auth");
+          }
           return;
         }
 
         setUser(currentUser);
         const ws = await ensureUserBusiness(supabase, currentUser);
         if (!active) return;
+        const resolvedType = await getBusinessTypeByTemplateId(
+          ws.business.template_id
+        );
+        if (!active) return;
         setProfile(ws.profile);
         setBusiness(ws.business);
+        setBusinessType(resolvedType);
 
         const { count } = await supabase
           .from("products")
@@ -230,6 +287,7 @@ export function DashboardProvider({
         setUser(null);
         setProfile(null);
         setBusiness(null);
+        setBusinessType(null);
       }
     });
 
@@ -389,10 +447,12 @@ export function DashboardProvider({
         user,
         profile,
         business,
+        businessType,
         stockCount,
         authLoading,
         refreshWorkspace,
         refreshStockCount,
+        dismissWelcomeModal,
         signOut,
         projects,
         loading,

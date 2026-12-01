@@ -8,6 +8,7 @@ import { DashboardProvider, useDashboard } from "./DashboardContext";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { Toast } from "./Toast";
+import { WelcomeSummaryModal } from "./WelcomeSummaryModal";
 
 function ShellFrame({ children }: { children: React.ReactNode }) {
   const { sidebarCollapsed, sidebarOpen } = useDashboard();
@@ -39,6 +40,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <CreateProjectDialog />
       <CommandPalette />
+      <WelcomeSummaryModal />
       <Toast />
     </DashboardProvider>
   );

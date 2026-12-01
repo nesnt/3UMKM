@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import {
+  resendSignUpConfirmation,
   signUpWithEmail,
   type AuthActionResult,
 } from "@/lib/supabase/auth-service";
@@ -24,6 +25,10 @@ export function RegisterForm({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState<string | null>(
+    null
+  );
+  const [resending, setResending] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -46,6 +51,13 @@ export function RegisterForm({
     setIsSubmitting(true);
     try {
       const result = await signUpWithEmail(trimmedName, trimmedEmail, password);
+      if (result.needsEmailConfirmation) {
+        setPendingConfirmEmail(result.email);
+        onNotify(
+          `Pendaftaran berhasil. Verifikasi email ${result.email} untuk melanjutkan.`
+        );
+        return;
+      }
       onNotify(`Akun ${trimmedName} berhasil dibuat. Lanjut setup usaha.`);
       onSuccess(result);
     } catch (err) {
@@ -56,6 +68,59 @@ export function RegisterForm({
       setIsSubmitting(false);
     }
   };
+
+  const handleResend = async () => {
+    if (!pendingConfirmEmail || resending) return;
+    setResending(true);
+    try {
+      await resendSignUpConfirmation(pendingConfirmEmail);
+      onNotify("Tautan konfirmasi baru telah dikirim ke emailmu.");
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : "Gagal mengirim ulang tautan.",
+        true
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (pendingConfirmEmail) {
+    return (
+      <div className="auth-form" style={{ justifyContent: "center" }}>
+        <h1>Verifikasi emailmu</h1>
+        <p className="form-sub">
+          Tautan aktivasi telah dikirim ke <strong>{pendingConfirmEmail}</strong>.
+          Klik tautan di kotak masukmu untuk melanjutkan setup usaha.
+        </p>
+
+        <div className="social-container" style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ width: "100%" }}
+            disabled={resending}
+            onClick={() => void handleResend()}
+          >
+            <span>{resending ? "Mengirim ulang..." : "Kirim Ulang Tautan"}</span>
+          </button>
+        </div>
+
+        <div className="social-container" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="social-btn"
+            onClick={() => {
+              setPendingConfirmEmail(null);
+              onSwitchToLogin();
+            }}
+          >
+            Kembali ke Masuk
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -102,7 +167,9 @@ export function RegisterForm({
         <button
           type="button"
           className={`toggle-password${showPassword ? " on" : ""}`}
-          aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+          aria-label={
+            showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
+          }
           aria-pressed={showPassword}
           onClick={() => setShowPassword((prev) => !prev)}
         >

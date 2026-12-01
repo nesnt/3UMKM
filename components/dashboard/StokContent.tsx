@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -23,7 +24,8 @@ import {
 import "./stok/stok.css";
 
 export function StokContent() {
-  const { business, authLoading, showToast, refreshStockCount } =
+  const router = useRouter();
+  const { business, businessType, authLoading, showToast, refreshStockCount } =
     useDashboard();
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,10 +82,16 @@ export function StokContent() {
   }, [businessId, loadProducts]);
 
   useEffect(() => {
+    if (!authLoading && businessType === "service") {
+      router.replace("/dashboard");
+    }
+  }, [authLoading, businessType, router]);
+
+  useEffect(() => {
     let active = true;
 
     const run = async () => {
-      if (!businessId) {
+      if (!businessId || businessType === "service") {
         if (!authLoading && active) setLoading(false);
         return;
       }
@@ -109,7 +117,7 @@ export function StokContent() {
     return () => {
       active = false;
     };
-  }, [authLoading, businessId, loadProducts]);
+  }, [authLoading, businessId, businessType, loadProducts]);
 
   // Daftar satuan yang ada di katalog untuk filter cepat
   const availableUnits = useMemo(() => {
@@ -250,6 +258,10 @@ export function StokContent() {
       setDeleting(false);
     }
   };
+
+  if (authLoading || businessType === "service") {
+    return null;
+  }
 
   return (
     <>

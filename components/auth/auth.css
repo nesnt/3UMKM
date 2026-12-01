@@ -186,6 +186,18 @@
     box-shadow 0.2s var(--ease);
 }
 
+.nova-auth-root select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 46px;
+  cursor: pointer;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5.5 7.75L10 12.25L14.5 7.75' stroke='%23c4c7d0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 16px 16px;
+}
+
 .nova-auth-root textarea {
   resize: vertical;
   min-height: 84px;
@@ -212,7 +224,7 @@
 .nova-auth-root select:focus,
 .nova-auth-root textarea:focus {
   border-color: var(--focus);
-  background: rgba(255, 255, 255, 0.07);
+  background-color: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 0 3px rgba(220, 227, 255, 0.16);
 }
 
@@ -1569,6 +1581,11 @@
     padding: 14px 16px;
     min-height: 50px;
     border-radius: 14px;
+  }
+
+  .nova-auth-root select {
+    padding-right: 48px;
+    background-position: right 18px center;
   }
 
   .nova-auth-root .has-toggle input {

@@ -19,6 +19,7 @@ export function CommandPalette() {
     openCreateDialog,
     triggerRefresh,
     setSidebarOpen,
+    businessType,
   } = useDashboard();
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -59,14 +60,18 @@ export function CommandPalette() {
           router.push(SECTION_META["daftar-tugas"].href);
         },
       },
-      {
-        label: "Buka Stok",
-        hint: "Menu",
-        run: () => {
-          setSidebarOpen(false);
-          router.push(SECTION_META.stok.href);
-        },
-      },
+      ...(businessType !== "service"
+        ? [
+            {
+              label: "Buka Stok",
+              hint: "Menu",
+              run: () => {
+                setSidebarOpen(false);
+                router.push(SECTION_META.stok.href);
+              },
+            },
+          ]
+        : []),
       {
         label: "Buka Arsip",
         hint: "Menu",
@@ -115,7 +120,7 @@ export function CommandPalette() {
         run: () => router.push("/"),
       },
     ],
-    [openCreateDialog, router, setSidebarOpen, triggerRefresh]
+    [businessType, openCreateDialog, router, setSidebarOpen, triggerRefresh]
   );
 
   const filtered = useMemo(() => {

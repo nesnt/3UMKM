@@ -22,6 +22,7 @@ export function Sidebar() {
     user,
     profile,
     business,
+    businessType,
     stockCount,
     authLoading,
     signOut,
@@ -36,13 +37,13 @@ export function Sidebar() {
 
   useEffect(() => {
     let active = true;
-    const cached = getCachedUserWorkspaceSummary();
-    if (cached) {
-      setUserSummary(cached);
-      setIsProfileLoading(false);
-    }
 
     const loadProfile = async () => {
+      const cached = getCachedUserWorkspaceSummary();
+      if (cached && active) {
+        setUserSummary(cached);
+        setIsProfileLoading(false);
+      }
       const summary = await getCurrentUserWorkspaceSummary();
       if (active) {
         setUserSummary(summary);
@@ -93,6 +94,11 @@ export function Sidebar() {
     };
   }, [sidebarOpen, setSidebarOpen]);
 
+  const effectiveBusinessType = businessType ?? userSummary?.businessType ?? null;
+  const showStockMenu =
+    effectiveBusinessType === "goods" ||
+    (!authLoading && effectiveBusinessType !== "service");
+
   const resolvedName =
     profile?.full_name ||
     userSummary?.fullName ||
@@ -106,7 +112,6 @@ export function Sidebar() {
     (resolvedName ? "Pemilik Usaha" : null);
 
   const initials =
-    userSummary?.initials ||
     (resolvedName
       ? resolvedName
           .replace(/\(.*?\)/g, "")
@@ -116,7 +121,9 @@ export function Sidebar() {
           .slice(0, 2)
           .map((part) => part[0]?.toUpperCase() ?? "")
           .join("")
-      : "");
+      : "") ||
+    userSummary?.initials ||
+    "";
 
   const handleConfirmSignOut = async () => {
     setIsSigningOut(true);
@@ -292,35 +299,37 @@ export function Sidebar() {
                 </Link>
               </li>
 
-              <li>
-                <Link
-                  href={SECTION_META.stok.href}
-                  className="nav-btn"
-                  title="Stok"
-                  aria-current={
-                    activeSection.slug === "stok" ? "page" : undefined
-                  }
-                  onClick={closeSidebar}
-                >
-                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <path
-                      d="M10 3L16.5 6.75V13.25L10 17L3.5 13.25V6.75L10 3Z"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M10 10V17M10 10L16.5 6.75M10 10L3.5 6.75"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                  <span>Stok</span>
-                  <span className="nav-count" id="nav-project-count">
-                    {stockCount}
-                  </span>
-                </Link>
-              </li>
+              {showStockMenu && (
+                <li>
+                  <Link
+                    href={SECTION_META.stok.href}
+                    className="nav-btn"
+                    title="Stok"
+                    aria-current={
+                      activeSection.slug === "stok" ? "page" : undefined
+                    }
+                    onClick={closeSidebar}
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path
+                        d="M10 3L16.5 6.75V13.25L10 17L3.5 13.25V6.75L10 3Z"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M10 10V17M10 10L16.5 6.75M10 10L3.5 6.75"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      />
+                    </svg>
+                    <span>Stok</span>
+                    <span className="nav-count" id="nav-project-count">
+                      {stockCount}
+                    </span>
+                  </Link>
+                </li>
+              )}
 
               <li>
                 <Link

@@ -258,7 +258,41 @@
   display: none;
 }
 
+.keu-mobile-meta {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  .keu-table th:nth-child(1),
+  .keu-table td:nth-child(1),
+  .keu-table th:nth-child(3),
+  .keu-table td:nth-child(3),
+  .keu-table th:nth-child(4),
+  .keu-table td:nth-child(4),
+  .keu-table th:nth-child(5),
+  .keu-table td:nth-child(5),
+  .keu-table th:nth-child(6),
+  .keu-table td:nth-child(6) {
+    display: none;
+  }
+
+  .keu-table .project-name {
+    white-space: normal;
+  }
+
+  .keu-mobile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+  }
+
+  .keu-mobile-sub {
+    color: var(--ink-muted);
+  }
+
   .keu-toolbar-actions {
     width: 100%;
   }

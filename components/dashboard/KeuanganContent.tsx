@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useDashboard } from "./DashboardContext";
+import { TablePagination } from "./TablePagination";
 import { downloadKeuanganExcel } from "./keuangan/exportExcel";
 import {
   KeuanganChart,
@@ -49,6 +50,8 @@ export function KeuanganContent() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<KeuanganSortKey>("date_desc");
   const [chartMode, setChartMode] = useState<KeuanganChartMode>("income");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Modal state & client-hydrated today date (safe for Next.js 16 prerender)
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -218,6 +221,13 @@ export function KeuanganContent() {
       );
     });
   }, [categoryFilter, rangeTransactions, search, sort, typeFilter]);
+
+  const paginatedTransactions = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return filteredTransactions.slice(start, start + pageSize);
+  }, [filteredTransactions, page, pageSize]);
 
   // F-20 Summary Metrics
   const summary = useMemo(() => {
@@ -693,7 +703,10 @@ export function KeuanganContent() {
               type="button"
               className="seg-btn"
               aria-pressed={range === key}
-              onClick={() => setRange(key)}
+              onClick={() => {
+                setRange(key);
+                setPage(1);
+              }}
             >
               {label}
             </button>
@@ -977,7 +990,10 @@ export function KeuanganContent() {
                 placeholder="Cari deskripsi atau kategori…"
                 aria-label="Cari transaksi"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
               />
             </div>
 
@@ -1002,7 +1018,10 @@ export function KeuanganContent() {
                   type="button"
                   className="filter-pill"
                   aria-pressed={typeFilter === key}
-                  onClick={() => setTypeFilter(key)}
+                  onClick={() => {
+                    setTypeFilter(key);
+                    setPage(1);
+                  }}
                 >
                   {label}
                 </button>
@@ -1013,7 +1032,10 @@ export function KeuanganContent() {
               className="select-input"
               aria-label="Filter kategori"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
             >
               <option value="all">Semua Kategori</option>
               {categories.map((cat) => (
@@ -1028,7 +1050,10 @@ export function KeuanganContent() {
             className="select-input"
             aria-label="Urutkan transaksi"
             value={sort}
-            onChange={(e) => setSort(e.target.value as KeuanganSortKey)}
+            onChange={(e) => {
+              setSort(e.target.value as KeuanganSortKey);
+              setPage(1);
+            }}
           >
             <option value="date_desc">Urutkan: Terbaru</option>
             <option value="date_asc">Urutkan: Terlama</option>
@@ -1038,7 +1063,7 @@ export function KeuanganContent() {
         </div>
 
         <div className="table-scroll">
-          <table className="ledger">
+          <table className="ledger keu-table">
             <thead>
               <tr>
                 <th scope="col">Tanggal</th>
@@ -1087,7 +1112,7 @@ export function KeuanganContent() {
                       </td>
                     </tr>
                   ))
-                : filteredTransactions.map((t) => (
+                : paginatedTransactions.map((t) => (
                     <tr
                       key={t.id}
                       onClick={() => {
@@ -1107,6 +1132,32 @@ export function KeuanganContent() {
                               {t.items_count} item produk terkait
                             </span>
                           )}
+                          <div className="keu-mobile-meta">
+                            <span
+                              className={`status-badge ${
+                                t.type === "income"
+                                  ? "keu-badge-income"
+                                  : "keu-badge-expense"
+                              }`}
+                            >
+                              {t.type === "income" ? "Masuk" : "Keluar"}
+                            </span>
+                            <span
+                              className={
+                                t.type === "income"
+                                  ? "keu-text-income"
+                                  : "keu-text-expense"
+                              }
+                              style={{ fontWeight: 700 }}
+                            >
+                              {t.type === "income" ? "+" : "-"}
+                              {formatRupiah(Number(t.amount) || 0)}
+                            </span>
+                            <span className="keu-mobile-sub">
+                              · {t.category_name ?? "Tanpa kategori"} ·{" "}
+                              {formatShortDate(t.transaction_date)}
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td>{t.category_name ?? "Tanpa kategori"}</td>
@@ -1170,6 +1221,20 @@ export function KeuanganContent() {
             </tbody>
           </table>
         </div>
+
+        {!loading && (
+          <TablePagination
+            totalItems={filteredTransactions.length}
+            page={page}
+            pageSize={pageSize}
+            itemLabel="transaksi"
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
 
         <div
           className="empty-state"

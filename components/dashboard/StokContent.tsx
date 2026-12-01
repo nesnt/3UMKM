@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useDashboard } from "./DashboardContext";
+import { TablePagination } from "./TablePagination";
 import {
   ProductDrawer,
   type ProductDrawerMode,
@@ -34,6 +35,8 @@ export function StokContent() {
   const [unitFilter, setUnitFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<StokSortKey>("updated_desc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Drawer & Confirm Modal state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -177,6 +180,13 @@ export function StokContent() {
     });
   }, [products, search, sort, statusFilter, unitFilter]);
 
+  const paginatedProducts = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return filteredProducts.slice(start, start + pageSize);
+  }, [filteredProducts, page, pageSize]);
+
   // CRUD Handlers (F-27)
   const handleSaveProduct = async (payload: ProductFormPayload) => {
     if (!businessId) return;
@@ -245,12 +255,12 @@ export function StokContent() {
     <>
       {/* Toolbar atas: Tambah Barang */}
       <div
-        className="workspace-toolbar"
+        className="workspace-toolbar stok-top-toolbar"
         style={{ justifyContent: "flex-end" }}
       >
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary stok-add-btn"
           disabled={!businessId}
           onClick={() => {
             setEditing(null);
@@ -393,7 +403,10 @@ export function StokContent() {
                 placeholder="Cari nama barang atau SKU…"
                 aria-label="Cari barang"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
               />
             </div>
 
@@ -419,7 +432,10 @@ export function StokContent() {
                   type="button"
                   className="filter-pill"
                   aria-pressed={statusFilter === key}
-                  onClick={() => setStatusFilter(key)}
+                  onClick={() => {
+                    setStatusFilter(key);
+                    setPage(1);
+                  }}
                 >
                   {label}
                 </button>
@@ -430,7 +446,10 @@ export function StokContent() {
               className="select-input"
               aria-label="Filter satuan barang"
               value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
+              onChange={(e) => {
+                setUnitFilter(e.target.value);
+                setPage(1);
+              }}
             >
               <option value="all">Semua Satuan</option>
               {availableUnits.map((u) => (
@@ -445,7 +464,10 @@ export function StokContent() {
             className="select-input"
             aria-label="Urutkan barang"
             value={sort}
-            onChange={(e) => setSort(e.target.value as StokSortKey)}
+            onChange={(e) => {
+              setSort(e.target.value as StokSortKey);
+              setPage(1);
+            }}
           >
             <option value="updated_desc">Urutkan: Terbaru</option>
             <option value="stock_asc">Urutkan: Stok Sedikit</option>
@@ -455,7 +477,7 @@ export function StokContent() {
         </div>
 
         <div className="table-scroll">
-          <table className="ledger">
+          <table className="ledger stok-table">
             <thead>
               <tr>
                 <th scope="col">Nama Barang</th>
@@ -521,7 +543,7 @@ export function StokContent() {
                       </td>
                     </tr>
                   ))
-                : filteredProducts.map((p) => {
+                : paginatedProducts.map((p) => {
                     const outOfStock = isProductOutOfStock(p);
                     const low = isProductLowStock(p);
                     return (
@@ -539,6 +561,37 @@ export function StokContent() {
                             <span className="project-domain">
                               {p.sku ? `SKU: ${p.sku}` : "SKU otomatis"}
                             </span>
+                            <div className="stok-mobile-meta">
+                              <span
+                                className={`status-badge ${
+                                  outOfStock
+                                    ? "stok-badge-out"
+                                    : low
+                                      ? "stok-badge-warn"
+                                      : "stok-badge-safe"
+                                }`}
+                              >
+                                {outOfStock
+                                  ? "Habis"
+                                  : low
+                                    ? "Menipis"
+                                    : "Aman"}
+                              </span>
+                              <span
+                                className={
+                                  outOfStock
+                                    ? "stok-qty-low"
+                                    : low
+                                      ? "stok-qty-warn"
+                                      : "stok-mobile-qty"
+                                }
+                              >
+                                {formatQty(p.stock_qty)} {p.unit || "pcs"}
+                              </span>
+                              <span className="stok-mobile-price">
+                                · {formatRupiah(Number(p.price) || 0)}
+                              </span>
+                            </div>
                           </div>
                         </td>
                         <td>
@@ -614,6 +667,20 @@ export function StokContent() {
             </tbody>
           </table>
         </div>
+
+        {!loading && (
+          <TablePagination
+            totalItems={filteredProducts.length}
+            page={page}
+            pageSize={pageSize}
+            itemLabel="barang"
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        )}
 
         <div
           className="empty-state"

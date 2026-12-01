@@ -179,7 +179,57 @@
   color: var(--status-fail-ink) !important;
 }
 
+.stok-mobile-meta {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  .stok-top-toolbar {
+    width: 100%;
+  }
+
+  .stok-add-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .stok-table th:nth-child(2),
+  .stok-table td:nth-child(2),
+  .stok-table th:nth-child(3),
+  .stok-table td:nth-child(3),
+  .stok-table th:nth-child(4),
+  .stok-table td:nth-child(4),
+  .stok-table th:nth-child(5),
+  .stok-table td:nth-child(5),
+  .stok-table th:nth-child(6),
+  .stok-table td:nth-child(6) {
+    display: none;
+  }
+
+  .stok-table .project-name {
+    white-space: normal;
+  }
+
+  .stok-mobile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+  }
+
+  .stok-mobile-qty {
+    color: var(--ink-secondary);
+    font-weight: 600;
+  }
+
+  .stok-mobile-price {
+    color: var(--ink-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   .stok-drawer-footer {
     padding: 0.9rem 1rem 1.1rem;
     flex-wrap: wrap;

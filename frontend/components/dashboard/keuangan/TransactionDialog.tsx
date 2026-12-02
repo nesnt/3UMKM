@@ -145,10 +145,19 @@ export function TransactionDialog({
   const [detailItems, setDetailItems] = useState<TransactionItemDetail[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    date?: string;
+    amount?: string;
+    description?: string;
+  }>({});
 
-  const filteredCategories = useMemo(
-    () => categories.filter((c) => c.type === type),
-    [categories, type]
+  const incomeCategories = useMemo(
+    () => categories.filter((c) => c.type === "income"),
+    [categories]
+  );
+  const expenseCategories = useMemo(
+    () => categories.filter((c) => c.type === "expense"),
+    [categories]
   );
 
   useEffect(() => {
@@ -267,37 +276,39 @@ export function TransactionDialog({
     e.preventDefault();
     setFormError(null);
 
-    if (!transactionDate) {
-      setFormError("Tanggal transaksi wajib diisi.");
-      return;
-    }
+    const nextErrors: {
+      date?: string;
+      amount?: string;
+      description?: string;
+    } = {};
 
-    if (
+    if (!transactionDate) {
+      nextErrors.date = "Tanggal transaksi wajib diisi.";
+    } else if (
       (minDateStr && transactionDate < minDateStr) ||
       (maxDateStr && transactionDate > maxDateStr)
     ) {
-      setFormError(
-        `Tanggal transaksi harus berada di antara ${formatShortDate(minDateStr)} hingga ${formatShortDate(maxDateStr)}.`
-      );
-      return;
+      nextErrors.date = `Tanggal harus antara ${formatShortDate(minDateStr)} – ${formatShortDate(maxDateStr)}.`;
     }
 
     const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_TXN_AMOUNT) {
-      setFormError("Nominal transaksi minimal Rp 1.000.");
-      return;
-    }
-
-    if (parsedAmount > MAX_TXN_AMOUNT) {
-      setFormError("Nominal transaksi maksimal Rp 1.000.000.000 (1 miliar).");
-      return;
+    if (!amount.trim() || !Number.isFinite(parsedAmount) || parsedAmount < MIN_TXN_AMOUNT) {
+      nextErrors.amount = "Nominal transaksi minimal Rp 1.000.";
+    } else if (parsedAmount > MAX_TXN_AMOUNT) {
+      nextErrors.amount = "Nominal transaksi maksimal Rp 1.000.000.000 (1 miliar).";
     }
 
     const cleanDescription = description.trim();
     if (!cleanDescription) {
-      setFormError("Deskripsi / catatan transaksi wajib diisi.");
+      nextErrors.description = "Deskripsi / catatan transaksi wajib diisi.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
+
+    setFieldErrors({});
 
     try {
       await onSubmit({
@@ -496,7 +507,7 @@ export function TransactionDialog({
             </div>
           </>
         ) : (
-          <form className="keu-drawer-form" onSubmit={handleSubmit}>
+          <form className="keu-drawer-form" onSubmit={handleSubmit} noValidate>
             <div className="drawer-body">
               {formError && (
                 <div className="error-banner" role="alert">
@@ -575,11 +586,22 @@ export function TransactionDialog({
                     required
                     min={minDateStr || undefined}
                     max={maxDateStr || undefined}
-                    className="text-input"
+                    className={`text-input${fieldErrors.date ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(fieldErrors.date)}
                     value={transactionDate}
                     disabled={saving}
-                    onChange={(e) => setTransactionDate(e.target.value)}
+                    onChange={(e) => {
+                      setTransactionDate(e.target.value);
+                      if (fieldErrors.date) {
+                        setFieldErrors((prev) => ({ ...prev, date: undefined }));
+                      }
+                    }}
                   />
+                  {fieldErrors.date && (
+                    <span className="keu-field-error" role="alert">
+                      {fieldErrors.date}
+                    </span>
+                  )}
                 </div>
 
                 <div className="field">
@@ -592,11 +614,49 @@ export function TransactionDialog({
                     onChange={(e) => setCategoryId(e.target.value)}
                   >
                     <option value="">Tanpa kategori</option>
-                    {filteredCategories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
+                    {type === "income" ? (
+                      <>
+                        {incomeCategories.length > 0 && (
+                          <optgroup label="Pemasukan">
+                            {incomeCategories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {expenseCategories.length > 0 && (
+                          <optgroup label="Pengeluaran">
+                            {expenseCategories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {expenseCategories.length > 0 && (
+                          <optgroup label="Pengeluaran">
+                            {expenseCategories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {incomeCategories.length > 0 && (
+                          <optgroup label="Pemasukan">
+                            {incomeCategories.map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
@@ -609,13 +669,17 @@ export function TransactionDialog({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   required
-                  className="text-input"
+                  className={`text-input${fieldErrors.amount ? " is-invalid" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.amount)}
                   placeholder="Contoh: 150000 (tanpa titik/koma)"
                   value={amount}
                   disabled={saving}
                   onKeyDown={blockNonDigitKey}
                   onChange={(e) => {
                     const digits = sanitizeDigitsOnly(e.target.value);
+                    if (fieldErrors.amount) {
+                      setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+                    }
                     if (!digits) {
                       setAmount("");
                       return;
@@ -626,9 +690,15 @@ export function TransactionDialog({
                     );
                   }}
                 />
-                <span className="keu-field-hint">
-                  Min. Rp 1.000 · Maks. Rp 1M (angka saja)
-                </span>
+                {fieldErrors.amount ? (
+                  <span className="keu-field-error" role="alert">
+                    {fieldErrors.amount}
+                  </span>
+                ) : (
+                  <span className="keu-field-hint">
+                    Min. Rp 1.000 · Maks. Rp 1M (angka saja)
+                  </span>
+                )}
               </div>
 
               <div className="field">
@@ -637,18 +707,32 @@ export function TransactionDialog({
                   id="txn-desc"
                   rows={4}
                   required
-                  className="text-input keu-textarea"
+                  className={`text-input keu-textarea${fieldErrors.description ? " is-invalid" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.description)}
                   placeholder="Wajib diisi — contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
                   value={description}
                   disabled={saving}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (fieldErrors.description) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        description: undefined,
+                      }));
+                    }
+                  }}
                 />
+                {fieldErrors.description && (
+                  <span className="keu-field-error" role="alert">
+                    {fieldErrors.description}
+                  </span>
+                )}
               </div>
 
               {type === "income" && mode === "create" && products.length > 0 && (
                 <div className="keu-items-box">
                   <div className="keu-items-head">
-                    <div>
+                    <div className="keu-items-head-copy">
                       <span className="keu-items-title">
                         Item Produk Terjual (Opsional)
                       </span>
@@ -659,7 +743,7 @@ export function TransactionDialog({
                     </div>
                     <button
                       type="button"
-                      className="filter-pill"
+                      className="filter-pill keu-add-item-btn"
                       disabled={saving}
                       onClick={handleAddItem}
                     >

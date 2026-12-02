@@ -1,96 +1,1924 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { HeroWaveBackdrop } from "./HeroWaveBackdrop";
-import { LandingDialogs, type LandingDialogKind } from "./LandingDialogs";
+import { useEffect, useRef, useState } from "react";
+import type { FocusPoint } from "@/components/office/OfficeScene";
+import { LandingOfficePreview } from "./LandingOfficePreview";
+import { CtaMeetingRoom3D, FaqHelpDesk3D } from "./LandingShowcase3D";
 import { Navbar } from "./Navbar";
 import "./landing.css";
 
-export function LandingPage() {
-  const [activeDialog, setActiveDialog] = useState<LandingDialogKind>(null);
+type AgentCategoryKey = "keuangan" | "pemasaran" | "operasional";
+type WorkspaceModuleKey = "command" | "agents" | "finance" | "stock";
+
+type AgentId =
+  | "kasir"
+  | "penagih"
+  | "copywriter"
+  | "balas_chat"
+  | "gudang"
+  | "analis";
+
+interface AgentCardItem {
+  id: AgentId;
+  category: AgentCategoryKey;
+  divisionLabel: string;
+  name: string;
+  color: string;
+  status: "Aktif" | "Segera Hadir";
+  active: boolean;
+  task: string;
+}
+
+const TIM_AGENT_GROUPS: {
+  key: AgentCategoryKey;
+  title: string;
+  desc: string;
+  agents: AgentCardItem[];
+}[] = [
+  {
+    key: "keuangan",
+    title: "Keuangan",
+    desc: "Pencatatan transaksi dan laporan usaha Anda.",
+    agents: [
+      {
+        id: "kasir",
+        category: "keuangan",
+        divisionLabel: "Divisi Keuangan",
+        name: "Kasir",
+        color: "#2a9d8f",
+        status: "Aktif",
+        active: true,
+        task: "Mencatat pemasukan dan pengeluaran dari chat atau foto struk.",
+      },
+      {
+        id: "penagih",
+        category: "keuangan",
+        divisionLabel: "Divisi Keuangan",
+        name: "Penagih",
+        color: "#3b5998",
+        status: "Segera Hadir",
+        active: false,
+        task: "Mengingatkan pelanggan yang belum membayar dengan pesan yang sopan.",
+      },
+    ],
+  },
+  {
+    key: "pemasaran",
+    title: "Pemasaran",
+    desc: "Materi promosi dan komunikasi dengan pelanggan.",
+    agents: [
+      {
+        id: "copywriter",
+        category: "pemasaran",
+        divisionLabel: "Divisi Pemasaran",
+        name: "Copywriter",
+        color: "#ec4899",
+        status: "Aktif",
+        active: true,
+        task: "Membuat caption dan materi promosi, hasilnya tersimpan di Arsip.",
+      },
+      {
+        id: "balas_chat",
+        category: "pemasaran",
+        divisionLabel: "Divisi Pemasaran",
+        name: "Balas Chat",
+        color: "#3a86ff",
+        status: "Segera Hadir",
+        active: false,
+        task: "Membantu menjawab pertanyaan umum dari pelanggan.",
+      },
+    ],
+  },
+  {
+    key: "operasional",
+    title: "Operasional",
+    desc: "Pemantauan stok dan analisis penjualan.",
+    agents: [
+      {
+        id: "gudang",
+        category: "operasional",
+        divisionLabel: "Divisi Operasional",
+        name: "Gudang",
+        color: "#e4572e",
+        status: "Aktif",
+        active: true,
+        task: "Memantau jumlah stok dan memberi peringatan saat stok menipis.",
+      },
+      {
+        id: "analis",
+        category: "operasional",
+        divisionLabel: "Divisi Operasional",
+        name: "Analis",
+        color: "#7c3aed",
+        status: "Segera Hadir",
+        active: false,
+        task: "Menjelaskan penyebab penjualan naik atau turun dan memberi saran.",
+      },
+    ],
+  },
+];
+
+const AGENT_CATEGORY_KEYS: AgentCategoryKey[] = [
+  "keuangan",
+  "pemasaran",
+  "operasional",
+];
+
+function AgentFacePortrait({ id, color }: { id: AgentId; color: string }) {
+  const skin =
+    id === "penagih"
+      ? "#d9a07b"
+      : id === "gudang"
+        ? "#c68863"
+        : id === "copywriter"
+          ? "#f0c09c"
+          : "#f1c7a5";
+  const hair =
+    id === "penagih"
+      ? "#1f1930"
+      : id === "copywriter"
+        ? "#3b241d"
+        : id === "analis"
+          ? "#23192d"
+          : "#2b1d16";
 
   return (
-    <div className="landing-root" id="top">
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
+    <svg viewBox="0 0 160 160" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id={`agBg-${id}`} cx="50%" cy="32%" r="72%">
+          <stop offset="0%" stopColor={color} stopOpacity="0.34" />
+          <stop offset="58%" stopColor="#1c202c" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#101218" stopOpacity="1" />
+        </radialGradient>
+      </defs>
+      <rect width="160" height="160" rx="20" fill={`url(#agBg-${id})`} />
+      <ellipse cx="80" cy="148" rx="52" ry="12" fill="rgba(0,0,0,0.38)" />
 
-      <div className="hero-stage">
-        <HeroWaveBackdrop />
+      {id === "copywriter" && (
+        <path d="M46 66C46 44 60 32 80 32C100 32 114 44 114 66L119 114H41L46 66Z" fill={hair} />
+      )}
+      {id === "balas_chat" && (
+        <path d="M48 64C48 44 61 33 80 33C99 33 112 44 112 64L114 96H46L48 64Z" fill={hair} />
+      )}
+      {id === "kasir" && (
+        <circle cx="80" cy="30" r="14" fill={hair} />
+      )}
 
-        <div className="page-shell">
-          <Navbar />
+      <path
+        d="M34 160C37 124 54 112 80 112C106 112 123 124 126 160H34Z"
+        fill={color}
+      />
+      {id === "kasir" && (
+        <path d="M56 116H104L109 160H51L56 116Z" fill="#f3f5f9" fillOpacity="0.92" />
+      )}
+      {(id === "penagih" || id === "analis") && (
+        <>
+          <path d="M68 112L80 132L92 112H68Z" fill="#eef1f7" />
+          <path d="M77 118L80 144L83 118H77Z" fill={id === "penagih" ? "#e9a825" : "#a78bfa"} />
+        </>
+      )}
+      {id === "gudang" && (
+        <path d="M53 114H66V160H53V114ZM94 114H107V160H94V114Z" fill="#f59e0b" fillOpacity="0.9" />
+      )}
+      {id === "balas_chat" && (
+        <path d="M68 112L80 134L92 112" stroke="#dce3ff" strokeWidth="3" strokeLinecap="round" />
+      )}
 
-          <main id="main-content" className="hero-main">
-            <section className="hero-content" aria-labelledby="hero-heading">
-              <p className="hero-eyebrow" aria-label="Build, Launch, Grow">
-                <span>BUILD</span>
-                <span className="eyebrow-dot" aria-hidden="true" />
-                <span>LAUNCH</span>
-                <span className="eyebrow-dot" aria-hidden="true" />
-                <span>GROW</span>
-              </p>
+      <rect x="72" y="98" width="16" height="18" rx="6" fill={skin} />
+      <circle cx="80" cy="70" r="28" fill={skin} />
 
-              <h1 id="hero-heading" className="hero-title">
-                <span className="line-break">Turn Ideas Into</span>
-                <span className="line-break">Real Products</span>
+      <circle cx="62" cy="75" r="4.5" fill="#e57373" fillOpacity="0.22" />
+      <circle cx="98" cy="75" r="4.5" fill="#e57373" fillOpacity="0.22" />
+
+      <circle cx="69" cy="69" r="3.4" fill="#171922" />
+      <circle cx="91" cy="69" r="3.4" fill="#171922" />
+      <circle cx="70.1" cy="67.8" r="1.1" fill="#ffffff" />
+      <circle cx="92.1" cy="67.8" r="1.1" fill="#ffffff" />
+      <path d="M72 80C74.5 83.2 85.5 83.2 88 80" stroke="#7c4a3a" strokeWidth="2.4" strokeLinecap="round" />
+
+      <path
+        d="M52 64C52 43 64 33 80 33C96 33 108 43 108 64C102 53 93 49 80 49C67 49 58 53 52 64Z"
+        fill={hair}
+      />
+
+      {id === "kasir" && (
+        <path d="M51 54C58 45 102 45 109 54L104 60C95 55 65 55 56 60L51 54Z" fill="#2a9d8f" stroke="#d8f3ee" strokeWidth="1.2" />
+      )}
+      {id === "gudang" && (
+        <>
+          <path d="M53 53C53 38 65 32 80 32C95 32 107 38 107 53H53Z" fill="#e4572e" />
+          <path d="M50 53H114C116 53 116 58 110 58H50V53Z" fill="#c2411c" />
+        </>
+      )}
+      {id === "copywriter" && (
+        <ellipse cx="83" cy="40" rx="28" ry="11" transform="rotate(-10 83 40)" fill="#be185d" />
+      )}
+      {(id === "penagih" || id === "analis") && (
+        <>
+          <rect x="60" y="62" width="16" height="13" rx="3" stroke="#e5e7eb" strokeWidth="2" />
+          <rect x="84" y="62" width="16" height="13" rx="3" stroke="#e5e7eb" strokeWidth="2" />
+          <line x1="76" y1="68" x2="84" y2="68" stroke="#e5e7eb" strokeWidth="2" />
+        </>
+      )}
+      {id === "balas_chat" && (
+        <>
+          <path d="M50 68C50 43 63 32 80 32C97 32 110 43 110 68" stroke="#e2e8f0" strokeWidth="4" strokeLinecap="round" />
+          <rect x="46" y="61" width="8" height="16" rx="4" fill="#cbd5e1" />
+          <rect x="106" y="61" width="8" height="16" rx="4" fill="#cbd5e1" />
+          <path d="M108 74C104 82 95 85 85 84" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const WORKSPACE_MODULES: Record<
+  WorkspaceModuleKey,
+  {
+    label: string;
+    tabLabel: string;
+    titleLine1: string;
+    titleLine2: string;
+    desc: string;
+    checks: string[];
+    camera: { x: number; z: number; zoom: number; yaw?: number };
+  }
+> = {
+  command: {
+    label: "Command Center 3D",
+    tabLabel: "Kantor 3D",
+    titleLine1: "Kendali Penuh Bisnis",
+    titleLine2: "dalam Satu Layar 3D",
+    desc: "Pantau seluruh divisi usahamu secara visual tanpa berpindah-pindah banyak aplikasi. Setiap meja di kantor 3D terhubung langsung dengan modul kerja dan agent AI yang sedang bertugas.",
+    checks: [
+      "Ringan dibuka langsung di browser laptop maupun HP",
+      "Navigasi cepat antar modul keuangan, stok, dan tugas",
+      "Menyesuaikan dengan profil usaha dagang atau jasa",
+    ],
+    camera: { x: 0.0, z: 0.2, zoom: 0.98, yaw: Math.PI / 4 },
+  },
+  agents: {
+    label: "Katalog AI Agent",
+    tabLabel: "AI Agent",
+    titleLine1: "Delegasikan Tugas Harian",
+    titleLine2: "ke Tim Agent AI",
+    desc: "Pilih asisten AI dari katalog sesuai kebutuhan usahamu — mulai dari bantu rekap transaksi, susun materi promosi, hingga pantau stok harian tanpa menambah beban tim.",
+    checks: [
+      "Katalog agent siap pakai untuk berbagai divisi operasional UMKM",
+      "Terhubung langsung dengan Command Center & persetujuan Anda",
+      "Bisa diaktifkan atau diatur ulang kapan saja sesuai kebutuhan",
+    ],
+    camera: { x: 0.0, z: 1.0, zoom: 1.38, yaw: Math.PI / 4 + 0.12 },
+  },
+  finance: {
+    label: "Keuangan & Arsip",
+    tabLabel: "Keuangan",
+    titleLine1: "Pembukuan Rapi Tanpa",
+    titleLine2: "Rumus yang Rumit",
+    desc: "Catat pemasukan dan pengeluaran harian dalam hitungan detik. Lihat ringkasan omzet dan laba bersih dalam satu tampilan, serta simpan hasil kerja AI di Arsip.",
+    checks: [
+      "Pencatatan pemasukan dan pengeluaran yang sederhana serta terstruktur",
+      "Ringkasan omzet dan laba bersih dalam satu layar",
+      "Arsip dokumen dan materi kerja tersimpan rapi untuk diunduh",
+    ],
+    camera: { x: -3.9, z: -6.5, zoom: 1.68, yaw: Math.PI / 4 - 0.12 },
+  },
+  stock: {
+    label: "Produk & Stok",
+    tabLabel: "Stok & Tugas",
+    titleLine1: "Stok Terkontrol & Tugas",
+    titleLine2: "Selesai Tepat Waktu",
+    desc: "Pantau ketersediaan produk agar tidak kehabisan saat ramai pesanan. Untuk usaha berbasis jasa, kolom stok boleh dikosongkan agar ruang kerja tetap ringkas.",
+    checks: [
+      "Pembaruan jumlah stok produk dan peringatan saat stok menipis",
+      "Fleksibel untuk usaha dagang maupun usaha jasa",
+      "Terhubung dengan divisi operasional dan Command Center 3D",
+    ],
+    camera: { x: 2.0, z: -6.5, zoom: 1.68, yaw: Math.PI / 4 + 0.08 },
+  },
+};
+
+interface Testimonial {
+  id: string;
+  name: string;
+  handle: string;
+  quote: string;
+  avatarVariant: 1 | 2 | 3;
+}
+
+const TESTIMONIALS_ROW_1: Testimonial[] = [
+  {
+    id: "andi",
+    name: "Andi Pratama",
+    handle: "@kedaikopisenja",
+    quote:
+      "Dulu catatan kas sama stok bahan sering selisih. Di Nova, pencatatan harian dan tugas operasional langsung beres di satu tempat.",
+    avatarVariant: 1,
+  },
+  {
+    id: "siti",
+    name: "Siti Nurhaliza",
+    handle: "@studionl.id",
+    quote:
+      "Pas pakai untuk bisnis jasa, kolom stok tinggal dikosongkan dan ruang kerjanya tetap rapi. Jadi fokus ke proyek dan laporan keuangan.",
+    avatarVariant: 2,
+  },
+  {
+    id: "budi",
+    name: "Budi Santoso",
+    handle: "@lokalfashion.id",
+    quote:
+      "Kantor 3D-nya bikin mantau agent AI jadi seru dan gampang dipahami. Setiap keputusan penting selalu menunggu persetujuan saya dulu.",
+    avatarVariant: 3,
+  },
+];
+
+const TESTIMONIALS_ROW_2: Testimonial[] = [
+  {
+    id: "rina",
+    name: "Rina Wijaya",
+    handle: "@dapursari.umkm",
+    quote:
+      "Tinggal foto struk belanja bahan di chat, agent Kasir langsung rapikan pemasukan dan pengeluaran tanpa harus buka spreadsheet.",
+    avatarVariant: 2,
+  },
+  {
+    id: "hendra",
+    name: "Hendra Kusuma",
+    handle: "@bengkeljaya.motor",
+    quote:
+      "Peringatan stok menipis dari Gudang membantu sekali waktu ramai servis. Sparepart cepat terpantau sebelum benar-benar habis.",
+    avatarVariant: 1,
+  },
+  {
+    id: "maya",
+    name: "Maya Putri",
+    handle: "@cantikskincare.co",
+    quote:
+      "Caption promo buatan Copywriter langsung tersimpan di Arsip, tinggal salin dan pakai saat jadwal posting toko tiba.",
+    avatarVariant: 3,
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    question: "Apakah Nova cocok untuk usaha jasa tanpa stok barang?",
+    answer:
+      "Ya, sangat cocok. Pada modul Produk & Stok, kolom stok boleh dikosongkan untuk usaha jasa sehingga ruang kerja tetap ringkas untuk layanan, keuangan, dan agent AI.",
+  },
+  {
+    question: "Apakah tampilan 3D-nya berat di laptop standar atau HP?",
+    answer:
+      "Tidak. Kantor 3D Nova dirancang ringan berbasis web modern tanpa perlu memasang aplikasi tambahan, dan tetap nyaman dipakai dari laptop standar maupun smartphone.",
+  },
+  {
+    question: "Apakah laporan keuangan dan arsip bisa diunduh?",
+    answer:
+      "Ya. Hasil kerja agent seperti caption, gambar, dan dokumen tersimpan rapi di Arsip dan dapat diunduh atau disalin kapan saja Anda butuhkan.",
+  },
+  {
+    question: "Apakah agent AI langsung mengubah data tanpa persetujuan saya?",
+    answer:
+      "Tidak. Setiap hasil kerja atau usulan tindakan dari agent AI akan ditandai di Command Center dan menunggu persetujuan Anda terlebih dahulu sebelum diterapkan.",
+  },
+  {
+    question: "Bisakah saya mengaktifkan agent AI secara bertahap?",
+    answer:
+      "Tentu. Anda bebas mengaktifkan agent keuangan, operasional, atau pemasaran satu per satu dari Katalog AI Agent sesuai kebutuhan usaha Anda.",
+  },
+  {
+    question: "Bagaimana keamanan data usaha dan akun saya di Nova?",
+    answer:
+      "Setiap akun usaha terisolasi dengan autentikasi dan kebijakan akses per pengguna sehingga catatan keuangan, produk, stok, dan profil bisnis hanya dapat diakses pemilik akun yang sah.",
+  },
+];
+
+function TestimonialAvatar({ variant }: { variant: 1 | 2 | 3 }) {
+  if (variant === 1) {
+    return (
+      <svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <radialGradient id="nlAvBg1" cx="35%" cy="25%" r="75%">
+            <stop offset="0%" stopColor="#8b91a0" />
+            <stop offset="100%" stopColor="#2b2f3a" />
+          </radialGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#nlAvBg1)" />
+        <path d="M11 64C13 48 22 43 32 43C42 43 51 48 53 64H11Z" fill="#181a21" />
+        <path d="M27 43L32 51L37 43H27Z" fill="#e5e8f0" />
+        <circle cx="32" cy="27" r="10.5" fill="#e2e5ed" />
+        <path d="M21 26C21 18 26 14 32 14C39 14 43 18 43 26C41 21 37 19 32 19C26 19 23 22 21 26Z" fill="#1d1f27" />
+      </svg>
+    );
+  }
+  if (variant === 2) {
+    return (
+      <svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <radialGradient id="nlAvBg2" cx="35%" cy="25%" r="75%">
+            <stop offset="0%" stopColor="#969cab" />
+            <stop offset="100%" stopColor="#2c303c" />
+          </radialGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#nlAvBg2)" />
+        <path d="M18 30C18 18 24 13 32 13C40 13 46 18 46 30L49 52H15L18 30Z" fill="#181a21" />
+        <path d="M12 64C14 49 22 44 32 44C42 44 50 49 52 64H12Z" fill="#232630" />
+        <path d="M28 44L32 50L36 44H28Z" fill="#eef1f7" />
+        <circle cx="32" cy="28" r="9.6" fill="#e6e9f1" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 64 64" fill="none">
+      <defs>
+        <radialGradient id="nlAvBg3" cx="35%" cy="25%" r="75%">
+          <stop offset="0%" stopColor="#878d9c" />
+          <stop offset="100%" stopColor="#252934" />
+        </radialGradient>
+      </defs>
+      <rect width="64" height="64" fill="url(#nlAvBg3)" />
+      <path d="M11 64C13 48 22 43 32 43C42 43 51 48 53 64H11Z" fill="#171920" />
+      <path d="M27 43L32 52L37 43H27Z" fill="#eceff6" />
+      <circle cx="32" cy="27" r="10.2" fill="#e1e4ec" />
+      <path d="M22 25C22 17 26.5 13.5 32 13.5C37.5 13.5 42 17 42 25C39.5 20.5 36.5 19 32 19C27.5 19 24.5 20.5 22 25Z" fill="#1a1c23" />
+      <circle cx="28" cy="27.5" r="2.7" stroke="#22252f" strokeWidth="1.4" />
+      <circle cx="36" cy="27.5" r="2.7" stroke="#22252f" strokeWidth="1.4" />
+      <path d="M30.7 27.5H33.3" stroke="#22252f" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function LandingPage() {
+  // Section 2B: Tim Agent Scroll-Linked State
+  const [selectedAgentCategory, setSelectedAgentCategory] =
+    useState<AgentCategoryKey>("keuangan");
+  const agentTabRefs = useRef<Record<AgentCategoryKey, HTMLButtonElement | null>>({
+    keuangan: null,
+    pemasaran: null,
+    operasional: null,
+  });
+  const agentSectionTrackRef = useRef<HTMLDivElement | null>(null);
+  const agentStreamRef = useRef<HTMLDivElement | null>(null);
+  const agentViewportRef = useRef<HTMLDivElement | null>(null);
+
+  // Section 3: Explore Workspace State (Controls Live 3D Office)
+  const [activeModule, setActiveModule] = useState<WorkspaceModuleKey>("command");
+  const [officeZoom, setOfficeZoom] = useState(0.98);
+  const [focusPoint, setFocusPoint] = useState<FocusPoint | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+
+  // Section 6: FAQ State
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const landingRootRef = useRef<HTMLDivElement | null>(null);
+  const featuresGridRef = useRef<HTMLDivElement | null>(null);
+  const spotRafRef = useRef<number>(0);
+
+  useEffect(() => {
+    const root = landingRootRef.current;
+    if (!root) return;
+
+    const targets = Array.from(
+      root.querySelectorAll<HTMLElement>(
+        ".nl-hero-content, .nl-hero-stage, .nl-section-head, .nl-feature-card, .nl-agents-layout, .nl-viewport-frame, .nl-explore-content, .nl-step-item, .nl-marquee-shell, .nl-faq-intro, .nl-faq-list, .nl-cta-layout, .nl-footer"
+      )
+    );
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      targets.forEach((el) => el.classList.add("nl-reveal", "is-revealed"));
+      return;
+    }
+
+    let featureIdx = 0;
+    let stepIdx = 0;
+    targets.forEach((el) => {
+      el.classList.add("nl-reveal");
+      if (el.classList.contains("nl-feature-card")) {
+        el.style.setProperty("--nl-reveal-delay", `${(featureIdx % 3) * 75}ms`);
+        featureIdx += 1;
+      } else if (el.classList.contains("nl-step-item")) {
+        el.style.setProperty("--nl-reveal-delay", `${(stepIdx % 3) * 85}ms`);
+        stepIdx += 1;
+      } else if (el.classList.contains("nl-hero-stage")) {
+        el.style.setProperty("--nl-reveal-delay", "110ms");
+      }
+    });
+
+    const revealElement = (el: HTMLElement) => {
+      el.classList.add("is-revealed");
+      const clearDelay = () => {
+        el.style.removeProperty("--nl-reveal-delay");
+        el.removeEventListener("transitionend", clearDelay);
+      };
+      el.addEventListener("transitionend", clearDelay);
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            revealElement(entry.target as HTMLElement);
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
+    );
+
+    targets.forEach((el) => io.observe(el));
+
+    const heroRaf = requestAnimationFrame(() => {
+      targets
+        .filter(
+          (el) =>
+            el.classList.contains("nl-hero-content") ||
+            el.classList.contains("nl-hero-stage")
+        )
+        .forEach((el) => {
+          revealElement(el);
+          io.unobserve(el);
+        });
+    });
+
+    return () => {
+      cancelAnimationFrame(heroRaf);
+      io.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    const syncPinnedAgents = () => {
+      raf = 0;
+      const track = agentSectionTrackRef.current;
+      const stream = agentStreamRef.current;
+      const vp = agentViewportRef.current;
+      if (!track || !stream || !vp) return;
+
+      const isDesktop = window.innerWidth > 1024;
+      if (!isDesktop) {
+        stream.style.transform = "";
+        return;
+      }
+
+      const rect = track.getBoundingClientRect();
+      const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+      const scrolled = Math.min(totalScrollable, Math.max(0, -rect.top));
+      const progress = scrolled / totalScrollable;
+
+      const maxShift = Math.max(0, stream.scrollHeight - vp.clientHeight);
+      stream.style.transform = `translate3d(0, ${(-progress * maxShift).toFixed(1)}px, 0)`;
+
+      const nextKey: AgentCategoryKey =
+        progress < 0.34
+          ? "keuangan"
+          : progress < 0.68
+            ? "pemasaran"
+            : "operasional";
+      setSelectedAgentCategory((prev) => (prev === nextKey ? prev : nextKey));
+    };
+
+    const onScrollOrResize = () => {
+      if (!raf) raf = requestAnimationFrame(syncPinnedAgents);
+    };
+
+    syncPinnedAgents();
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      if (spotRafRef.current) cancelAnimationFrame(spotRafRef.current);
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, []);
+
+  const handleFeaturesPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const grid = featuresGridRef.current;
+    if (!grid) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (spotRafRef.current) cancelAnimationFrame(spotRafRef.current);
+    spotRafRef.current = requestAnimationFrame(() => {
+      grid.classList.add("is-spot-active");
+      const cards = grid.querySelectorAll<HTMLElement>(".nl-feature-card");
+      cards.forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--spot-x", `${(clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty("--spot-y", `${(clientY - rect.top).toFixed(1)}px`);
+      });
+    });
+  };
+
+  const handleFeaturesPointerLeave = () => {
+    if (spotRafRef.current) cancelAnimationFrame(spotRafRef.current);
+    featuresGridRef.current?.classList.remove("is-spot-active");
+  };
+
+  const handleSelectAgentCategory = (
+    category: AgentCategoryKey,
+    shouldFocus = false
+  ) => {
+    if (shouldFocus) {
+      agentTabRefs.current[category]?.focus();
+    }
+    setSelectedAgentCategory(category);
+
+    const track = agentSectionTrackRef.current;
+    if (track && window.innerWidth > 1024) {
+      const trackTop = window.scrollY + track.getBoundingClientRect().top;
+      const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+      const targetProgress =
+        category === "keuangan" ? 0.04 : category === "pemasaran" ? 0.5 : 0.94;
+      window.scrollTo({
+        top: trackTop + totalScrollable * targetProgress,
+        behavior: "smooth",
+      });
+      return;
+    }
+
+    document
+      .getElementById(`agentGroup-${category}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const handleAgentKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      nextIdx = (idx + 1) % AGENT_CATEGORY_KEYS.length;
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      nextIdx =
+        (idx - 1 + AGENT_CATEGORY_KEYS.length) % AGENT_CATEGORY_KEYS.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = AGENT_CATEGORY_KEYS.length - 1;
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleSelectAgentCategory(AGENT_CATEGORY_KEYS[idx]!, false);
+      return;
+    }
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      handleSelectAgentCategory(AGENT_CATEGORY_KEYS[nextIdx]!, true);
+    }
+  };
+
+  const handleSelectWorkspaceModule = (key: WorkspaceModuleKey) => {
+    setActiveModule(key);
+    const cam = WORKSPACE_MODULES[key].camera;
+    setOfficeZoom(cam.zoom);
+    setFocusPoint({
+      x: cam.x,
+      z: cam.z,
+      zoom: cam.zoom,
+      yaw: cam.yaw,
+      tick: Date.now(),
+    });
+  };
+
+  const handleFullscreen = () => {
+    const el = viewportRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const activeWorkspace = WORKSPACE_MODULES[activeModule];
+
+  return (
+    <div className="nova-landing" ref={landingRootRef}>
+      {/* ============================================================
+          SCULPTED LIQUID-CHROME & OBSIDIAN SILK WAVES (100% CODE)
+          ============================================================ */}
+      <div className="nl-bg-art" aria-hidden="true">
+        <svg className="nl-wave-top-left" viewBox="0 0 560 360" fill="none">
+          <defs>
+            <linearGradient id="nlTlFill" x1="0" y1="0" x2="460" y2="300" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3c414f" stopOpacity="0.48" />
+              <stop offset="52%" stopColor="#191b22" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nlTlRim" x1="30" y1="240" x2="430" y2="-10" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="48%" stopColor="#dfe4f0" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.04" />
+            </linearGradient>
+            <filter id="nlTlBlur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="8" />
+            </filter>
+          </defs>
+          <path d="M-20 265 C 145 250, 305 170, 425 -20 L -20 -20 Z" fill="url(#nlTlFill)" />
+          <path d="M-10 262 C 150 246, 308 166, 426 -20" stroke="url(#nlTlRim)" strokeWidth="6" filter="url(#nlTlBlur)" />
+          <path d="M-10 262 C 150 246, 308 166, 426 -20" stroke="url(#nlTlRim)" strokeWidth="1.4" />
+        </svg>
+
+        <svg className="nl-wave-hero-chrome" viewBox="0 0 1040 820" fill="none">
+          <defs>
+            <linearGradient id="nlChromeBand" x1="220" y1="680" x2="960" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0d0e12" stopOpacity="0" />
+              <stop offset="26%" stopColor="#22252e" stopOpacity="0.76" />
+              <stop offset="52%" stopColor="#697080" stopOpacity="0.8" />
+              <stop offset="72%" stopColor="#e3e7f2" stopOpacity="0.78" />
+              <stop offset="86%" stopColor="#7c8394" stopOpacity="0.58" />
+              <stop offset="100%" stopColor="#191b22" stopOpacity="0.22" />
+            </linearGradient>
+            <linearGradient id="nlChromeFold" x1="280" y1="540" x2="960" y2="260" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#090a0c" stopOpacity="0.96" />
+              <stop offset="52%" stopColor="#171920" stopOpacity="0.94" />
+              <stop offset="84%" stopColor="#3a3f4c" stopOpacity="0.54" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0.88" />
+            </linearGradient>
+            <linearGradient id="nlChromeSpec" x1="400" y1="680" x2="1000" y2="240" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="45%" stopColor="#ffffff" stopOpacity="0.38" />
+              <stop offset="78%" stopColor="#c4cad8" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nlHeroFadeGrad" x1="0" y1="0" x2="0" y2="820" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="72%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="96%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+            <mask id="nlHeroFadeMask">
+              <rect x="0" y="0" width="1120" height="820" fill="url(#nlHeroFadeGrad)" />
+            </mask>
+            <filter id="nlSoftChrome" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="16" />
+            </filter>
+            <filter id="nlRimGlow" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+          </defs>
+          <g mask="url(#nlHeroFadeMask)">
+            <path d="M 220 690 C 260 360, 560 95, 1020 120 C 1110 125, 1115 355, 960 485 C 820 605, 650 660, 500 765 C 360 795, 195 795, 220 690 Z" fill="url(#nlChromeBand)" filter="url(#nlSoftChrome)" opacity="0.76" />
+            <path d="M 245 680 C 285 375, 575 125, 1015 148 C 1085 154, 1090 350, 945 470 C 815 582, 655 640, 510 745 C 380 780, 222 775, 245 680 Z" fill="url(#nlChromeBand)" />
+            <path d="M 300 665 C 345 425, 605 205, 995 215 C 1035 218, 1025 360, 895 455 C 765 552, 615 620, 470 725 Z" fill="url(#nlChromeFold)" />
+            <path d="M 465 735 C 635 645, 845 545, 1010 345" stroke="url(#nlChromeSpec)" strokeWidth="10" strokeLinecap="round" filter="url(#nlRimGlow)" />
+          </g>
+        </svg>
+
+        <svg className="nl-wave-faq-left" viewBox="0 0 820 680" fill="none">
+          <defs>
+            <linearGradient id="nlFlRibbon" x1="80" y1="110" x2="660" y2="560" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#cfd6e6" stopOpacity="0.46" />
+              <stop offset="38%" stopColor="#585f72" stopOpacity="0.48" />
+              <stop offset="72%" stopColor="#1b1e27" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nlFlCore" x1="60" y1="210" x2="490" y2="540" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#090a0c" stopOpacity="0.92" />
+              <stop offset="65%" stopColor="#13151c" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nlFlRim" x1="50" y1="130" x2="540" y2="480" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.3" />
+              <stop offset="52%" stopColor="#cfd5e4" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="nlFlMaskGrad" cx="20%" cy="48%" r="64%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="56%" stopColor="#ffffff" stopOpacity="0.86" />
+              <stop offset="88%" stopColor="#ffffff" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </radialGradient>
+            <mask id="nlFlMask">
+              <rect x="0" y="0" width="820" height="680" fill="url(#nlFlMaskGrad)" />
+            </mask>
+            <filter id="nlFlBlur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="16" />
+            </filter>
+            <filter id="nlFlRimBlur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+          </defs>
+          <g mask="url(#nlFlMask)">
+            <path d="M -40 95 C 220 120, 440 245, 575 490 C 610 565, 415 620, 235 545 C 95 485, -10 385, -60 245 Z" fill="url(#nlFlRibbon)" filter="url(#nlFlBlur)" />
+            <path d="M -40 195 C 180 220, 360 325, 470 510 C 420 580, 240 575, 110 495 C 10 435, -35 330, -60 235 Z" fill="url(#nlFlCore)" />
+            <path d="M -20 130 C 205 162, 395 275, 515 478" stroke="url(#nlFlRim)" strokeWidth="5" strokeLinecap="round" filter="url(#nlFlRimBlur)" />
+          </g>
+        </svg>
+
+        <svg className="nl-wave-bottom-right" viewBox="0 0 920 760" fill="none">
+          <defs>
+            <linearGradient id="nlBrRibbon" x1="860" y1="120" x2="220" y2="660" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#dde3f2" stopOpacity="0.62" />
+              <stop offset="34%" stopColor="#6b7387" stopOpacity="0.6" />
+              <stop offset="68%" stopColor="#222631" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="nlBrCore" x1="850" y1="210" x2="340" y2="620" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0a0b0e" stopOpacity="0.94" />
+              <stop offset="62%" stopColor="#14161e" stopOpacity="0.82" />
+              <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="nlBrMaskGrad" cx="78%" cy="54%" r="64%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="56%" stopColor="#ffffff" stopOpacity="0.86" />
+              <stop offset="88%" stopColor="#ffffff" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </radialGradient>
+            <mask id="nlBrMask">
+              <rect x="0" y="0" width="920" height="760" fill="url(#nlBrMaskGrad)" />
+            </mask>
+          </defs>
+          <g mask="url(#nlBrMask)">
+            <path d="M 940 90 C 660 140, 420 305, 250 605 C 215 675, 425 715, 620 620 C 780 540, 895 415, 955 245 Z" fill="url(#nlBrRibbon)" filter="url(#nlLlBlur)" />
+            <path d="M 940 195 C 700 245, 505 380, 365 615 C 425 685, 625 660, 775 565 C 875 500, 930 385, 955 255 Z" fill="url(#nlBrCore)" />
+            <path d="M 915 135 C 675 188, 465 340, 315 588" stroke="url(#nlBrRim)" strokeWidth="6" strokeLinecap="round" filter="url(#nlMidRimBlur)" />
+          </g>
+        </svg>
+      </div>
+
+      <Navbar />
+
+      <main>
+        {/* ============================================================
+            SECTION 1: HERO + LIVE 3D OFFICE MODEL
+            ============================================================ */}
+        <section className="nl-hero">
+          <div className="nl-container nl-hero-grid">
+            <div className="nl-hero-content">
+              <div className="nl-kicker-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                  <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                </svg>
+                <span>Kantor AI 3D untuk UMKM</span>
+              </div>
+
+              <h1 className="nl-hero-title">
+                Kelola Bisnis UMKM
+                <br />
+                dalam Kantor <span className="nl-accent-3d">3D</span>
               </h1>
 
-              <p className="hero-subtitle">
-                <span className="sub-line">
-                  A modern platform to design, build
-                </span>
-                <span className="sub-line">and grow your ideas faster.</span>
+              <p className="nl-hero-desc">
+                Pantau keuangan, stok, daftar tugas, dan delegasikan pekerjaan
+                harian ke tim agent AI — semua dalam satu ruang kerja 3D yang
+                ringan, rapi, dan mudah digunakan.
               </p>
 
-              <div className="hero-actions">
-                <Link href="/auth" className="btn btn-primary">
-                  <span>Get Started</span>
-                  <svg
-                    className="icon-arrow"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+              <div className="nl-hero-ctas">
+                <Link href="/login" className="nl-btn nl-btn-primary">
+                  <span>Mulai Gratis</span>
+                  <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </Link>
+                <a href="#fitur" className="nl-btn nl-btn-outline">
+                  <span>Jelajahi Fitur</span>
+                </a>
+              </div>
+
+              <div className="nl-hero-trust-note">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="4 10.5 8 14.5 16 6" />
+                </svg>
+                <span>Cocok untuk usaha dagang &amp; jasa · Siap dipakai langsung di browser</span>
+              </div>
+
+              <div>
+                <a href="#fitur" className="nl-scroll-cue">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M10 4v12M10 16l-4-4M10 16l4-4" />
+                  </svg>
+                  <span>Scroll untuk menjelajahi</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Right Hero Stage — Live 3D Nova Office Model */}
+            <div className="nl-hero-stage">
+              <div className="nl-hero-office-wrap" aria-label="Pratinjau Kantor 3D Nova">
+                <LandingOfficePreview mode="hero" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 2: FITUR UNGGULAN (6 KARTU)
+            ============================================================ */}
+        <section className="nl-features-section" id="fitur">
+          <div className="nl-container">
+            <div className="nl-section-head">
+              <div className="nl-eyebrow-lines">Fitur Unggulan</div>
+              <h2 className="nl-section-title">Satu Kantor untuk Seluruh Operasional</h2>
+              <p className="nl-section-sub">
+                Dirancang khusus untuk kebutuhan nyata pemilik UMKM — dari pembukuan harian hingga otomasi tugas agent AI.
+              </p>
+            </div>
+
+            <div
+              className="nl-features-grid"
+              ref={featuresGridRef}
+              onPointerMove={handleFeaturesPointerMove}
+              onPointerLeave={handleFeaturesPointerLeave}
+            >
+              <a
+                href="#workspace"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("command")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Kantor 3D Interaktif</h3>
+                  <p className="nl-feature-desc">
+                    Pantau langsung siapa yang sedang bekerja. Meja bertanda ! menandakan keputusan yang menunggu Anda.
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="#workspace"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("command")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Command Center &amp; Persetujuan</h3>
+                  <p className="nl-feature-desc">
+                    Beri perintah lewat chat, lampirkan foto struk, dan setujui hasilnya sebelum agent bertindak.
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="#tim-agent"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("agents")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="7" width="16" height="12" rx="3" />
+                    <path d="M12 3v4M9 12h.01M15 12h.01M9.5 15.5h5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Katalog AI Agent</h3>
+                  <p className="nl-feature-desc">
+                    Aktifkan agent keuangan, operasional, dan pemasaran sesuai kebutuhan usaha Anda.
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="#workspace"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("finance")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+                    <path d="M16 12h5M7 15h4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Keuangan &amp; Laporan</h3>
+                  <p className="nl-feature-desc">
+                    Catat pemasukan dan pengeluaran, lalu lihat omzet dan laba bersih dalam satu ringkasan.
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="#workspace"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("stock")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                    <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+                    <path d="M10 12h4" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Produk &amp; Stok</h3>
+                  <p className="nl-feature-desc">
+                    Kelola daftar produk dan jumlah stok, dengan peringatan saat stok menipis. Kolom stok boleh dikosongkan untuk usaha jasa.
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="#workspace"
+                className="nl-feature-card"
+                onClick={() => handleSelectWorkspaceModule("finance")}
+              >
+                <div className="nl-feature-head">
+                  <svg className="nl-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <path d="M12 18v-6M9 15l3 3 3-3" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="nl-feature-title">Arsip Hasil Kerja AI</h3>
+                  <p className="nl-feature-desc">
+                    Simpan caption, gambar, dan dokumen buatan agent, lalu unduh atau salin kapan saja.
+                  </p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 2B: TIM AGENT (PINNED STAGE + FADE STREAM)
+            ============================================================ */}
+        <section
+          className="nl-agents-section"
+          id="tim-agent"
+          ref={agentSectionTrackRef}
+        >
+          <div className="nl-agents-sticky-stage">
+            <div className="nl-agents-bg" aria-hidden="true">
+              <div className="nl-agents-bg-grid" />
+              <svg className="nl-agents-wave" viewBox="0 0 1200 720" fill="none">
+                <defs>
+                  <linearGradient id="nlAgRibbon" x1="120" y1="540" x2="1080" y2="120" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#8f97ab" stopOpacity="0.22" />
+                    <stop offset="45%" stopColor="#3a3f4e" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+                  </linearGradient>
+                  <linearGradient id="nlAgRim" x1="160" y1="520" x2="1060" y2="140" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+                    <stop offset="45%" stopColor="#dce2f0" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                  </linearGradient>
+                  <radialGradient id="nlAgMaskGrad" cx="56%" cy="50%" r="54%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                    <stop offset="68%" stopColor="#ffffff" stopOpacity="0.55" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                  </radialGradient>
+                  <mask id="nlAgMask">
+                    <rect x="0" y="0" width="1200" height="720" fill="url(#nlAgMaskGrad)" />
+                  </mask>
+                </defs>
+                <g mask="url(#nlAgMask)">
+                  <path
+                    d="M -60 560 C 260 510, 480 390, 720 250 C 900 145, 1080 95, 1260 80 L 1260 220 C 1060 235, 890 290, 710 395 C 480 530, 260 635, -60 660 Z"
+                    fill="url(#nlAgRibbon)"
+                  />
+                  <path
+                    d="M -40 565 C 265 512, 485 392, 722 252 C 902 146, 1080 96, 1255 82"
+                    stroke="url(#nlAgRim)"
+                    strokeWidth="2"
+                  />
+                </g>
+              </svg>
+            </div>
+
+            <div className="nl-container">
+              <div className="nl-section-head nl-agents-head">
+                <div className="nl-eyebrow-lines">Tim Agent</div>
+                <h2 className="nl-section-title">Tim Agent untuk Setiap Divisi Usaha</h2>
+                <p className="nl-section-sub">
+                  Aktifkan hanya agent yang Anda butuhkan. Setiap agent meminta persetujuan Anda sebelum bertindak.
+                </p>
+              </div>
+
+              <div className="nl-agents-layout">
+              <div
+                className="nl-agents-tabs"
+                role="tablist"
+                aria-label="Kategori Tim Agent"
+                aria-orientation="vertical"
+              >
+                <button
+                  ref={(el) => {
+                    agentTabRefs.current.keuangan = el;
+                  }}
+                  type="button"
+                  className={`nl-agent-tab${selectedAgentCategory === "keuangan" ? " is-active" : ""}`}
+                  id="agentTab-keuangan"
+                  role="tab"
+                  aria-selected={selectedAgentCategory === "keuangan"}
+                  aria-controls="agentGroup-keuangan"
+                  tabIndex={selectedAgentCategory === "keuangan" ? 0 : -1}
+                  onClick={() => handleSelectAgentCategory("keuangan")}
+                  onKeyDown={(e) => handleAgentKeyDown(e, 0)}
+                >
+                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+                    <path d="M16 12h5M7 15h4" />
+                  </svg>
+                  <span className="nl-agent-tab-body">
+                    <span className="nl-agent-tab-title">Keuangan</span>
+                    <span className="nl-agent-tab-desc">
+                      Pencatatan transaksi dan laporan usaha Anda.
+                    </span>
+                  </span>
+                </button>
 
                 <button
+                  ref={(el) => {
+                    agentTabRefs.current.pemasaran = el;
+                  }}
                   type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setActiveDialog("see-demo")}
+                  className={`nl-agent-tab${selectedAgentCategory === "pemasaran" ? " is-active" : ""}`}
+                  id="agentTab-pemasaran"
+                  role="tab"
+                  aria-selected={selectedAgentCategory === "pemasaran"}
+                  aria-controls="agentGroup-pemasaran"
+                  tabIndex={selectedAgentCategory === "pemasaran" ? 0 : -1}
+                  onClick={() => handleSelectAgentCategory("pemasaran")}
+                  onKeyDown={(e) => handleAgentKeyDown(e, 1)}
                 >
-                  <span>See Demo</span>
-                  <svg
-                    className="icon-play"
-                    viewBox="0 0 12 14"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M1.2 1.65C1.2 0.98 1.93 0.57 2.5 0.91L10.85 6.26C11.38 6.6 11.38 7.4 10.85 7.74L2.5 13.09C1.93 13.43 1.2 13.02 1.2 12.35V1.65Z"
-                      fill="currentColor"
-                    />
+                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+                  </svg>
+                  <span className="nl-agent-tab-body">
+                    <span className="nl-agent-tab-title">Pemasaran</span>
+                    <span className="nl-agent-tab-desc">
+                      Materi promosi dan komunikasi dengan pelanggan.
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  ref={(el) => {
+                    agentTabRefs.current.operasional = el;
+                  }}
+                  type="button"
+                  className={`nl-agent-tab${selectedAgentCategory === "operasional" ? " is-active" : ""}`}
+                  id="agentTab-operasional"
+                  role="tab"
+                  aria-selected={selectedAgentCategory === "operasional"}
+                  aria-controls="agentGroup-operasional"
+                  tabIndex={selectedAgentCategory === "operasional" ? 0 : -1}
+                  onClick={() => handleSelectAgentCategory("operasional")}
+                  onKeyDown={(e) => handleAgentKeyDown(e, 2)}
+                >
+                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                    <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+                    <path d="M10 12h4" />
+                  </svg>
+                  <span className="nl-agent-tab-body">
+                    <span className="nl-agent-tab-title">Operasional</span>
+                    <span className="nl-agent-tab-desc">
+                      Pemantauan stok dan analisis penjualan.
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              <div
+                className="nl-agents-viewport"
+                ref={agentViewportRef}
+                aria-label="Daftar profil Tim Agent"
+              >
+                <div className="nl-agents-stream" ref={agentStreamRef}>
+                  {TIM_AGENT_GROUPS.map((group) => (
+                    <div
+                      key={group.key}
+                      id={`agentGroup-${group.key}`}
+                      className="nl-agent-group"
+                      data-agent-category={group.key}
+                    >
+                      {group.agents.map((item) => (
+                        <article
+                          key={item.id}
+                          className={`nl-agent-profile-card ${item.active ? "nl-agent-profile-card--active" : "nl-agent-profile-card--soon"}`}
+                          aria-disabled={!item.active || undefined}
+                        >
+                          <div className="nl-agent-profile-top">
+                            <span
+                              className={`nl-agent-badge ${item.active ? "nl-agent-badge--active" : "nl-agent-badge--soon"}`}
+                            >
+                              {item.active && (
+                                <span className="nl-agent-badge-dot" aria-hidden="true" />
+                              )}
+                              {item.status}
+                            </span>
+                            <span className="nl-agent-profile-division">
+                              {item.divisionLabel}
+                            </span>
+                          </div>
+
+                          <div className="nl-agent-portrait">
+                            <AgentFacePortrait id={item.id} color={item.color} />
+                          </div>
+
+                          <div className="nl-agent-profile-body">
+                            <h3 className="nl-agent-profile-name">{item.name}</h3>
+                            <p className="nl-agent-profile-task">{item.task}</p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 3: EXPLORE WORKSPACE (LIVE INTERACTIVE 3D OFFICE)
+            ============================================================ */}
+        <section className="nl-explore-section" id="workspace">
+          <svg className="nl-wave-mid-right" viewBox="0 0 680 620" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="nlMidSilk" x1="650" y1="80" x2="220" y2="480" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#8b92a4" stopOpacity="0.48" />
+                <stop offset="32%" stopColor="#404554" stopOpacity="0.52" />
+                <stop offset="68%" stopColor="#191b22" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlMidCore" x1="640" y1="150" x2="310" y2="490" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#0a0b0e" stopOpacity="0.92" />
+                <stop offset="60%" stopColor="#111319" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlMidRim" x1="660" y1="95" x2="290" y2="455" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.24" />
+                <stop offset="48%" stopColor="#cfd5e2" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+              <radialGradient id="nlMidMaskGrad" cx="84%" cy="40%" r="64%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="56%" stopColor="#ffffff" stopOpacity="0.88" />
+                <stop offset="86%" stopColor="#ffffff" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </radialGradient>
+              <mask id="nlMidMask">
+                <rect x="0" y="0" width="680" height="620" fill="url(#nlMidMaskGrad)" />
+              </mask>
+              <filter id="nlMidBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="14" />
+              </filter>
+              <filter id="nlMidRimBlurExp" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" />
+              </filter>
+            </defs>
+            <g mask="url(#nlMidMask)">
+              <path d="M 700 60 C 500 95, 340 210, 265 430 C 235 510, 390 540, 520 465 C 625 405, 690 315, 720 190 Z" fill="url(#nlMidSilk)" filter="url(#nlMidBlur)" />
+              <path d="M 700 145 C 535 180, 405 275, 345 450 C 375 515, 515 510, 615 430 C 675 380, 710 295, 720 200 Z" fill="url(#nlMidCore)" />
+              <path d="M 685 92 C 510 130, 372 232, 300 412" stroke="url(#nlMidRim)" strokeWidth="5" strokeLinecap="round" filter="url(#nlMidRimBlurExp)" />
+            </g>
+          </svg>
+          <div className="nl-container nl-explore-grid">
+            <div className="nl-viewport-frame" ref={viewportRef}>
+              <div className="nl-hud-brand-pill">
+                <svg viewBox="0 0 38 26" fill="currentColor" aria-hidden="true">
+                  <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" />
+                  <path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" />
+                </svg>
+                <div className="nl-hud-pill-meta">
+                  <span>Nova</span>
+                  <span className="nl-hud-pill-divider" aria-hidden="true" />
+                  <span className="nl-hud-pill-module">
+                    {activeWorkspace.label}
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className="nl-hud-dock"
+                role="toolbar"
+                aria-label="Pilih modul workspace"
+              >
+                <button
+                  type="button"
+                  className={`nl-hud-btn${activeModule === "command" ? " is-active" : ""}`}
+                  title="Command Center 3D"
+                  aria-label="Command Center 3D"
+                  onClick={() => handleSelectWorkspaceModule("command")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`nl-hud-btn${activeModule === "agents" ? " is-active" : ""}`}
+                  title="Katalog AI Agent"
+                  aria-label="Katalog AI Agent"
+                  onClick={() => handleSelectWorkspaceModule("agents")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="7" width="16" height="12" rx="3" />
+                    <path d="M12 3v4M9 12h.01M15 12h.01M9.5 15.5h5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`nl-hud-btn${activeModule === "finance" ? " is-active" : ""}`}
+                  title="Keuangan & Arsip"
+                  aria-label="Keuangan & Arsip"
+                  onClick={() => handleSelectWorkspaceModule("finance")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M17 7h4v4" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`nl-hud-btn${activeModule === "stock" ? " is-active" : ""}`}
+                  title="Produk & Stok"
+                  aria-label="Produk & Stok"
+                  onClick={() => handleSelectWorkspaceModule("stock")}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="4" rx="1" />
+                    <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+                    <path d="M10 12h4" />
                   </svg>
                 </button>
               </div>
-            </section>
-          </main>
-        </div>
-      </div>
 
-      <LandingDialogs
-        activeDialog={activeDialog}
-        onClose={() => setActiveDialog(null)}
-      />
+              <div className="nl-viewport-office-wrap">
+                <LandingOfficePreview
+                  mode="explore"
+                  externalZoom={officeZoom}
+                  focusPoint={focusPoint}
+                />
+              </div>
+
+              <div className="nl-hud-zoom" role="group" aria-label="Kontrol zoom">
+                <button
+                  type="button"
+                  className="nl-hud-btn"
+                  title="Perbesar"
+                  aria-label="Perbesar"
+                  onClick={() =>
+                    setOfficeZoom((z) => Math.min(2.6, +(z + 0.25).toFixed(2)))
+                  }
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <line x1="10" y1="5" x2="10" y2="15" />
+                    <line x1="5" y1="10" x2="15" y2="10" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="nl-hud-btn"
+                  title="Perkecil"
+                  aria-label="Perkecil"
+                  onClick={() =>
+                    setOfficeZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)))
+                  }
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <line x1="5" y1="10" x2="15" y2="10" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="nl-hud-btn"
+                  title="Layar penuh"
+                  aria-label="Layar penuh"
+                  onClick={handleFullscreen}
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="nl-explore-content">
+              <span className="nl-kicker">Explore Workspace</span>
+
+              <div
+                className="nl-explore-tabs"
+                role="tablist"
+                aria-label="Pilih detail modul"
+              >
+                {(
+                  ["command", "agents", "finance", "stock"] as WorkspaceModuleKey[]
+                ).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`nl-explore-tab${activeModule === key ? " is-active" : ""}`}
+                    role="tab"
+                    aria-selected={activeModule === key}
+                    onClick={() => handleSelectWorkspaceModule(key)}
+                  >
+                    {WORKSPACE_MODULES[key].tabLabel}
+                  </button>
+                ))}
+              </div>
+
+              <h2 className="nl-explore-title">
+                {activeWorkspace.titleLine1}
+                <br />
+                {activeWorkspace.titleLine2}
+              </h2>
+
+              <p className="nl-explore-desc">{activeWorkspace.desc}</p>
+
+              <ul className="nl-check-list">
+                {activeWorkspace.checks.map((check) => (
+                  <li key={check}>
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="4 10.5 8 14.5 16 6" />
+                    </svg>
+                    <span>{check}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link href="/login" className="nl-btn nl-btn-primary">
+                <span>Mulai Sekarang</span>
+                <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+
+            <svg className="nl-float-cube nl-float-cube--explore" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="nlEcTop" x1="20" y1="16" x2="100" y2="62" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.52" />
+                  <stop offset="48%" stopColor="#8b92a3" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#2c303a" stopOpacity="0.24" />
+                </linearGradient>
+                <linearGradient id="nlEcLeft" x1="16" y1="42" x2="60" y2="108" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#393e4b" stopOpacity="0.88" />
+                  <stop offset="100%" stopColor="#0d0e12" stopOpacity="0.96" />
+                </linearGradient>
+                <linearGradient id="nlEcRight" x1="60" y1="42" x2="106" y2="106" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#8e95a6" stopOpacity="0.62" />
+                  <stop offset="45%" stopColor="#363a46" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#13151b" stopOpacity="0.96" />
+                </linearGradient>
+              </defs>
+              <path d="M60 12L104 37.5L60 63L16 37.5L60 12Z" fill="url(#nlEcTop)" stroke="rgba(255,255,255,0.44)" strokeWidth="1.2" />
+              <path d="M16 37.5L60 63V110L16 84.5V37.5Z" fill="url(#nlEcLeft)" stroke="rgba(255,255,255,0.14)" strokeWidth="1.1" />
+              <path d="M104 37.5L60 63V110L104 84.5V37.5Z" fill="url(#nlEcRight)" stroke="rgba(255,255,255,0.22)" strokeWidth="1.1" />
+              <path d="M60 63V109" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
+            </svg>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 4: CARA KERJA
+            ============================================================ */}
+        <section className="nl-steps-section" id="cara-kerja">
+          <svg className="nl-wave-lower-left" viewBox="0 0 780 680" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="nlLlRibbon" x1="80" y1="120" x2="620" y2="560" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#9ca4b8" stopOpacity="0.46" />
+                <stop offset="38%" stopColor="#484e60" stopOpacity="0.48" />
+                <stop offset="74%" stopColor="#191b22" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlLlCore" x1="60" y1="210" x2="490" y2="540" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#090a0c" stopOpacity="0.92" />
+                <stop offset="65%" stopColor="#13151c" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlLlRim" x1="50" y1="130" x2="540" y2="480" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.3" />
+                <stop offset="52%" stopColor="#cfd5e4" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+              <radialGradient id="nlLlMaskGrad" cx="22%" cy="46%" r="64%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="58%" stopColor="#ffffff" stopOpacity="0.86" />
+                <stop offset="88%" stopColor="#ffffff" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </radialGradient>
+              <mask id="nlLlMask">
+                <rect x="0" y="0" width="780" height="680" fill="url(#nlLlMaskGrad)" />
+              </mask>
+              <filter id="nlLlBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="16" />
+              </filter>
+              <filter id="nlLlRimBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" />
+              </filter>
+            </defs>
+            <g mask="url(#nlLlMask)">
+              <path d="M -40 110 C 210 130, 410 245, 535 470 C 570 545, 385 605, 220 535 C 90 480, -10 380, -60 250 Z" fill="url(#nlLlRibbon)" filter="url(#nlLlBlur)" />
+              <path d="M -40 205 C 165 225, 335 320, 435 495 C 390 565, 225 565, 105 490 C 10 430, -35 330, -60 240 Z" fill="url(#nlLlCore)" />
+              <path d="M -20 140 C 195 168, 372 275, 480 462" stroke="url(#nlLlRim)" strokeWidth="4.5" strokeLinecap="round" filter="url(#nlLlRimBlur)" />
+            </g>
+          </svg>
+          <div className="nl-container">
+            <div className="nl-section-head">
+              <div className="nl-eyebrow-lines">Cara Kerja</div>
+              <h2 className="nl-section-title">Siap Dipakai dalam Hitungan Menit</h2>
+              <p className="nl-section-sub">
+                Tanpa instalasi rumit. Dari masuk pertama kali hingga kantor AI siap beroperasi hanya butuh tiga langkah singkat.
+              </p>
+            </div>
+
+            <div className="nl-steps-grid">
+              <article className="nl-step-item">
+                <svg className="nl-step-art" viewBox="0 0 320 164" fill="none" aria-hidden="true">
+                  <rect x="26" y="10" width="268" height="144" rx="14" fill="#101217" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                  <circle cx="42" cy="24" r="2.6" fill="rgba(255,255,255,0.18)" />
+                  <circle cx="51" cy="24" r="2.6" fill="rgba(255,255,255,0.12)" />
+                  <circle cx="60" cy="24" r="2.6" fill="rgba(255,255,255,0.12)" />
+                  <line x1="26" y1="36" x2="294" y2="36" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+                  <text x="42" y="54" fill="#ffffff" fontSize="10.5" fontWeight="700">Buat Akun Nova</text>
+                  <rect x="42" y="62" width="134" height="20" rx="6" fill="#171920" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+                  <text x="50" y="75" fill="#9ea5b5" fontSize="8.5">owner@usaha.id</text>
+                  <rect x="42" y="87" width="134" height="20" rx="6" fill="#171920" stroke="rgba(255,255,255,0.12)" strokeWidth="0.9" />
+                  <circle cx="52" cy="97" r="2" fill="#c7ccd9" />
+                  <circle cx="59" cy="97" r="2" fill="#c7ccd9" />
+                  <circle cx="66" cy="97" r="2" fill="#c7ccd9" />
+                  <circle cx="73" cy="97" r="2" fill="#c7ccd9" />
+                  <circle cx="80" cy="97" r="2" fill="#c7ccd9" />
+                  <circle cx="87" cy="97" r="2" fill="#c7ccd9" />
+                  <rect x="42" y="114" width="134" height="22" rx="11" fill="#f5f6f9" />
+                  <text x="80" y="128" fill="#0e1014" fontSize="8.5" fontWeight="700">Daftar &amp; Masuk</text>
+                  <path d="M150 130L154 144L158 139L164 141L150 130Z" fill="#ffffff" stroke="#0d0e12" strokeWidth="1" strokeLinejoin="round" />
+                  <rect x="190" y="44" width="92" height="98" rx="9" fill="#15171e" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                  <path d="M236 72L274 88L236 106L198 88L236 72Z" fill="#232632" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+                  <path d="M214 87L236 78L258 87L236 96L214 87Z" fill="#3a4052" />
+                  <rect x="216" y="54" width="40" height="14" rx="3" fill="#0d0f14" stroke="rgba(143,168,255,0.34)" strokeWidth="0.8" />
+                  <path d="M222 64L230 60L238 62L249 57" stroke="#8be2b4" strokeWidth="1.3" strokeLinecap="round" />
+                  <text x="206" y="126" fill="#a8adb9" fontSize="7.8" fontWeight="500">Ruang 3D Siap</text>
+                </svg>
+                <div className="nl-step-meta">
+                  <span className="nl-step-num">01</span>
+                  <span className="nl-step-line" aria-hidden="true" />
+                </div>
+                <h3 className="nl-step-title">Buat Akun &amp; Masuk</h3>
+                <p className="nl-step-desc">
+                  Buat akun baru dengan email dalam 30 detik, lalu langsung masuk ke ruang kerja Nova untuk mulai menyiapkan usaha Anda.
+                </p>
+              </article>
+
+              <article className="nl-step-item">
+                <svg className="nl-step-art" viewBox="0 0 320 164" fill="none" aria-hidden="true">
+                  <rect x="26" y="10" width="268" height="144" rx="14" fill="#101217" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                  <text x="42" y="29" fill="#9ea5b5" fontSize="8.2" fontWeight="600">SETUP PROFIL USAHA</text>
+                  <line x1="26" y1="38" x2="294" y2="38" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+                  <rect x="42" y="47" width="236" height="22" rx="6" fill="#171920" stroke="rgba(255,255,255,0.15)" strokeWidth="0.9" />
+                  <text x="51" y="61" fill="#ffffff" fontSize="9" fontWeight="600">Kedai Kopi Senja</text>
+                  <text x="234" y="61" fill="#8be2b4" fontSize="7.8" fontWeight="600">Aktif</text>
+                  <rect x="42" y="77" width="114" height="64" rx="9" fill="#191c25" stroke="rgba(255,255,255,0.34)" strokeWidth="1.1" />
+                  <text x="52" y="94" fill="#ffffff" fontSize="9.5" fontWeight="700">Bisnis Dagang</text>
+                  <circle cx="142" cy="90" r="6" fill="#f5f6f9" />
+                  <path d="M139 90L141.2 92.2L145.2 88" stroke="#0e1014" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  <rect x="52" y="104" width="44" height="14" rx="4" fill="#232734" />
+                  <text x="57" y="114" fill="#d7dce8" fontSize="7.5">Keuangan</text>
+                  <rect x="100" y="104" width="32" height="14" rx="4" fill="rgba(139,226,180,0.16)" stroke="rgba(139,226,180,0.42)" strokeWidth="0.7" />
+                  <text x="107" y="114" fill="#8be2b4" fontSize="7.5" fontWeight="600">Stok</text>
+                  <rect x="52" y="122" width="34" height="13" rx="4" fill="#232734" />
+                  <text x="58" y="131.5" fill="#d7dce8" fontSize="7.5">Tugas</text>
+                  <rect x="164" y="77" width="114" height="64" rx="9" fill="#13151b" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                  <text x="174" y="94" fill="#b4b9c6" fontSize="9.5" fontWeight="600">Bisnis Jasa</text>
+                  <circle cx="264" cy="90" r="5.5" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+                  <rect x="174" y="104" width="44" height="14" rx="4" fill="#1c1f29" />
+                  <text x="179" y="114" fill="#9ea5b5" fontSize="7.5">Keuangan</text>
+                  <rect x="222" y="104" width="34" height="14" rx="4" fill="#1c1f29" />
+                  <text x="228" y="114" fill="#9ea5b5" fontSize="7.5">Tugas</text>
+                  <text x="174" y="132" fill="#7c8291" fontSize="7.4">Tanpa menu stok</text>
+                </svg>
+                <div className="nl-step-meta">
+                  <span className="nl-step-num">02</span>
+                  <span className="nl-step-line" aria-hidden="true" />
+                </div>
+                <h3 className="nl-step-title">Setup Profil Usaha</h3>
+                <p className="nl-step-desc">
+                  Isi nama usaha dan pilih jenis bisnis Dagang atau Jasa. Nova menyesuaikan modul keuangan, stok, dan tampilan dasbor Anda.
+                </p>
+              </article>
+
+              <article className="nl-step-item">
+                <svg className="nl-step-art" viewBox="0 0 320 164" fill="none" aria-hidden="true">
+                  <rect x="26" y="10" width="268" height="144" rx="14" fill="#101217" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+                  <text x="42" y="29" fill="#ffffff" fontSize="8.6" fontWeight="700">Command Center &amp; Agent</text>
+                  <rect x="216" y="17" width="64" height="18" rx="9" fill="#f5f6f9" />
+                  <text x="227" y="29" fill="#0e1014" fontSize="7.8" fontWeight="700">Buka Arsip</text>
+                  <line x1="26" y1="41" x2="294" y2="41" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+                  <rect x="40" y="50" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+                  <rect x="49" y="57" width="13" height="13" rx="4" fill="#2a9d8f" fillOpacity="0.22" stroke="#2a9d8f" strokeOpacity="0.6" strokeWidth="0.8" />
+                  <text x="69" y="66.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Kasir · Catatan penjualan</text>
+                  <text x="242" y="66.5" fill="#8be2b4" fontSize="7.8" fontWeight="600">Selesai</text>
+                  <rect x="40" y="83" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+                  <rect x="49" y="90" width="13" height="13" rx="4" fill="#e4572e" fillOpacity="0.22" stroke="#e4572e" strokeOpacity="0.6" strokeWidth="0.8" />
+                  <text x="69" y="99.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Gudang · Pantau stok produk</text>
+                  <text x="244" y="99.5" fill="#8fa8ff" fontSize="7.8" fontWeight="600">Aktif</text>
+                  <rect x="40" y="116" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+                  <rect x="49" y="123" width="13" height="13" rx="4" fill="#ec4899" fillOpacity="0.22" stroke="#ec4899" strokeOpacity="0.6" strokeWidth="0.8" />
+                  <text x="69" y="132.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Copywriter · Caption promo</text>
+                  <text x="236" y="132.5" fill="#a8adb9" fontSize="7.8" fontWeight="600">Tersimpan</text>
+                </svg>
+                <div className="nl-step-meta">
+                  <span className="nl-step-num">03</span>
+                  <span className="nl-step-line" aria-hidden="true" />
+                </div>
+                <h3 className="nl-step-title">Aktifkan Agent AI &amp; Pantau</h3>
+                <p className="nl-step-desc">
+                  Jalankan operasional dari Kantor 3D, berikan perintah ke agent AI, dan tinjau hasil kerjanya sebelum disetujui.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 5: TESTIMONIALS
+            ============================================================ */}
+        <section className="nl-testimonials-section" id="testimoni">
+          <svg className="nl-wave-testi-right" viewBox="0 0 780 660" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="nlTrRibbon" x1="740" y1="80" x2="180" y2="560" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#c4ccde" stopOpacity="0.48" />
+                <stop offset="36%" stopColor="#585f72" stopOpacity="0.52" />
+                <stop offset="72%" stopColor="#1c1f28" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlTrCore" x1="730" y1="170" x2="290" y2="540" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#0a0b0e" stopOpacity="0.94" />
+                <stop offset="62%" stopColor="#14161e" stopOpacity="0.78" />
+                <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nlBrRim" x1="880" y1="165" x2="290" y2="610" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.34" />
+                <stop offset="48%" stopColor="#d2d8e6" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+              <radialGradient id="nlTrMaskGrad" cx="82%" cy="46%" r="64%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="58%" stopColor="#ffffff" stopOpacity="0.86" />
+                <stop offset="88%" stopColor="#ffffff" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </radialGradient>
+              <mask id="nlTrMask">
+                <rect x="0" y="0" width="780" height="660" fill="url(#nlTrMaskGrad)" />
+              </mask>
+              <filter id="nlTrBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="16" />
+              </filter>
+              <filter id="nlTrRimBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" />
+              </filter>
+            </defs>
+            <g mask="url(#nlTrMask)">
+              <path d="M 800 70 C 560 115, 360 250, 235 510 C 200 585, 390 610, 565 520 C 690 455, 775 350, 815 195 Z" fill="url(#nlTrRibbon)" filter="url(#nlTrBlur)" />
+              <path d="M 800 165 C 600 205, 435 320, 335 525 C 385 585, 555 565, 675 480 C 750 425, 795 330, 815 215 Z" fill="url(#nlTrCore)" />
+              <path d="M 780 110 C 575 155, 400 285, 290 495" stroke="url(#nlBrRim)" strokeWidth="5" strokeLinecap="round" filter="url(#nlTrRimBlur)" />
+            </g>
+          </svg>
+          <div className="nl-container">
+            <div className="nl-section-head">
+              <h2 className="nl-section-title nl-section-title-lined">
+                Apa Kata Mereka?
+              </h2>
+              <p className="nl-section-sub">
+                Dipercaya pemilik UMKM di berbagai bidang usaha di seluruh Indonesia.
+              </p>
+            </div>
+          </div>
+
+          <div className="nl-marquee-shell">
+            <div className="nl-marquee-row">
+              <div className="nl-marquee-track nl-marquee-track--left">
+                {[0, 1].map((copyIdx) => (
+                  <div
+                    className="nl-marquee-group"
+                    key={`r1-g-${copyIdx}`}
+                    aria-hidden={copyIdx === 1 || undefined}
+                  >
+                    {[...TESTIMONIALS_ROW_1, ...TESTIMONIALS_ROW_2].map((t) => (
+                      <article className="nl-marquee-card" key={`${t.id}-r1-${copyIdx}`}>
+                        <div className="nl-author-wrap">
+                          <div className="nl-avatar-circle" aria-hidden="true">
+                            <TestimonialAvatar variant={t.avatarVariant} />
+                          </div>
+                          <div className="nl-author-meta">
+                            <div className="nl-author-name">{t.name}</div>
+                            <div className="nl-author-role">{t.handle}</div>
+                          </div>
+                        </div>
+                        <p className="nl-testimonial-quote">&ldquo;{t.quote}&rdquo;</p>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="nl-marquee-row">
+              <div className="nl-marquee-track nl-marquee-track--right">
+                {[0, 1].map((copyIdx) => (
+                  <div
+                    className="nl-marquee-group"
+                    key={`r2-g-${copyIdx}`}
+                    aria-hidden={copyIdx === 1 || undefined}
+                  >
+                    {[...TESTIMONIALS_ROW_2, ...TESTIMONIALS_ROW_1].map((t) => (
+                      <article className="nl-marquee-card" key={`${t.id}-r2-${copyIdx}`}>
+                        <div className="nl-author-wrap">
+                          <div className="nl-avatar-circle" aria-hidden="true">
+                            <TestimonialAvatar variant={t.avatarVariant} />
+                          </div>
+                          <div className="nl-author-meta">
+                            <div className="nl-author-name">{t.name}</div>
+                            <div className="nl-author-role">{t.handle}</div>
+                          </div>
+                        </div>
+                        <p className="nl-testimonial-quote">&ldquo;{t.quote}&rdquo;</p>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 6: FAQ + 3D HELP-DESK AVATAR
+            ============================================================ */}
+        <section className="nl-faq-section" id="faq">
+          <div className="nl-container nl-faq-layout">
+            <div className="nl-faq-intro">
+              <span className="nl-kicker">FAQ</span>
+              <h2 className="nl-section-title">Pertanyaan yang Sering Diajukan</h2>
+              <p className="nl-faq-intro-desc">
+                Jawaban singkat untuk hal-hal yang paling sering ditanyakan pemilik usaha sebelum mulai memakai Nova.
+              </p>
+
+              <FaqHelpDesk3D />
+            </div>
+
+            <div className="nl-faq-list">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaqIndex === idx;
+                return (
+                  <div
+                    key={item.question}
+                    className={`nl-faq-item${isOpen ? " is-open" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className="nl-faq-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setOpenFaqIndex((cur) => (cur === idx ? null : idx))
+                      }
+                    >
+                      <span>{item.question}</span>
+                      <span className="nl-faq-plus" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="10" y1="4" x2="10" y2="16" />
+                          <line x1="4" y1="10" x2="16" y2="10" />
+                        </svg>
+                      </span>
+                    </button>
+                    <div className="nl-faq-panel">
+                      <div className="nl-faq-panel-inner">
+                        <p className="nl-faq-answer">{item.answer}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 7: FINAL CTA + 3D MEETING ROOM
+            ============================================================ */}
+        <section className="nl-cta-section" id="mulai">
+          <svg
+            className="nl-cta-grid-bg"
+            viewBox="0 0 1280 420"
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="nlCtaGridFade" x1="0" y1="0" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+                <stop offset="48%" stopColor="#ffffff" stopOpacity="0.06" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <g stroke="url(#nlCtaGridFade)" strokeWidth="1">
+              <path d="M-80 280L480 0M80 420L760 80M320 420L1040 60M580 420L1320 50M860 420L1380 160" />
+              <path d="M1360 280L800 0M1200 420L520 80M960 420L240 60M700 420L-40 50M420 420L-100 160" />
+            </g>
+          </svg>
+
+          <div className="nl-container nl-cta-layout">
+            <div className="nl-cta-copy">
+              <span className="nl-kicker">Siap Kelola Usaha Lebih Ringan?</span>
+              <h2 className="nl-cta-title">
+                Bangun Kantor AI untuk Usaha Anda Hari Ini
+              </h2>
+              <p className="nl-cta-sub">
+                Mulai gratis dalam hitungan menit dan siapkan ruang kerja 3D Nova untuk operasional usaha Anda.
+              </p>
+              <div className="nl-cta-actions">
+                <Link href="/login" className="nl-btn nl-btn-primary">
+                  <span>Mulai Gratis Sekarang</span>
+                  <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
+                <Link href="/login" className="nl-btn nl-btn-outline">
+                  <span>Masuk</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="nl-cta-visual">
+              <CtaMeetingRoom3D />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ============================================================
+          SECTION 8: FOOTER
+          ============================================================ */}
+      <footer className="nl-footer">
+        <div className="nl-container">
+          <div className="nl-footer-top">
+            <div className="nl-footer-brand-col">
+              <a href="#beranda" className="nl-brand">
+                <svg className="nl-brand-icon" viewBox="0 0 38 26" fill="currentColor" aria-hidden="true">
+                  <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" />
+                  <path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" />
+                </svg>
+                <span>Nova</span>
+              </a>
+              <p className="nl-footer-tagline">
+                Kelola usaha UMKM lebih ringan bersama tim agent AI.
+              </p>
+            </div>
+
+            <ul className="nl-footer-nav" aria-label="Tautan footer">
+              <li><a href="#beranda">Beranda</a></li>
+              <li><a href="#fitur">Fitur</a></li>
+              <li><a href="#tim-agent">Tim Agent</a></li>
+              <li><a href="#workspace">Workspace</a></li>
+              <li><a href="#cara-kerja">Cara Kerja</a></li>
+              <li><a href="#faq">FAQ</a></li>
+            </ul>
+
+            <div className="nl-footer-socials" aria-label="Media sosial">
+              <a href="#faq" className="nl-social-icon-link" aria-label="YouTube">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+                </svg>
+              </a>
+              <a href="#faq" className="nl-social-icon-link" aria-label="Discord">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9.1-.2 13.6.2 18.1a20 20 0 0 0 6 3 14.5 14.5 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-1c.2-.1.3-.3.5-.4a14 14 0 0 0 12 0c.2.1.3.3.5.4a12.8 12.8 0 0 1-2 1 14.5 14.5 0 0 0 1.3 2.1 20 20 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.7zM8.1 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z" />
+                </svg>
+              </a>
+              <a href="#faq" className="nl-social-icon-link" aria-label="Instagram">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+                  <circle cx="12" cy="12" r="4.2" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+              <a href="#faq" className="nl-social-icon-link" aria-label="X">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div className="nl-footer-bottom">
+            <span>&copy; 2025 Nova. All rights reserved.</span>
+            <div className="nl-footer-legal">
+              <a href="#faq">Kebijakan Privasi</a>
+              <span className="nl-footer-sep">|</span>
+              <a href="#faq">Syarat &amp; Ketentuan</a>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

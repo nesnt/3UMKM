@@ -11,17 +11,28 @@ import {
 } from "@/lib/supabase/auth-service";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export type NavSectionKey = "home" | "features" | "pricing" | "about";
+export type NavSectionKey =
+  | "beranda"
+  | "fitur"
+  | "tim-agent"
+  | "workspace"
+  | "cara-kerja"
+  | "testimoni"
+  | "faq";
 
 const NAV_ITEMS: { key: NavSectionKey; label: string; href: string }[] = [
-  { key: "home", label: "Home", href: "#home" },
-  { key: "features", label: "Features", href: "#features" },
-  { key: "pricing", label: "Pricing", href: "#pricing" },
-  { key: "about", label: "About", href: "#about" },
+  { key: "beranda", label: "Beranda", href: "#beranda" },
+  { key: "fitur", label: "Fitur", href: "#fitur" },
+  { key: "tim-agent", label: "Tim Agent", href: "#tim-agent" },
+  { key: "workspace", label: "Workspace", href: "#workspace" },
+  { key: "cara-kerja", label: "Cara Kerja", href: "#cara-kerja" },
+  { key: "testimoni", label: "Testimoni", href: "#testimoni" },
+  { key: "faq", label: "FAQ", href: "#faq" },
 ];
 
 export function Navbar() {
-  const [activeNav, setActiveNav] = useState<NavSectionKey>("home");
+  const [activeNav, setActiveNav] = useState<NavSectionKey>("beranda");
+  const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
@@ -30,14 +41,16 @@ export function Navbar() {
     null
   );
 
-  const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const mobileCloseRef = useRef<HTMLButtonElement | null>(null);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
     const cached = getCachedUserWorkspaceSummary();
-    if (cached) setUserSummary(cached);
+    if (cached) {
+      queueMicrotask(() => {
+        if (active) setUserSummary(cached);
+      });
+    }
 
     const loadUser = async () => {
       const summary = await getCurrentUserWorkspaceSummary();
@@ -56,6 +69,15 @@ export function Navbar() {
       active = false;
       subscription.unsubscribe();
     };
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -88,307 +110,183 @@ export function Navbar() {
       setProfileMenuOpen(false);
       setMobileOpen(false);
     } catch (err) {
-      console.error("Gagal sign out:", err);
+      console.error("Gagal keluar akun:", err);
     } finally {
       setIsSigningOut(false);
     }
   };
 
-  const openMobileDrawer = () => {
-    setMobileOpen(true);
-    requestAnimationFrame(() => mobileCloseRef.current?.focus());
-  };
-
-  const closeMobileDrawer = (restoreFocus = false) => {
-    setMobileOpen(false);
-    if (restoreFocus) {
-      requestAnimationFrame(() => menuBtnRef.current?.focus());
-    }
-  };
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeMobileDrawer(true);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
-
   return (
     <>
-      <header className="site-header">
-        <a href="#top" className="brand" aria-label="Nova home">
-          <svg
-            className="brand-mark"
-            viewBox="0 0 38 26"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z"
-              fill="currentColor"
-            />
-            <path
-              d="M11.6 24.4L21.9 1.9C22.4 0.9 23.8 0.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z"
-              fill="currentColor"
-            />
-          </svg>
-          <span className="brand-name">Nova</span>
-        </a>
-
-        <nav className="primary-nav" aria-label="Primary navigation">
-          <ul className="nav-list">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.key}>
-                <a
-                  className="nav-link"
-                  href={item.href}
-                  aria-current={activeNav === item.key ? "page" : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setActiveNav(item.key);
-                  }}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="header-actions">
-          {userSummary ? (
-            <div className="nav-profile-wrap" ref={profileWrapRef}>
-              <button
-                type="button"
-                className="nav-profile-btn"
-                aria-haspopup="menu"
-                aria-expanded={profileMenuOpen}
-                onClick={() => setProfileMenuOpen((prev) => !prev)}
-              >
-                <span className="nav-profile-avatar" aria-hidden="true">
-                  {userSummary.initials}
-                </span>
-                <span className="nav-profile-name">{userSummary.fullName}</span>
-                <svg
-                  className="nav-profile-chevron"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4 6L8 10L12 6"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-
-              {profileMenuOpen && (
-                <div className="nav-profile-menu" role="menu">
-                  <div className="nav-profile-header">
-                    <div className="nav-profile-header-name">
-                      {userSummary.fullName}
-                    </div>
-                    <div className="nav-profile-header-biz">
-                      {userSummary.businessName}
-                    </div>
-                  </div>
-                  <Link
-                    href="/dashboard"
-                    className="nav-profile-item"
-                    role="menuitem"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Masuk ke Dashboard
-                  </Link>
-                  <Link
-                    href="/dashboard/profile"
-                    className="nav-profile-item"
-                    role="menuitem"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    Profil
-                  </Link>
-                  <button
-                    type="button"
-                    className="nav-profile-item is-danger"
-                    role="menuitem"
-                    onClick={() => {
-                      setProfileMenuOpen(false);
-                      setConfirmSignOutOpen(true);
-                    }}
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link href="/auth" className="btn btn-nav">
-              Get Started
-            </Link>
-          )}
-
-          <button
-            ref={menuBtnRef}
-            type="button"
-            className="menu-toggle"
-            id="mobile-menu-btn"
-            aria-label="Open menu"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-drawer"
-            onClick={openMobileDrawer}
-          >
+      <header
+        className={`nl-navbar${isScrolled ? " is-scrolled" : ""}`}
+        id="beranda"
+      >
+        <div className="nl-container nl-navbar-inner">
+          <a href="#beranda" className="nl-brand" aria-label="Nova Beranda">
             <svg
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
+              className="nl-brand-icon"
+              viewBox="0 0 38 26"
+              fill="currentColor"
               aria-hidden="true"
             >
-              <path
-                d="M3 6H17M3 10H17M3 14H17"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
+              <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" />
+              <path d="M11.6 24.4L21.9 1.9C22.4.9 23.8.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" />
             </svg>
-          </button>
-        </div>
-      </header>
+            <span>Nova</span>
+          </a>
 
-      {/* Mobile Navigation Drawer (hidden on desktop) */}
-      <div
-        className={`mobile-drawer${mobileOpen ? " is-open" : ""}`}
-        id="mobile-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile navigation"
-        hidden={!mobileOpen}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            closeMobileDrawer(true);
-          }
-        }}
-      >
-        <div className="mobile-drawer-panel">
-          <div className="mobile-drawer-header">
-            <span className="brand-name" style={{ fontSize: "1.35rem" }}>
-              Nova
-            </span>
+          <nav aria-label="Navigasi utama">
+            <ul
+              className={`nl-nav-links${mobileOpen ? " is-open" : ""}`}
+              id="navLinks"
+            >
+              {NAV_ITEMS.map((item) => (
+                <li key={item.key}>
+                  <a
+                    href={item.href}
+                    className={`nl-nav-link${activeNav === item.key ? " is-active" : ""}`}
+                    aria-current={activeNav === item.key ? "page" : undefined}
+                    onClick={() => {
+                      setActiveNav(item.key);
+                      setMobileOpen(false);
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="nl-nav-actions">
+            {userSummary ? (
+              <div className="nl-profile-wrap" ref={profileWrapRef}>
+                <button
+                  type="button"
+                  className="nl-profile-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                >
+                  <span className="nl-profile-avatar" aria-hidden="true">
+                    {userSummary.initials}
+                  </span>
+                  <span className="nl-profile-name">{userSummary.fullName}</span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 6L8 10L12 6"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="nl-profile-menu" role="menu">
+                    <div className="nl-profile-header">
+                      <div className="nl-profile-header-name">
+                        {userSummary.fullName}
+                      </div>
+                      <div className="nl-profile-header-biz">
+                        {userSummary.businessName}
+                      </div>
+                    </div>
+                    <Link
+                      href="/dashboard"
+                      className="nl-profile-item"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      Masuk ke Dashboard
+                    </Link>
+                    <Link
+                      href="/dashboard/profile"
+                      className="nl-profile-item"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                    >
+                      Profil
+                    </Link>
+                    <button
+                      type="button"
+                      className="nl-profile-item is-danger"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setConfirmSignOutOpen(true);
+                      }}
+                    >
+                      Keluar
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Link href="/login" className="nl-nav-login-link">
+                  Masuk
+                </Link>
+                <Link href="/login" className="nl-btn nl-btn-primary nl-btn-sm">
+                  <span>Mulai Gratis</span>
+                  <svg
+                    className="nl-arrow-right"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 10H16M16 10L11 5M16 10L11 15"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Link>
+              </>
+            )}
+
             <button
-              ref={mobileCloseRef}
               type="button"
-              className="dialog-close"
-              id="mobile-menu-close"
-              aria-label="Close menu"
-              onClick={() => closeMobileDrawer(true)}
+              className="nl-nav-toggle"
+              aria-label="Buka menu navigasi"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
             >
               <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
                 fill="none"
-                aria-hidden="true"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
               >
-                <path
-                  d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
               </svg>
             </button>
           </div>
-          <ul className="mobile-nav-list">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.key}>
-                <a
-                  className="mobile-nav-link"
-                  href={item.href}
-                  aria-current={activeNav === item.key ? "page" : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setActiveNav(item.key);
-                    closeMobileDrawer(false);
-                  }}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-          {userSummary ? (
-            <div className="mobile-profile-actions">
-              <Link
-                href="/dashboard"
-                className="btn btn-primary"
-                style={{ width: "100%" }}
-                onClick={() => closeMobileDrawer(false)}
-              >
-                <span>Masuk ke Dashboard</span>
-              </Link>
-              <Link
-                href="/dashboard/profile"
-                className="btn btn-secondary"
-                style={{ width: "100%" }}
-                onClick={() => closeMobileDrawer(false)}
-              >
-                <span>Profil ({userSummary.fullName})</span>
-              </Link>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ width: "100%", color: "#ff9a9a" }}
-                onClick={() => {
-                  closeMobileDrawer(false);
-                  setConfirmSignOutOpen(true);
-                }}
-              >
-                <span>Sign Out</span>
-              </button>
-            </div>
-          ) : (
-            <Link
-              href="/auth"
-              className="btn btn-primary"
-              style={{ width: "100%" }}
-              onClick={() => closeMobileDrawer(false)}
-            >
-              <span>Get Started</span>
-              <svg
-                className="icon-arrow"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3.75 10H16.25M16.25 10L11.25 5M16.25 10L11.25 15"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Link>
-          )}
         </div>
-      </div>
+      </header>
 
       <SignOutConfirmDialog
         open={confirmSignOutOpen}
         isLoading={isSigningOut}
-        onConfirm={() => void handleConfirmSignOut()}
         onCancel={() => setConfirmSignOutOpen(false)}
+        onConfirm={handleConfirmSignOut}
       />
     </>
   );

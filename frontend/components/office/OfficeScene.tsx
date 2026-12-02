@@ -40,6 +40,14 @@ import { type DeskState, type IdleSpot, type TimePhase } from './office';
 
 export type CameraMode = 'bebas' | 'otomatis';
 
+export interface FocusPoint {
+  x: number;
+  z: number;
+  zoom?: number;
+  yaw?: number;
+  tick: number;
+}
+
 export interface SceneProps {
   desks: readonly DeskState[];
   night: boolean;
@@ -55,6 +63,14 @@ export interface SceneProps {
   boardAnchor: React.RefObject<HTMLElement | null>;
   /** Bigger, slowly orbiting, agents walking, lamps at night: the full-screen office. */
   cinematic?: boolean;
+  /** Embedded preview mode (landing page): preserves page wheel scroll and disables global keyboard capture. */
+  embedded?: boolean;
+  /** Wide gentle isometric sway without jarring close-up cuts (used in Hero showcase). */
+  gentleOrbit?: boolean;
+  /** External zoom multiplier controlled by parent HUD buttons (e.g. + / - in Explore). */
+  externalZoom?: number;
+  /** Smoothly pans & zooms the camera to a target room/spot when tick changes. */
+  focusPoint?: FocusPoint | null;
   manual?: boolean;
   driveRef?: React.RefObject<((t: number) => void) | null>;
   onReady?: () => void;
@@ -138,6 +154,10 @@ export default function OfficeScene({
   anchors,
   boardAnchor,
   cinematic,
+  embedded = false,
+  gentleOrbit = false,
+  externalZoom,
+  focusPoint = null,
   manual,
   driveRef,
   onReady,
@@ -156,6 +176,8 @@ export default function OfficeScene({
     liveKeys,
     resetCamTick,
     boardCount,
+    externalZoom,
+    focusPoint,
     dirty: true,
   });
   useEffect(() => {
@@ -170,6 +192,8 @@ export default function OfficeScene({
       liveKeys,
       resetCamTick,
       boardCount,
+      externalZoom,
+      focusPoint,
       dirty: true,
     };
   });
@@ -185,8 +209,12 @@ export default function OfficeScene({
       onFail?.();
       return;
     }
-    renderer.setPixelRatio(manual ? 1 : Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
-    renderer.shadowMap.enabled = !touch;
+    renderer.setPixelRatio(
+      manual
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, embedded ? 1.25 : touch ? 1.5 : 2)
+    );
+    renderer.shadowMap.enabled = !touch && !embedded;
     renderer.shadowMap.type = PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -202,7 +230,7 @@ export default function OfficeScene({
     const hemi = new HemisphereLight('#d8e6ff', '#1a2030', 1.25);
     const sun = new DirectionalLight('#dcebff', 1.65);
     sun.position.set(-14, 20, 12);
-    if (!touch) {
+    if (!touch && !embedded) {
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.camera.near = 2;
@@ -449,9 +477,25 @@ export default function OfficeScene({
       const aspect = w / h;
       // Portrait mobile screen: frame the entire isometric floorplan cleanly without clipping East/West wings
       portrait = !!cinematic && aspect < 0.82;
-      let halfW = cinematic ? (portrait ? 12.2 : 14.0) : 14.5;
+      let halfW = embedded
+        ? gentleOrbit
+          ? 15.0
+          : 15.2
+        : cinematic
+          ? portrait
+            ? 12.2
+            : 14.0
+          : 14.5;
       let halfH = halfW / aspect;
-      const minH = cinematic ? (portrait ? 7.2 : 8.6) : 9.0;
+      const minH = embedded
+        ? gentleOrbit
+          ? 10.6
+          : 10.4
+        : cinematic
+          ? portrait
+            ? 7.2
+            : 8.6
+          : 9.0;
       if (halfH < minH) {
         halfH = minH;
         halfW = halfH * aspect;
@@ -504,7 +548,7 @@ export default function OfficeScene({
     // Interactive free-roam orbit, vertical tilt, pan (right/middle/Shift-drag + WASD/Arrow keys) & zoom
     const defaultYaw = Math.PI / 4;
     const defaultPitch = 0.64;
-    const defaultZoom = 1.04;
+    const defaultZoom = embedded ? 1.0 : 1.04;
     let targetYaw = defaultYaw;
     let curYaw = defaultYaw;
     let targetPitch = defaultPitch;
@@ -516,6 +560,8 @@ export default function OfficeScene({
     let curPanX = 0;
     let curPanZ = 0;
     let lastResetTick = live.current.resetCamTick;
+    let lastFocusTick = live.current.focusPoint?.tick ?? -1;
+    let lastExternalZoom = live.current.externalZoom;
     let dragging = false;
     let dragMode: 'orbit' | 'pan' = 'orbit';
     let dragX = 0;
@@ -528,7 +574,7 @@ export default function OfficeScene({
     const keysDown = new Set<string>();
     const dom = renderer.domElement;
     dom.style.cursor = manual ? 'default' : 'grab';
-    dom.style.touchAction = manual ? 'auto' : 'none';
+    dom.style.touchAction = manual || embedded ? 'pan-y' : 'none';
     const raycaster = new Raycaster();
     const pointerNdc = new Vector2();
     const hitAgentAt = (clientX: number, clientY: number): Actor | null => {
@@ -655,7 +701,7 @@ export default function OfficeScene({
       if (!manual) e.preventDefault();
     };
     const onWheel = (e: WheelEvent) => {
-      if (manual) return;
+      if (manual || embedded) return;
       e.preventDefault();
       switchToFreeFromCurrent();
       targetZoom = Math.max(0.65, Math.min(3.5, targetZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
@@ -669,7 +715,7 @@ export default function OfficeScene({
       panZ = 0;
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (manual) return;
+      if (manual || embedded) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const k = e.key.toLowerCase();
@@ -679,6 +725,7 @@ export default function OfficeScene({
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      if (embedded) return;
       keysDown.delete(e.key.toLowerCase());
     };
     dom.addEventListener('pointerdown', onPointerDown);
@@ -686,10 +733,12 @@ export default function OfficeScene({
     dom.addEventListener('pointerup', onPointerUp);
     dom.addEventListener('pointercancel', onPointerUp);
     dom.addEventListener('contextmenu', onContextMenu);
-    dom.addEventListener('wheel', onWheel, { passive: false });
+    if (!embedded) dom.addEventListener('wheel', onWheel, { passive: false });
     dom.addEventListener('dblclick', onDblClick);
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+    if (!embedded) {
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+    }
 
     const placeCamera = (t: number) => {
       if (live.current.resetCamTick !== lastResetTick) {
@@ -699,6 +748,18 @@ export default function OfficeScene({
         targetZoom = defaultZoom;
         panX = 0;
         panZ = 0;
+      }
+      if (live.current.externalZoom !== undefined && live.current.externalZoom !== lastExternalZoom) {
+        lastExternalZoom = live.current.externalZoom;
+        targetZoom = Math.max(0.65, Math.min(3.5, live.current.externalZoom));
+      }
+      const fp = live.current.focusPoint;
+      if (fp && fp.tick !== lastFocusTick) {
+        lastFocusTick = fp.tick;
+        panX = Math.max(-15, Math.min(15, fp.x - home.x));
+        panZ = Math.max(-13, Math.min(13, fp.z - home.z));
+        if (fp.zoom !== undefined) targetZoom = Math.max(0.65, Math.min(3.5, fp.zoom));
+        if (fp.yaw !== undefined) targetYaw = fp.yaw;
       }
       const isAuto = manual || live.current.cameraMode === 'otomatis';
       if (!isAuto) {
@@ -721,6 +782,13 @@ export default function OfficeScene({
         curPanX += (panX - curPanX) * 0.16;
         curPanZ += (panZ - curPanZ) * 0.16;
         look.set(home.x + curPanX, (portrait ? 2.15 : home.y), home.z + curPanZ);
+      } else if (gentleOrbit && !reduce) {
+        curYaw = defaultYaw + 0.12 * Math.sin(t * 0.22);
+        curPitch = defaultPitch;
+        curZoom = 1.02;
+        look.copy(home);
+        curPanX = 0;
+        curPanZ = 0;
       } else if (cinematic && !reduce) {
         const swing = (portrait ? 0.12 : 0.26) * Math.sin(t * 0.18);
         curYaw = (portrait ? 1.15 : Math.PI / 4) + swing;
@@ -1272,7 +1340,7 @@ export default function OfficeScene({
     let running = true;
     let visible = true;
     let last = 0;
-    const minGap = touch ? 1000 / 30 : 0;
+    const minGap = touch || embedded ? 1000 / 30 : 0;
     const start = performance.now();
     const frame = (now: number) => {
       raf = 0;

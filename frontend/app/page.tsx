@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing/LandingPage";
 
 export const metadata: Metadata = {
-  title: "Nova: Turn Ideas Into Real Products",
+  title: "Nova — Kelola Bisnis UMKM dalam Kantor 3D",
   description:
-    "Nova: A modern platform to design, build and grow your ideas faster.",
+    "Pantau keuangan, produk, stok, dan tim agent AI dalam satu ruang kerja 3D interaktif untuk UMKM.",
 };
 
 export default function Home() {

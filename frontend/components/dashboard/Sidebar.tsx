@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import {
   getCachedUserWorkspaceSummary,
@@ -36,6 +36,17 @@ export function Sidebar() {
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [canScrollUp, setCanScrollUp] = useState(false);
+  const [canScrollDown, setCanScrollDown] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+
+  const updateScrollIndicators = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const { scrollTop, scrollHeight, clientHeight } = nav;
+    setCanScrollUp(scrollTop > 6);
+    setCanScrollDown(scrollTop + clientHeight < scrollHeight - 6);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -106,6 +117,20 @@ export function Sidebar() {
       document.body.style.overflow = "";
     };
   }, [sidebarOpen, setSidebarOpen]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const raf = requestAnimationFrame(updateScrollIndicators);
+    const ro = new ResizeObserver(updateScrollIndicators);
+    ro.observe(nav);
+    window.addEventListener("resize", updateScrollIndicators);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("resize", updateScrollIndicators);
+    };
+  }, [updateScrollIndicators, sidebarCollapsed, sidebarOpen]);
 
   const effectiveBusinessType = businessType ?? userSummary?.businessType ?? null;
   const showStockMenu =
@@ -191,7 +216,15 @@ export function Sidebar() {
           <span className="brand-env">Admin</span>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Menu utama">
+        <div
+          className={`sidebar-nav-shell${canScrollUp ? " can-scroll-up" : ""}${canScrollDown ? " can-scroll-down" : ""}`}
+        >
+          <nav
+            ref={navRef}
+            className="sidebar-nav"
+            aria-label="Menu utama"
+            onScroll={updateScrollIndicators}
+          >
           <div>
             <p className="nav-group-label">Utama</p>
             <ul className="nav-list">
@@ -472,6 +505,36 @@ export function Sidebar() {
             </ul>
           </div>
         </nav>
+
+          {canScrollDown && (
+            <button
+              type="button"
+              className="sidebar-scroll-hint"
+              aria-label="Scroll menu ke bawah"
+              title="Scroll ke bawah untuk menu lainnya"
+              onClick={() => {
+                navRef.current?.scrollBy({ top: 140, behavior: "smooth" });
+              }}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 6l4 4 4-4"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {!sidebarCollapsed && <span>Scroll</span>}
+            </button>
+          )}
+        </div>
 
         <div className="sidebar-footer">
           {resolvedName ? (

@@ -120,6 +120,54 @@ const WA_PROVIDERS: { value: WaProvider; title: string; desc: string }[] = [
   { value: "twilio", title: "Twilio", desc: "Platform komunikasi global" },
 ];
 
+const JAVA_CITIES: string[] = [
+  "Bandung",
+  "Banjar",
+  "Bantul",
+  "Banyuwangi",
+  "Batu",
+  "Bekasi",
+  "Blitar",
+  "Bogor",
+  "Cilegon",
+  "Cimahi",
+  "Cirebon",
+  "Depok",
+  "Garut",
+  "Gresik",
+  "Jakarta Barat",
+  "Jakarta Pusat",
+  "Jakarta Selatan",
+  "Jakarta Timur",
+  "Jakarta Utara",
+  "Jember",
+  "Karawang",
+  "Kediri",
+  "Kudus",
+  "Madiun",
+  "Magelang",
+  "Malang",
+  "Mojokerto",
+  "Pasuruan",
+  "Pekalongan",
+  "Probolinggo",
+  "Purwakarta",
+  "Purwokerto",
+  "Salatiga",
+  "Semarang",
+  "Serang",
+  "Sidoarjo",
+  "Sleman",
+  "Sukabumi",
+  "Surabaya",
+  "Surakarta (Solo)",
+  "Tangerang",
+  "Tangerang Selatan",
+  "Tasikmalaya",
+  "Tegal",
+  "Yogyakarta",
+];
+
 const TEMPLATE_META: Record<
   BusinessTypeKind,
   { title: string; kindLabel: string; desc: string }
@@ -169,7 +217,11 @@ export function SetupWizard({
   const [editModeActive, setEditModeActive] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const descInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const citySelectRef = useRef<HTMLButtonElement | null>(null);
+  const cityWrapRef = useRef<HTMLDivElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const addressInputRef = useRef<HTMLInputElement | null>(null);
   const otherNoteRef = useRef<HTMLTextAreaElement | null>(null);
   const waInputRef = useRef<HTMLInputElement | null>(null);
   const swipeRef = useRef<{ x: number; y: number; active: boolean }>({
@@ -182,10 +234,15 @@ export function SetupWizard({
   const [name, setName] = useState("");
   const [nameInvalid, setNameInvalid] = useState(false);
   const [description, setDescription] = useState("");
+  const [descInvalid, setDescInvalid] = useState(false);
   const [city, setCity] = useState("");
+  const [cityInvalid, setCityInvalid] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [address, setAddress] = useState("");
+  const [addressInvalid, setAddressInvalid] = useState(false);
   const [timezone, setTimezone] = useState("Asia/Jakarta");
 
   // Step 2: Jenis & Template Usaha (Produk / Jasa)
@@ -393,6 +450,24 @@ export function SetupWizard({
     onStepChange?.(step);
   }, [step, onStepChange]);
 
+  useEffect(() => {
+    if (!cityOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (cityWrapRef.current && !cityWrapRef.current.contains(e.target as Node)) {
+        setCityOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCityOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [cityOpen]);
+
   const scrollTop = () => {
     if (scrollContainerRef?.current) {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
@@ -471,13 +546,38 @@ export function SetupWizard({
         return;
       }
       setNameInvalid(false);
-      if (phone && (phone.length < 8 || phone.length > 15)) {
+
+      if (!description.trim()) {
+        setDescInvalid(true);
+        descInputRef.current?.focus();
+        onNotify("Deskripsi singkat usaha wajib diisi.", true);
+        return;
+      }
+      setDescInvalid(false);
+
+      if (!city.trim()) {
+        setCityInvalid(true);
+        citySelectRef.current?.focus();
+        onNotify("Kota / lokasi usaha wajib dipilih.", true);
+        return;
+      }
+      setCityInvalid(false);
+
+      if (!phone.trim() || phone.length < 8 || phone.length > 15) {
         setPhoneInvalid(true);
         phoneInputRef.current?.focus();
-        onNotify("Nomor telepon / HP usaha harus 8–15 digit angka.", true);
+        onNotify("Nomor telepon / HP usaha wajib diisi (8–15 digit angka).", true);
         return;
       }
       setPhoneInvalid(false);
+
+      if (!address.trim()) {
+        setAddressInvalid(true);
+        addressInputRef.current?.focus();
+        onNotify("Alamat usaha wajib diisi.", true);
+        return;
+      }
+      setAddressInvalid(false);
     }
 
     if (step === 2 && !templateCode) {
@@ -647,8 +747,8 @@ export function SetupWizard({
         <section key="step-1" className={panelClass}>
           <h1>Ceritakan tentang usahamu</h1>
           <p className="sub">
-            Informasi ini membantu agen AI memahami usahamu. Cukup nama usaha
-            yang wajib diisi.
+            Informasi ini membantu agen AI memahami usahamu. Lengkapi semua
+            kolom berikut untuk melanjutkan.
           </p>
 
           <div className="field">
@@ -661,6 +761,7 @@ export function SetupWizard({
               ref={nameInputRef}
               id="setup-biz-name"
               type="text"
+              required
               className={nameInvalid ? "invalid" : ""}
               placeholder="Contoh: Warung Bu Sari"
               autoComplete="organization"
@@ -680,40 +781,113 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-desc">
-              <span>Deskripsi singkat usaha</span>
-              <span className="tag">Opsional</span>
+              <span>
+                Deskripsi singkat usaha <em>*</em>
+              </span>
             </label>
             <textarea
+              ref={descInputRef}
               id="setup-biz-desc"
+              required
+              className={descInvalid ? "invalid" : ""}
               placeholder="Apa yang kamu jual atau layani, siapa pelangganmu? Ini jadi konteks untuk agen AI."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (e.target.value.trim()) setDescInvalid(false);
+              }}
             />
           </div>
 
           <div className="row">
             <div className="field">
               <label className="l" htmlFor="setup-biz-city">
-                <span>Kota / lokasi</span>
-                <span className="tag">Opsional</span>
+                <span>
+                  Kota / lokasi <em>*</em>
+                </span>
               </label>
-              <input
-                id="setup-biz-city"
-                type="text"
-                placeholder="Contoh: Bandung"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              />
+              <div className="city-select-wrap" ref={cityWrapRef}>
+                <button
+                  ref={citySelectRef}
+                  id="setup-biz-city"
+                  type="button"
+                  className={`city-select-trigger${cityInvalid ? " invalid" : ""}${!city ? " is-placeholder" : ""}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={cityOpen}
+                  onClick={() => {
+                    setCityOpen((prev) => !prev);
+                    setCityQuery("");
+                  }}
+                >
+                  <span>{city || "Pilih Kota"}</span>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5.5 7.75L10 12.25L14.5 7.75"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                {cityOpen && (
+                  <div className="city-select-menu" role="listbox" aria-label="Pilih Kota">
+                    <div className="city-select-search">
+                      <input
+                        type="text"
+                        placeholder="Cari kota di Pulau Jawa..."
+                        value={cityQuery}
+                        autoFocus
+                        onChange={(e) => setCityQuery(e.target.value)}
+                      />
+                    </div>
+                    <div className="city-select-options">
+                      {(city && !JAVA_CITIES.includes(city)
+                        ? [city, ...JAVA_CITIES]
+                        : JAVA_CITIES
+                      )
+                        .filter((c) =>
+                          c.toLowerCase().includes(cityQuery.trim().toLowerCase())
+                        )
+                        .map((cityName) => (
+                          <button
+                            key={cityName}
+                            type="button"
+                            role="option"
+                            aria-selected={city === cityName}
+                            className={`city-select-option${city === cityName ? " is-selected" : ""}`}
+                            onClick={() => {
+                              setCity(cityName);
+                              setCityInvalid(false);
+                              setCityOpen(false);
+                            }}
+                          >
+                            {cityName}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="field">
               <label className="l" htmlFor="setup-biz-phone">
-                <span>Nomor telepon / HP usaha</span>
-                <span className="tag">Opsional</span>
+                <span>
+                  Nomor telepon / HP usaha <em>*</em>
+                </span>
               </label>
               <input
                 ref={phoneInputRef}
                 id="setup-biz-phone"
                 type="tel"
+                required
                 inputMode="numeric"
                 pattern="[0-9]*"
                 maxLength={15}
@@ -730,25 +904,35 @@ export function SetupWizard({
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-address">
-              <span>Alamat usaha</span>
-              <span className="tag">Opsional</span>
+              <span>
+                Alamat usaha <em>*</em>
+              </span>
             </label>
             <input
+              ref={addressInputRef}
               id="setup-biz-address"
               type="text"
+              required
+              className={addressInvalid ? "invalid" : ""}
               placeholder="Jalan, nomor, kecamatan"
               autoComplete="street-address"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) => {
+                setAddress(e.target.value);
+                if (e.target.value.trim()) setAddressInvalid(false);
+              }}
             />
           </div>
 
           <div className="field">
             <label className="l" htmlFor="setup-biz-tz">
-              <span>Zona waktu</span>
+              <span>
+                Zona waktu <em>*</em>
+              </span>
             </label>
             <select
               id="setup-biz-tz"
+              required
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
             >

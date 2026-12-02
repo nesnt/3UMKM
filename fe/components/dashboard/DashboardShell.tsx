@@ -6,6 +6,7 @@ import { Content } from "./Content";
 import { CreateProjectDialog } from "./CreateProjectDialog";
 import { DashboardProvider, useDashboard } from "./DashboardContext";
 import { Header } from "./Header";
+import { OrchestratorProvider } from "./OrchestratorContext";
 import { Sidebar } from "./Sidebar";
 import { Toast } from "./Toast";
 import { WelcomeSummaryModal } from "./WelcomeSummaryModal";
@@ -30,18 +31,20 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <DashboardProvider>
-      <a className="skip-link" href="#main-workspace">
-        Skip to dashboard content
-      </a>
+      <OrchestratorProvider>
+        <a className="skip-link" href="#main-workspace">
+          Skip to dashboard content
+        </a>
 
-      <AmbientBackdrop />
+        <AmbientBackdrop />
 
-      <ShellFrame>{children}</ShellFrame>
+        <ShellFrame>{children}</ShellFrame>
 
-      <CreateProjectDialog />
-      <CommandPalette />
-      <WelcomeSummaryModal />
-      <Toast />
+        <CreateProjectDialog />
+        <CommandPalette />
+        <WelcomeSummaryModal />
+        <Toast />
+      </OrchestratorProvider>
     </DashboardProvider>
   );
 }

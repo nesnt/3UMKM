@@ -6,6 +6,7 @@
   min-height: 520px;
   display: block;
   overflow: hidden;
+  container-type: inline-size;
   color: #f2f6ff;
   font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   background: radial-gradient(125% 90% at 50% 24%, #262e42 0%, #141926 54%, #080b12 100%);
@@ -608,6 +609,59 @@
   color: #fde68a;
 }
 
+.ko-sheet-approval-list {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ko-sheet-approval-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(251 191 36 / 0.12);
+  border: 1px solid rgb(251 191 36 / 0.42);
+  display: grid;
+  gap: 8px;
+}
+
+.ko-sheet-approval-text {
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+  color: #fef3c7 !important;
+  line-height: 1.45;
+}
+
+.ko-sheet-approval-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ko-sheet-approve-btn {
+  background: #10b981;
+  border-color: #34d399;
+  color: #062118;
+}
+
+.ko-sheet-approve-btn:hover:not(:disabled) {
+  background: #34d399;
+}
+
+.ko-sheet-reject-btn {
+  background: rgb(239 68 68 / 0.18);
+  border-color: rgb(248 113 113 / 0.65);
+  color: #fecaca;
+}
+
+.ko-sheet-reject-btn:hover:not(:disabled) {
+  background: rgb(239 68 68 / 0.3);
+}
+
+.ko-sheet-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .ko-sheet-actions {
   display: flex;
   gap: 8px;
@@ -617,7 +671,12 @@
 
 .ko-sheet-btn {
   padding: 8px 15px;
-  border: 1px solid rgb(255 255 255 / 0.16);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: 1px solid rgb(255 255 255 / 0.24);
   border-radius: 10px;
   background: rgb(255 255 255 / 0.1);
   color: #fff;
@@ -638,6 +697,141 @@
 
 .ko-sheet-btn-primary:hover {
   background: #dfe5f8;
+}
+
+/* ---------- Quick Command Dock inside 3D Office ---------- */
+.ko-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ko-tag[data-live='true'] .ko-name {
+  border: 1px solid rgb(52 211 153 / 0.65);
+  background: rgb(14 26 28 / 0.92);
+}
+
+.ko-cmd-dock {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 4;
+  width: min(520px, calc(100% - 368px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ko-cmd-live-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(14 19 30 / 0.94);
+  border: 1px solid rgb(52 211 153 / 0.48);
+  color: #eef3ff;
+  font-size: 0.78rem;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.4);
+}
+
+.ko-cmd-live-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ko-cmd-live-info span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ko-cmd-detail-link {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: #f7f8fc;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ko-cmd-detail-link:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.ko-cmd-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: rgb(14 18 28 / 0.94);
+  border: 1px solid #6d7c9c;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+}
+
+.ko-cmd-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #f7f8fc;
+  font: 500 0.85rem/1.3 var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+}
+
+.ko-cmd-input::placeholder {
+  color: #9ba5bf;
+}
+
+.ko-cmd-input:focus-visible {
+  outline: 2px solid #dce3ff;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.ko-cmd-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ko-cmd-submit {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #f7f8fc;
+  border-radius: 10px;
+  background: #f7f8fc;
+  color: #0b0e15;
+  font: 700 0.82rem/1 var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.ko-cmd-submit:hover:not(:disabled) {
+  background: #dfe5f5;
+  border-color: #dfe5f5;
+}
+
+.ko-cmd-submit:disabled {
+  opacity: 1;
+  background: #252c3e;
+  border-color: #5a6885;
+  color: #b4bfd6;
+  cursor: not-allowed;
 }
 
 .ko-act {
@@ -704,6 +898,33 @@
   50% {
     transform: translateY(-6px) scale(1.08);
     opacity: 1;
+  }
+}
+
+@container (max-width: 900px) {
+  .ko-cmd-dock {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+
+  .ko-mini {
+    left: 12px;
+    bottom: 76px;
+    max-width: calc(100% - 148px);
+  }
+
+  .ko-view-btn {
+    top: auto;
+    bottom: 76px;
+    right: 12px;
+    min-height: 44px;
+  }
+
+  .ko:has(.ko-cmd-live-banner) .ko-mini,
+  .ko:has(.ko-cmd-live-banner) .ko-view-btn {
+    bottom: 126px;
   }
 }
 
@@ -785,7 +1006,6 @@
     padding: 2px 2px 4px;
     -webkit-overflow-scrolling: touch;
   }
-
   .ko-time-group,
   .ko-tool-btn {
     flex-shrink: 0;
@@ -917,6 +1137,7 @@
   .ko-urgent,
   .ko-bubble,
   .ko-live,
+  .ko-live-dot,
   .ko-think.ko-zzz {
     animation: none;
   }

@@ -1,7 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDashboard } from "@/components/dashboard/DashboardContext";
+import { useOrchestrator } from "@/components/dashboard/OrchestratorContext";
+import { agentCodeToOfficeKey, type Visual3DState } from "@/lib/orchestrator";
 import {
   AGEN,
   KANTOR,
@@ -88,10 +92,26 @@ const SLEEP_SPOT_LABELS = [
 ] as const;
 
 export function OfficeView() {
+  const { business } = useDashboard();
+  const {
+    officeOverrides,
+    liveAgentKeys,
+    waitingByOfficeKey,
+    pendingApprovals,
+    decidingTaskId,
+    isRunning,
+    missions,
+    wsConnected,
+    backendOnline,
+    submitCommand,
+    decideApproval,
+  } = useOrchestrator();
+
   const [mounted, setMounted] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   const [t, setT] = useState(0);
-  const [open, setOpen] = useState<DeskState | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [quickCommand, setQuickCommand] = useState("");
   const [urlFlags, setUrlFlags] = useState<{
     lapse: boolean;
     alwaysWork: boolean;
@@ -133,13 +153,16 @@ export function OfficeView() {
   }, []);
 
   useEffect(() => {
-    if (!fullOffice) return;
+    if (!fullOffice && !openKey) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullOffice(false);
+      if (e.key === "Escape") {
+        if (openKey) setOpenKey(null);
+        else setFullOffice(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fullOffice]);
+  }, [fullOffice, openKey]);
 
   const gaya: GayaId = "asli";
   const g = cariGaya(gaya);
@@ -180,17 +203,37 @@ export function OfficeView() {
         displayClock,
         urlFlags.alwaysWork,
         allOfficeAgents,
-        laporan
+        laporan,
+        officeOverrides
       ),
-    [currentDate, displayClock, urlFlags.alwaysWork, allOfficeAgents, laporan]
+    [
+      currentDate,
+      displayClock,
+      urlFlags.alwaysWork,
+      allOfficeAgents,
+      laporan,
+      officeOverrides,
+    ]
   );
 
   const desks = useMemo(
     () =>
       baseDesks.map((d) => {
+        const isLive = Boolean(officeOverrides[d.desk.key]);
+        // Only show real pending approvals from backend/Supabase, never static dummy items from laporan.json
+        const liveWaiting = waitingByOfficeKey[d.desk.key] ?? [];
+
+        if (isLive) {
+          return {
+            ...d,
+            waiting: liveWaiting,
+          };
+        }
+
         if (allHandsMeeting) {
           return {
             ...d,
+            waiting: liveWaiting,
             doing: {
               activity: "kerja" as const,
               label:
@@ -207,16 +250,35 @@ export function OfficeView() {
         ) {
           return {
             ...d,
+            waiting: liveWaiting,
             doing: {
               activity: "kerja" as const,
               label: "lembur malam di kantor…",
             },
           };
         }
-        return d;
+        return {
+          ...d,
+          waiting: liveWaiting,
+        };
       }),
-    [baseDesks, allHandsMeeting, phase, nightMode]
+    [baseDesks, officeOverrides, waitingByOfficeKey, allHandsMeeting, phase, nightMode]
   );
+
+  const open = useMemo(
+    () => (openKey ? desks.find((d) => d.desk.key === openKey) ?? null : null),
+    [desks, openKey]
+  );
+  const openPendingApprovals = useMemo(
+    () =>
+      open
+        ? pendingApprovals.filter(
+            (item) => agentCodeToOfficeKey(item.agent_code) === open.desk.key
+          )
+        : [],
+    [open, pendingApprovals]
+  );
+  const latestMission = missions[0] ?? null;
 
   const board = useMemo(() => missionBoard(desks, laporan), [desks, laporan]);
 
@@ -273,9 +335,9 @@ export function OfficeView() {
             cameraMode={cameraMode}
             onCameraModeChange={setCameraMode}
             onSelectAgent={(key) => {
-              const found = desks.find((x) => x.desk.key === key);
-              if (found) setOpen(found);
+              setOpenKey(key);
             }}
+            liveKeys={liveAgentKeys}
             resetCamTick={resetCamTick}
             boardCount={Math.min(board.items.length, 8)}
             anchors={anchors}
@@ -291,26 +353,32 @@ export function OfficeView() {
         {g.tiltShift && <div className="ko-tilt" aria-hidden="true" />}
 
         <div className="ko-layer">
-          {desks.map((d, idx) => (
-            <Tag
-              key={d.desk.key}
-              d={d}
-              index={idx}
-              spot={spotKey === d.desk.key}
-              inMeeting={allHandsMeeting}
-              bubbleMode={bubbleMode}
-              idle={
-                d.doing.activity === "siaga" || d.doing.activity === "istirahat"
-                  ? idleAt(d.desk.key, t, allOfficeAgents).spot
-                  : null
-              }
-              refFn={(el) => {
-                if (el) anchors.current.set(d.desk.key, el);
-                else anchors.current.delete(d.desk.key);
-              }}
-              onOpen={() => setOpen(d)}
-            />
-          ))}
+          {desks.map((d, idx) => {
+            const liveMeta = officeOverrides[d.desk.key];
+            const isLive = Boolean(liveMeta);
+            return (
+              <Tag
+                key={d.desk.key}
+                d={d}
+                index={idx}
+                spot={spotKey === d.desk.key}
+                isLive={isLive}
+                visualState={liveMeta?.visualState}
+                inMeeting={allHandsMeeting && !isLive}
+                bubbleMode={bubbleMode}
+                idle={
+                  d.doing.activity === "siaga" || d.doing.activity === "istirahat"
+                    ? idleAt(d.desk.key, t, allOfficeAgents).spot
+                    : null
+                }
+                refFn={(el) => {
+                  if (el) anchors.current.set(d.desk.key, el);
+                  else anchors.current.delete(d.desk.key);
+                }}
+                onOpen={() => setOpenKey(d.desk.key)}
+              />
+            );
+          })}
           <span
             className="ko-board-pin"
             ref={(el) => {
@@ -327,22 +395,31 @@ export function OfficeView() {
         <div className="ko-brand">
           <span className="ko-live" />
           <div className="ko-brand-meta">
-            <b>{KANTOR.nama}</b>
+            <b>{business?.name || KANTOR.nama}</b>
             <small>
-              <span className="ko-sub-org">{KANTOR.subjudul} · </span>
-              {allHandsMeeting
-                ? `📊 Meeting Tim (${desks.length} peserta)`
-                : sleeping > 0 && working === 0
-                  ? `💤 ${sleeping} tidur di kantor`
-                  : phase === "malam" && nightMode === "lembur" && working > 0
-                    ? `🔥 ${working} lembur malam`
-                    : `${working} bekerja · ${
-                        resting > 0
-                          ? `${resting} istirahat`
-                          : sleeping > 0
-                            ? `${sleeping} tidur`
-                            : `${idle} santai`
-                      }`}{" "}
+              <span className="ko-sub-org">
+                {wsConnected
+                  ? "Sinkron AI Live"
+                  : backendOnline
+                    ? "Engine Siap"
+                    : KANTOR.subjudul}{" "}
+                ·{" "}
+              </span>
+              {liveAgentKeys.length > 0
+                ? `${liveAgentKeys.length} agen menjalankan tugas AI`
+                : allHandsMeeting
+                  ? `📊 Meeting Tim (${desks.length} peserta)`
+                  : sleeping > 0 && working === 0
+                    ? `💤 ${sleeping} tidur di kantor`
+                    : phase === "malam" && nightMode === "lembur" && working > 0
+                      ? `🔥 ${working} lembur malam`
+                      : `${working} bekerja · ${
+                          resting > 0
+                            ? `${resting} istirahat`
+                            : sleeping > 0
+                              ? `${sleeping} tidur`
+                              : `${idle} santai`
+                        }`}{" "}
               · {board.items.length} misi
             </small>
           </div>
@@ -523,13 +600,69 @@ export function OfficeView() {
         )}
       </aside>
 
+      {/* Quick Command Dock right inside 3D Office */}
+      <div className="ko-cmd-dock" role="region" aria-label="Perintah cepat ke Agent Manager">
+        {(isRunning || (latestMission && liveAgentKeys.length > 0)) && (
+          <div className="ko-cmd-live-banner" aria-live="polite">
+            <div className="ko-cmd-live-info">
+              <span className="ko-live-dot" aria-hidden="true" />
+              <span>
+                {isRunning
+                  ? latestMission?.goalSummary ||
+                    "Bima (Manager) sedang membagi tugas ke tim agen..."
+                  : latestMission?.goalSummary ||
+                    `${liveAgentKeys.length} agen aktif menyelesaikan tugas`}
+              </span>
+            </div>
+            <Link
+              href="/dashboard/command-center"
+              className="ko-cmd-detail-link"
+              onClick={() => setFullOffice(false)}
+            >
+              Buka Rincian
+            </Link>
+          </div>
+        )}
+
+        <form
+          className="ko-cmd-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = quickCommand.trim();
+            if (!text || isRunning) return;
+            setQuickCommand("");
+            void submitCommand(text);
+          }}
+        >
+          <label htmlFor="ko-quick-cmd-input" className="ko-sr-only">
+            Perintah untuk Bima (Agent Manager)
+          </label>
+          <input
+            id="ko-quick-cmd-input"
+            type="text"
+            className="ko-cmd-input"
+            placeholder="Perintah ke Bima (Manager): misal rekap kas minggu ini atau cek stok gudang..."
+            value={quickCommand}
+            disabled={isRunning || !business}
+            onChange={(e) => setQuickCommand(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="ko-cmd-submit"
+            disabled={isRunning || !business || quickCommand.trim().length === 0}
+          >
+            {isRunning ? "Bekerja..." : "Kirim"}
+          </button>
+        </form>
+      </div>
+
       {/* Agent detail popup when clicking a 3D character or pill */}
       {open && (
         <div
           className="ko-sheet"
           role="dialog"
           aria-label={open.agen.nama}
-          onClick={() => setOpen(null)}
+          onClick={() => setOpenKey(null)}
         >
           <div className="ko-sheet-in" onClick={(e) => e.stopPropagation()}>
             <h3>
@@ -543,18 +676,53 @@ export function OfficeView() {
             {open.urgent.length > 0 && (
               <p className="ko-sheet-urgent">⚠ {open.urgent.join(" · ")}</p>
             )}
-            {open.waiting.length > 0 && (
-              <ul className="ko-sheet-list">
-                {open.waiting.map((w, i) => (
-                  <li key={i}>⏳ {w}</li>
-                ))}
-              </ul>
+            {openPendingApprovals.length > 0 && (
+              <div className="ko-sheet-approval-list" aria-label="Tugas menunggu persetujuan">
+                {openPendingApprovals.map((item) => {
+                  const busy = decidingTaskId === item.task_id;
+                  return (
+                    <div key={item.task_id} className="ko-sheet-approval-card">
+                      <p className="ko-sheet-approval-text">
+                        <strong>Menunggu persetujuan:</strong> {item.summary}
+                      </p>
+                      <div className="ko-sheet-approval-btns">
+                        <button
+                          type="button"
+                          className="ko-sheet-btn ko-sheet-approve-btn"
+                          disabled={busy}
+                          onClick={() => void decideApproval(item.task_id, "approve")}
+                        >
+                          {busy ? "Memproses..." : "Setujui"}
+                        </button>
+                        <button
+                          type="button"
+                          className="ko-sheet-btn ko-sheet-reject-btn"
+                          disabled={busy}
+                          onClick={() => void decideApproval(item.task_id, "reject")}
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
             <div className="ko-sheet-actions">
+              <Link
+                href="/dashboard/command-center"
+                className="ko-sheet-btn ko-sheet-btn-primary"
+                onClick={() => {
+                  setOpenKey(null);
+                  setFullOffice(false);
+                }}
+              >
+                Buka Command Center
+              </Link>
               <button
                 type="button"
-                className="ko-sheet-btn ko-sheet-btn-primary"
-                onClick={() => setOpen(null)}
+                className="ko-sheet-btn"
+                onClick={() => setOpenKey(null)}
               >
                 Tutup
               </button>
@@ -570,6 +738,8 @@ function Tag({
   d,
   index,
   spot,
+  isLive = false,
+  visualState,
   inMeeting = false,
   bubbleMode,
   idle,
@@ -579,6 +749,8 @@ function Tag({
   d: DeskState;
   index: number;
   spot: boolean;
+  isLive?: boolean;
+  visualState?: Visual3DState;
   inMeeting?: boolean;
   bubbleMode: "aktif" | "ringkas" | "mati";
   idle: IdleSpot | null;
@@ -586,70 +758,83 @@ function Tag({
   onOpen: () => void;
 }) {
   const a = d.doing.activity;
-  const isSleeping = !inMeeting && a === "pulang";
+  const isSleeping = !inMeeting && !isLive && a === "pulang";
   const sleepLabel = SLEEP_SPOT_LABELS[index % SLEEP_SPOT_LABELS.length]!;
-  const label = inMeeting
-    ? d.desk.key === "pemimpin"
-      ? "memimpin rapat & presentasi tim"
-      : "diskusi bareng di Ruang Meeting"
-    : isSleeping
-      ? sleepLabel
-      : a === "istirahat"
-        ? idle === "game"
-          ? "main game bareng di Hub"
-          : idle === "kantin"
-            ? "makan siang di Kantin"
-            : idle === "kopi"
-              ? "seduh kopi di Pantry"
-              : idle === "sofa"
-                ? "cerita santai di sofa"
-                : "istirahat siang"
-        : idle
-          ? IDLE_LABEL[idle]
-          : d.doing.label;
+  const label = isLive
+    ? d.doing.label
+    : inMeeting
+      ? d.desk.key === "pemimpin"
+        ? "memimpin rapat & presentasi tim"
+        : "diskusi bareng di Ruang Meeting"
+      : isSleeping
+        ? sleepLabel
+        : a === "istirahat"
+          ? idle === "game"
+            ? "main game bareng di Hub"
+            : idle === "kantin"
+              ? "makan siang di Kantin"
+              : idle === "kopi"
+                ? "seduh kopi di Pantry"
+                : idle === "sofa"
+                  ? "cerita santai di sofa"
+                  : "istirahat siang"
+          : idle
+            ? IDLE_LABEL[idle]
+            : d.doing.label;
 
   const isLeader = d.desk.key === "pemimpin";
   const hasUrgent = !isSleeping && !inMeeting && d.urgent.length > 0;
 
   const showBubble =
     bubbleMode !== "mati" &&
-    bubbleMode === "aktif" &&
-    spot &&
-    (inMeeting ||
-      isSleeping ||
-      Boolean(d.bubble) ||
-      ["kerja", "laporan", "belajar"].includes(a));
+    (isLive ||
+      (bubbleMode === "aktif" &&
+        spot &&
+        (inMeeting ||
+          isSleeping ||
+          Boolean(d.bubble) ||
+          ["kerja", "laporan", "belajar"].includes(a))));
 
-  const statusMeta = inMeeting
-    ? {
-        badge: isLeader ? "📊 PRESENTASI TIM" : "📊 MEETING TIM",
-        tone: "done",
-      }
-    : isSleeping
-      ? { badge: "💤 MODE TIDUR", tone: "sleep" }
-      : hasUrgent
-        ? { badge: "⚠ MENDESAK", tone: "urgent" }
-        : a === "kerja"
-          ? { badge: "⚡ BEKERJA", tone: "work" }
-          : a === "laporan"
-            ? { badge: "📄 LAPORAN", tone: "done" }
-            : a === "belajar"
-              ? { badge: "📖 EVALUASI", tone: "learn" }
-              : a === "istirahat"
-                ? { badge: "☕ ISTIRAHAT", tone: "rest" }
-                : { badge: "● SIAGA", tone: "idle" };
+  const statusMeta = isLive
+    ? visualState === "waiting_approval"
+      ? { badge: "MENUNGGU PERSETUJUAN", tone: "rest" }
+      : a === "laporan" || visualState === "done"
+        ? { badge: "SETOR HASIL", tone: "done" }
+        : visualState === "walking_to"
+          ? { badge: "MENUJU MEJA", tone: "live" }
+          : { badge: "AKTIF BEKERJA", tone: "live" }
+    : inMeeting
+      ? {
+          badge: isLeader ? "📊 PRESENTASI TIM" : "📊 MEETING TIM",
+          tone: "done",
+        }
+      : isSleeping
+        ? { badge: "💤 MODE TIDUR", tone: "sleep" }
+        : hasUrgent
+          ? { badge: "⚠ MENDESAK", tone: "urgent" }
+          : a === "kerja"
+            ? { badge: "⚡ BEKERJA", tone: "work" }
+            : a === "laporan"
+              ? { badge: "📄 LAPORAN", tone: "done" }
+              : a === "belajar"
+                ? { badge: "📖 EVALUASI", tone: "learn" }
+                : a === "istirahat"
+                  ? { badge: "☕ ISTIRAHAT", tone: "rest" }
+                  : { badge: "● SIAGA", tone: "idle" };
 
-  const bubbleText = inMeeting
-    ? isLeader
-      ? "Memaparkan target hari ini & sinkronisasi progres seluruh divisi di depan tim!"
-      : "Melaporkan progres divisi & mencatat poin arahan dari Pemimpin."
-    : isSleeping
-      ? `Zzz… ${sleepLabel}`
-      : hasUrgent
-        ? d.urgent[0]!
-        : a === "kerja" || a === "laporan" || a === "belajar"
-          ? d.doing.label.charAt(0).toUpperCase() + d.doing.label.slice(1)
-          : d.bubble ?? label;
+  const bubbleText = isLive
+    ? d.bubble ?? d.doing.label
+    : inMeeting
+      ? isLeader
+        ? "Memaparkan target hari ini & sinkronisasi progres seluruh divisi di depan tim!"
+        : "Melaporkan progres divisi & mencatat poin arahan dari Pemimpin."
+      : isSleeping
+        ? `Zzz… ${sleepLabel}`
+        : hasUrgent
+          ? d.urgent[0]!
+          : a === "kerja" || a === "laporan" || a === "belajar"
+            ? d.doing.label.charAt(0).toUpperCase() + d.doing.label.slice(1)
+            : d.bubble ?? label;
 
   const think =
     bubbleMode === "mati"
@@ -701,12 +886,16 @@ function Tag({
       data-act={a}
       data-spot={spot || undefined}
       data-alert={hasAlert || undefined}
+      data-live={isLive || undefined}
       style={{ ["--agent" as string]: d.desk.color }}
     >
       <div className="ko-tag-in">
         {showBubble && (
           <div className="ko-bubble" data-tone={statusMeta.tone}>
-            <span className="ko-bubble-head">{statusMeta.badge}</span>
+            <span className="ko-bubble-head">
+              {isLive && <i className="ko-live-dot" />}
+              {statusMeta.badge}
+            </span>
             <p className="ko-bubble-text">{bubbleText}</p>
           </div>
         )}
@@ -720,7 +909,7 @@ function Tag({
             type="button"
             className="ko-name"
             onClick={onOpen}
-            title={`${d.agen.nama} — ${label}`}
+            title={`${d.agen.nama}: ${label}`}
           >
             <span className="ko-dot" />
             <span className="ko-name-text">

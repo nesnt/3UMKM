@@ -1,0 +1,670 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  resolveOrchestratorAssetUrl,
+  type MissionStepStatus,
+} from "@/lib/orchestrator";
+import { useDashboard } from "./DashboardContext";
+import { useOrchestrator } from "./OrchestratorContext";
+import "./command-center/command-center.css";
+
+const STARTER_PROMPTS: readonly string[] = [
+  "Tambahkan menu baru Roti Bakar Cokelat harga 12000 dengan stok awal 15 porsi dan batas minimum 5",
+  "Catat penjualan 5 Kopi Susu Gula Aren hari ini, lalu cek apakah ada stok bahan baku yang menipis",
+  "Rekap pemasukan, pengeluaran, dan arus kas bersih 7 hari terakhir",
+  "Analisis tren penjualan minggu ini dan usulkan skema diskon yang aman secara margin",
+];
+
+function formatTimeHm(isoString: string): string {
+  try {
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return "--:--";
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  } catch {
+    return "--:--";
+  }
+}
+
+function getStepBadgeMeta(status: MissionStepStatus): {
+  label: string;
+  tone: "active" | "done" | "warn" | "fail";
+} {
+  switch (status) {
+    case "queued":
+      return { label: "Antrean", tone: "active" };
+    case "working":
+      return { label: "Bekerja di 3D", tone: "active" };
+    case "completed":
+      return { label: "Selesai", tone: "done" };
+    case "awaiting_approval":
+      return { label: "Perlu Persetujuan", tone: "warn" };
+    case "failed":
+      return { label: "Gagal", tone: "fail" };
+  }
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+  return tokens.map((tok, idx) => {
+    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+      return <strong key={idx}>{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+      return (
+        <code key={idx} className="cc-md-code">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
+      return <em key={idx}>{tok.slice(1, -1)}</em>;
+    }
+    return <span key={idx}>{tok}</span>;
+  });
+}
+
+function ChatMarkdown({ content }: { content: string }) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let listItems: { ordered: boolean; text: string }[] = [];
+
+  const flushList = (keyPrefix: number) => {
+    if (listItems.length === 0) return;
+    const isOrdered = listItems[0]!.ordered;
+    const items = listItems;
+    listItems = [];
+    if (isOrdered) {
+      blocks.push(
+        <ol key={`ol-${keyPrefix}`} className="cc-md-list">
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInlineMarkdown(it.text)}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      blocks.push(
+        <ul key={`ul-${keyPrefix}`} className="cc-md-list">
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInlineMarkdown(it.text)}</li>
+          ))}
+        </ul>
+      );
+    }
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushList(idx);
+      return;
+    }
+
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flushList(idx);
+      blocks.push(<hr key={`hr-${idx}`} className="cc-md-hr" />);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+    if (headingMatch) {
+      flushList(idx);
+      blocks.push(
+        <p key={`h-${idx}`} className="cc-md-h">
+          {renderInlineMarkdown(headingMatch[1]!)}
+        </p>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (listItems.length > 0 && listItems[0]!.ordered) {
+        flushList(idx);
+      }
+      listItems.push({ ordered: false, text: bulletMatch[1]! });
+      return;
+    }
+
+    const orderedMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (orderedMatch) {
+      if (listItems.length > 0 && !listItems[0]!.ordered) {
+        flushList(idx);
+      }
+      listItems.push({ ordered: true, text: orderedMatch[1]! });
+      return;
+    }
+
+    flushList(idx);
+    blocks.push(
+      <p key={`p-${idx}`} className="cc-md-p">
+        {renderInlineMarkdown(trimmed)}
+      </p>
+    );
+  });
+
+  flushList(lines.length);
+
+  return <div className="cc-reply-text">{blocks}</div>;
+}
+
+export function CommandCenterContent() {
+  const { business, authLoading } = useDashboard();
+  const {
+    backendOnline,
+    wsConnected,
+    initialLoading,
+    isRunning,
+    decidingTaskId,
+    errorMessage,
+    activeAgentCount,
+    pendingApprovals,
+    missions,
+    liveAgentKeys,
+    orchestratorUrl,
+    submitCommand,
+    decideApproval,
+    resetAgentsToIdle,
+    clearMissionHistory,
+    retryConnection,
+  } = useOrchestrator();
+
+  const [messageInput, setMessageInput] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const feedEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Order messages oldest -> newest like a standard chat conversation
+  const chatTurns = useMemo(() => [...missions].reverse(), [missions]);
+
+  // Auto-scroll to newest message when messages, running state, or approvals change
+  useEffect(() => {
+    const endEl = feedEndRef.current;
+    if (!endEl) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endEl.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "end",
+    });
+  }, [chatTurns.length, isRunning, pendingApprovals.length]);
+
+  const adjustTextareaHeight = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 136)}px`;
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = messageInput.trim();
+    if (!trimmed || isRunning || !business) return;
+    setMessageInput("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+    await submitCommand(trimmed);
+  };
+
+  const handleCopy = async (id: string, text: string) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => {
+        setCopiedId((cur) => (cur === id ? null : cur));
+      }, 1800);
+    } catch {
+      // Ignore clipboard denial
+    }
+  };
+
+  const connState =
+    backendOnline === null
+      ? "checking"
+      : backendOnline
+        ? "online"
+        : "offline";
+
+  const subtitleText =
+    liveAgentKeys.length > 0
+      ? `Sedang menggerakkan ${liveAgentKeys.length} karakter di Kantor 3D`
+      : backendOnline === false
+        ? "Server orchestrator belum terhubung"
+        : `${business?.name ? `${business.name} · ` : ""}${activeAgentCount} agen spesialis siap membantu${wsConnected ? " · Live 3D" : ""}`;
+
+  return (
+    <div className="cc-chat-shell">
+      {/* Top Chat Header */}
+      <header className="cc-chat-header">
+        <div className="cc-chat-identity">
+          <div className="cc-avatar-badge" aria-hidden="true">
+            BM
+          </div>
+          <div className="cc-identity-meta">
+            <div className="cc-identity-title">
+              <span>Bima (Agent Manager)</span>
+              <span
+                className="cc-conn-dot"
+                data-state={connState}
+                title={
+                  backendOnline
+                    ? "Terhubung ke Engine AI"
+                    : "Engine AI belum terhubung"
+                }
+              />
+            </div>
+            <p className="cc-identity-sub">{subtitleText}</p>
+          </div>
+        </div>
+
+        <div className="cc-header-actions">
+          {chatTurns.length > 0 && !isRunning && (
+            <button
+              type="button"
+              className="cc-btn"
+              onClick={clearMissionHistory}
+            >
+              Chat Baru
+            </button>
+          )}
+          {liveAgentKeys.length > 0 && !isRunning && (
+            <button
+              type="button"
+              className="cc-btn"
+              onClick={() => void resetAgentsToIdle()}
+            >
+              Reset 3D
+            </button>
+          )}
+          <Link href="/dashboard" className="cc-btn">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 2.8L16.8 6.6V13.4L10 17.2L3.2 13.4V6.6L10 2.8Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M10 10V17.2M10 10L16.8 6.6M10 10L3.2 6.6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+            <span>Lihat Kantor 3D</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* Scrollable Chat Thread */}
+      <div
+        className="cc-chat-feed"
+        role="log"
+        aria-live="polite"
+        aria-label="Percakapan dengan Bima Agent Manager"
+      >
+        {/* Connection Error Recovery Banner */}
+        {(errorMessage || backendOnline === false) && (
+          <div className="cc-inline-alert" role="alert">
+            <div>
+              <strong>Koneksi ke Engine Orchestrator Terkendala</strong>
+              <p>
+                {errorMessage ||
+                  `Pastikan server be_orchestrator aktif di ${orchestratorUrl}, lalu klik Hubungkan Ulang.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="cc-btn"
+              onClick={() => void retryConnection()}
+            >
+              Hubungkan Ulang
+            </button>
+          </div>
+        )}
+
+        {authLoading || initialLoading ? (
+          <div className="cc-msg-row is-assistant">
+            <div className="cc-avatar-badge is-small" aria-hidden="true">
+              BM
+            </div>
+            <div className="cc-msg-col">
+              <div className="cc-msg-sender">
+                <span>Bima (Agent Manager)</span>
+              </div>
+              <div className="cc-bubble">
+                Memuat riwayat percakapan dan status tim agen...
+              </div>
+            </div>
+          </div>
+        ) : chatTurns.length === 0 ? (
+          <>
+            <div className="cc-msg-row is-assistant">
+              <div className="cc-avatar-badge is-small" aria-hidden="true">
+                BM
+              </div>
+              <div className="cc-msg-col">
+                <div className="cc-msg-sender">
+                  <span>Bima (Agent Manager)</span>
+                </div>
+                <div className="cc-bubble">
+                  Halo! Saya Bima, koordinator tim agen untuk usaha{" "}
+                  <strong>{business?.name || "UMKM Anda"}</strong>. Ketik
+                  perintah apa saja seperti mencatat penjualan, mengecek stok
+                  gudang, merekap arus kas, menghitung diskon, atau membuat
+                  konten promosi. Saya yang akan membagi tugasnya ke agen
+                  spesialis dan menggerakkan mereka di Kantor 3D.
+                </div>
+              </div>
+            </div>
+
+            <div className="cc-starter-section">
+              <span className="cc-starter-label">
+                Pilih contoh pesan untuk mulai mengobrol:
+              </span>
+              <div className="cc-starter-chips">
+                {STARTER_PROMPTS.map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    className="cc-starter-chip"
+                    disabled={isRunning || !business}
+                    onClick={() => void submitCommand(promptText)}
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          chatTurns.map((turn) => {
+            const isTurnInProgress =
+              turn.status === "planning" ||
+              turn.status === "delegating" ||
+              turn.status === "synthesizing";
+
+            const posterUrls = turn.steps
+              .map((s) =>
+                typeof s.data?.poster_url === "string"
+                  ? resolveOrchestratorAssetUrl(s.data.poster_url)
+                  : typeof (s.data?.poster as Record<string, unknown> | undefined)
+                        ?.url === "string"
+                    ? resolveOrchestratorAssetUrl(
+                        String(
+                          (s.data?.poster as Record<string, unknown>).url
+                        )
+                      )
+                    : ""
+              )
+              .filter(Boolean);
+
+            const stepAgentNames = turn.steps
+              .map((s) => s.agentName)
+              .join(", ");
+
+            return (
+              <div
+                key={turn.id}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.95rem",
+                }}
+              >
+                {/* User Chat Bubble */}
+                <div className="cc-msg-row is-user">
+                  <div className="cc-msg-col">
+                    <div className="cc-msg-sender">
+                      <span>Anda</span>
+                      <span>·</span>
+                      <span>{formatTimeHm(turn.createdAt)}</span>
+                    </div>
+                    <div className="cc-bubble">{turn.command}</div>
+                  </div>
+                </div>
+
+                {/* Assistant (Bima) Chat Bubble */}
+                <div className="cc-msg-row is-assistant">
+                  <div className="cc-avatar-badge is-small" aria-hidden="true">
+                    BM
+                  </div>
+                  <div className="cc-msg-col">
+                    <div className="cc-msg-sender">
+                      <span>Bima (Agent Manager)</span>
+                      <span>·</span>
+                      <span>{formatTimeHm(turn.createdAt)}</span>
+                    </div>
+
+                    <div className="cc-bubble">
+                      {isTurnInProgress ? (
+                        <div className="cc-live-progress">
+                          <p className="cc-live-headline">
+                            {turn.goalSummary ||
+                              "Sedang menganalisis pesan dan membagi tugas ke agen..."}
+                          </p>
+                          {turn.steps.length > 0 && (
+                            <div className="cc-live-steps">
+                              {turn.steps.map((st) => {
+                                const meta = getStepBadgeMeta(st.status);
+                                return (
+                                  <div
+                                    key={`${st.stepNumber}-${st.agentCode}`}
+                                    className="cc-live-step-item"
+                                  >
+                                    <strong>
+                                      {st.stepNumber}. {st.agentName}
+                                    </strong>
+                                    <span
+                                      className="cc-step-badge"
+                                      data-tone={meta.tone}
+                                    >
+                                      {meta.label}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      ) : turn.status === "failed" && !turn.finalReply ? (
+                        <p className="cc-error-text">
+                          {turn.errorMessage ||
+                            "Maaf, pemrosesan pesan terhenti. Silakan kirim ulang pesan Anda."}
+                        </p>
+                      ) : (
+                        <>
+                          <ChatMarkdown content={turn.finalReply} />
+
+                          {posterUrls.map((url) => (
+                            <div key={url} className="cc-chat-poster">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt="Desain poster promosi hasil kerja Agen Copywriter"
+                                width={320}
+                                height={320}
+                                loading="lazy"
+                              />
+                            </div>
+                          ))}
+
+                          {turn.steps.length > 0 && (
+                            <details className="cc-trace-disclosure">
+                              <summary>
+                                Dikerjakan bersama {turn.steps.length} agen (
+                                {stepAgentNames})
+                              </summary>
+                              <div className="cc-trace-list">
+                                {turn.steps.map((st) => {
+                                  const meta = getStepBadgeMeta(st.status);
+                                  return (
+                                    <div
+                                      key={`${st.stepNumber}-${st.agentCode}`}
+                                      className="cc-trace-item"
+                                    >
+                                      <div className="cc-trace-item-head">
+                                        <strong>
+                                          {st.stepNumber}. {st.agentName}
+                                        </strong>
+                                        <span
+                                          className="cc-step-badge"
+                                          data-tone={meta.tone}
+                                        >
+                                          {meta.label}
+                                        </span>
+                                      </div>
+                                      {(st.summary || st.instruction) && (
+                                        <p>{st.summary || st.instruction}</p>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </details>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {turn.finalReply && (
+                      <div className="cc-msg-actions">
+                        <button
+                          type="button"
+                          className="cc-copy-btn"
+                          onClick={() =>
+                            void handleCopy(turn.id, turn.finalReply)
+                          }
+                        >
+                          {copiedId === turn.id ? "Tersalin" : "Salin balasan"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {/* Inline Approval Card inside Chat Stream when Owner Action is Needed */}
+        {pendingApprovals.length > 0 && (
+          <section
+            className="cc-approval-card"
+            aria-label="Konfirmasi persetujuan tindakan agen"
+          >
+            <div className="cc-approval-card-head">
+              <strong>
+                Konfirmasi Diperlukan ({pendingApprovals.length} tindakan)
+              </strong>
+              <span>
+                Karakter agen tetap siaga di mejanya pada Kantor 3D sampai Anda
+                memilih
+              </span>
+            </div>
+
+            {pendingApprovals.map((item) => {
+              const busy = decidingTaskId === item.task_id;
+              return (
+                <div key={item.task_id} className="cc-approval-item">
+                  <div className="cc-approval-text">
+                    <strong>{item.agent_name}</strong>
+                    <p>{item.summary}</p>
+                  </div>
+                  <div className="cc-approval-btns">
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn-approve"
+                      disabled={Boolean(decidingTaskId)}
+                      onClick={() =>
+                        void decideApproval(item.task_id, "approve")
+                      }
+                    >
+                      {busy ? "Memproses..." : "Setujui"}
+                    </button>
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn-reject"
+                      disabled={Boolean(decidingTaskId)}
+                      onClick={() =>
+                        void decideApproval(item.task_id, "reject")
+                      }
+                    >
+                      Tolak
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        <div ref={feedEndRef} />
+      </div>
+
+      {/* Bottom Chat Composer */}
+      <form
+        className="cc-chat-composer"
+        onSubmit={(e) => void handleSend(e)}
+      >
+        <div className="cc-composer-top">
+          <label htmlFor="manager-command-input" className="cc-composer-label">
+            Pesan untuk Bima (Agent Manager)
+          </label>
+          <span className="cc-composer-hint" aria-hidden="true">
+            Enter kirim · Shift+Enter baris baru
+          </span>
+        </div>
+
+        <div className="cc-composer-box">
+          <textarea
+            ref={textareaRef}
+            id="manager-command-input"
+            className="cc-chat-input"
+            rows={1}
+            placeholder="Ketik pesan atau perintah kerja untuk Bima..."
+            value={messageInput}
+            disabled={isRunning || authLoading || !business}
+            onChange={(e) => {
+              setMessageInput(e.target.value);
+              adjustTextareaHeight(e.target);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                const trimmed = messageInput.trim();
+                if (trimmed && !isRunning && business) {
+                  setMessageInput("");
+                  if (textareaRef.current) {
+                    textareaRef.current.style.height = "auto";
+                  }
+                  void submitCommand(trimmed);
+                }
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="cc-btn cc-btn-primary cc-send-btn"
+            disabled={
+              isRunning ||
+              authLoading ||
+              !business ||
+              messageInput.trim().length === 0
+            }
+          >
+            {isRunning ? "Mengetik..." : "Kirim"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

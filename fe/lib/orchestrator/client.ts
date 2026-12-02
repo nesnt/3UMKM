@@ -1,0 +1,187 @@
+import { createClient } from "@/lib/supabase";
+import type {
+  CatalogAgentMeta,
+  OrchestrateResponse,
+  OrchestratorHealth,
+} from "./types";
+
+export const ORCHESTRATOR_BASE_URL = (
+  process.env.NEXT_PUBLIC_ORCHESTRATOR_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
+
+export function getOrchestratorWsUrl(businessId: string): string {
+  const wsBase = ORCHESTRATOR_BASE_URL.replace(/^http/i, "ws");
+  return `${wsBase}/ws/3d-events/${encodeURIComponent(businessId)}`;
+}
+
+export function resolveOrchestratorAssetUrl(pathOrUrl: string): string {
+  if (!pathOrUrl) return "";
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const clean = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  return `${ORCHESTRATOR_BASE_URL}${clean}`;
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+      session?.expires_at &&
+      session.expires_at - nowSec < 30 &&
+      session.refresh_token
+    ) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed.session?.access_token) {
+        return {
+          Authorization: `Bearer ${refreshed.session.access_token}`,
+        };
+      }
+    }
+    if (session?.access_token) {
+      return {
+        Authorization: `Bearer ${session.access_token}`,
+      };
+    }
+  } catch {
+    // Ignore session lookup failure and proceed without Bearer header
+  }
+  return {};
+}
+
+async function parseErrorDetail(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { detail?: unknown; message?: unknown };
+    if (typeof body.detail === "string" && body.detail.trim()) {
+      return body.detail;
+    }
+    if (typeof body.message === "string" && body.message.trim()) {
+      return body.message;
+    }
+  } catch {
+    // Ignore JSON parse error
+  }
+  return `Permintaan gagal dengan kode HTTP ${res.status}.`;
+}
+
+export async function checkOrchestratorHealth(): Promise<OrchestratorHealth> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`${ORCHESTRATOR_BASE_URL}/health`, {
+      method: "GET",
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      throw new Error(await parseErrorDetail(res));
+    }
+    return (await res.json()) as OrchestratorHealth;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface BusinessOrchestratorContext {
+  business: Record<string, unknown>;
+  preferences: {
+    autonomy_mode?: "ask_first" | "allow_all";
+    tone?: "casual" | "formal" | "friendly";
+    work_start?: string;
+    work_end?: string;
+  };
+  agents: CatalogAgentMeta[];
+  active_agents: CatalogAgentMeta[];
+}
+
+export async function fetchBusinessOrchestratorContext(
+  businessId: string
+): Promise<BusinessOrchestratorContext> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/context`,
+    {
+      method: "GET",
+      headers: {
+        ...authHeaders,
+      },
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return (await res.json()) as BusinessOrchestratorContext;
+}
+
+export async function sendOrchestrateCommand(params: {
+  businessId: string;
+  message: string;
+  sessionId?: string | null;
+}): Promise<OrchestrateResponse> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${ORCHESTRATOR_BASE_URL}/api/v1/orchestrate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders,
+    },
+    body: JSON.stringify({
+      business_id: params.businessId,
+      message: params.message,
+      session_id: params.sessionId ?? null,
+      channel: "web",
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return (await res.json()) as OrchestrateResponse;
+}
+
+export async function decideOrchestratorTask(params: {
+  taskId: string;
+  decision: "approve" | "reject";
+  note?: string;
+}): Promise<Record<string, unknown>> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/tasks/${encodeURIComponent(params.taskId)}/decide`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify({
+        decision: params.decision,
+        note: params.note ?? null,
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return (await res.json()) as Record<string, unknown>;
+}
+
+export async function resetOrchestratorAgentsIdle(
+  businessId: string
+): Promise<{ business_id: string; reset_agents: number }> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/demo/reset-status`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return (await res.json()) as { business_id: string; reset_agents: number };
+}

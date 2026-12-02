@@ -25,7 +25,7 @@ import "./stok/stok.css";
 
 export function StokContent() {
   const router = useRouter();
-  const { business, businessType, authLoading, showToast, refreshStockCount } =
+  const { business, businessType, authLoading, showToast, refreshStockCount, dataSyncTick } =
     useDashboard();
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,7 +117,7 @@ export function StokContent() {
     return () => {
       active = false;
     };
-  }, [authLoading, businessId, businessType, loadProducts]);
+  }, [authLoading, businessId, businessType, dataSyncTick, loadProducts]);
 
   // Daftar satuan yang ada di katalog untuk filter cepat
   const availableUnits = useMemo(() => {

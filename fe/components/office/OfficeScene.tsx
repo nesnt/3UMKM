@@ -118,6 +118,10 @@ interface Actor {
   label: Vector3;
   phase: number;
   index: number;
+  wasDeskBound: boolean;
+  walkBackPath: [number, number][] | null;
+  walkBackStartT: number;
+  walkBackDur: number;
 }
 
 export default function OfficeScene({
@@ -403,7 +407,25 @@ export default function OfficeScene({
       rig.root.position.copy(seat);
       rig.root.rotation.y = rot;
       kantor.add(rig.root);
-      return { key: d.desk.key, rig, root: rig.root, screen, deskTop, book, lamp, light, seat, seatRot: rot, label: new Vector3(), phase: i * 1.7, index: i };
+      return {
+        key: d.desk.key,
+        rig,
+        root: rig.root,
+        screen,
+        deskTop,
+        book,
+        lamp,
+        light,
+        seat,
+        seatRot: rot,
+        label: new Vector3(),
+        phase: i * 1.7,
+        index: i,
+        wasDeskBound: true,
+        walkBackPath: null,
+        walkBackStartT: 0,
+        walkBackDur: 0,
+      };
     });
 
     // ---------- camera ----------
@@ -459,6 +481,14 @@ export default function OfficeScene({
     const SHOT = 3.2;
     const home = target.clone();
     const shotAim = (i: number, out: Vector3): number => {
+      const liveActors = actors.filter(
+        (x) => x.root.visible && live.current.liveKeys.includes(x.key)
+      );
+      if (liveActors.length > 0) {
+        const pick = liveActors[Math.abs(i) % liveActors.length]!;
+        out.set(pick.root.position.x, 1.1 + naik, pick.root.position.z);
+        return portrait ? 1.65 : 1.52;
+      }
       if (i < 0 || i % 3 === 0 || !actors.length) {
         out.copy(home);
         return 1.02;
@@ -846,6 +876,41 @@ export default function OfficeScene({
       }
       return pts;
     };
+    const buildReturnToDeskPath = (
+      fromX: number,
+      fromZ: number,
+      room: RoomKey,
+      key: string,
+      seatPos: Vector3
+    ): [number, number][] => {
+      const pts: [number, number][] = [[fromX, fromZ]];
+      const clampedX = Math.max(RING_W, Math.min(RING_E, fromX));
+
+      // Route cleanly from current spot onto North/East Ring corridor
+      if (fromZ > 4.2) {
+        const edgeX = fromX < 0 ? RING_W : RING_E;
+        pts.push([clampedX, RING_S], [edgeX, RING_S], [edgeX, RING_N]);
+      } else if (fromX < -7.4 && fromZ > -3.8) {
+        pts.push([RING_W, fromZ], [RING_W, RING_N]);
+      } else if (Math.abs(fromZ - RING_N) > 0.6 && fromZ > -4.2) {
+        pts.push([clampedX, RING_N]);
+      }
+
+      // Enter target division room through its doorway to desk chair
+      if (key === 'pemimpin' || seatPos.x < -7.0) {
+        pts.push([-8.6, RING_N], [-8.6, -5.0], [-8.05, -5.0], [-8.05, seatPos.z], [seatPos.x, seatPos.z]);
+      } else if (room === 'analisis' || seatPos.x > 7.8) {
+        pts.push([RING_E, RING_N], [RING_E, 1.1], [9.0, 1.1], [9.0, seatPos.z], [seatPos.x, seatPos.z]);
+      } else if (room === 'keuangan') {
+        pts.push([-3.9, RING_N], [-3.9, seatPos.z], [seatPos.x, seatPos.z]);
+      } else if (room === 'operasional') {
+        pts.push([2.0, RING_N], [2.0, seatPos.z], [seatPos.x, seatPos.z]);
+      } else {
+        pts.push([8.2, RING_N], [8.2, seatPos.z], [seatPos.x, seatPos.z]);
+      }
+      return pts;
+    };
+
     const pathLen = (pts: [number, number][]) => {
       let total = 0;
       for (let i = 0; i < pts.length - 1; i++) {
@@ -998,6 +1063,8 @@ export default function OfficeScene({
 
         // Mode Meeting Tim (All-Hands): Pemimpin presentasi di depan TV, seluruh 9 staf duduk rapi mengelilingi meja rapat!
         if (inAllHands && !isLive) {
+          a.wasDeskBound = false;
+          a.walkBackPath = null;
           if (a.key === 'pemimpin') {
             a.root.position.set(MEETING_LEADER_SPOT.x, 0, MEETING_LEADER_SPOT.z);
             a.root.rotation.set(0, MEETING_LEADER_SPOT.rot, 0);
@@ -1030,6 +1097,8 @@ export default function OfficeScene({
 
         // Jam pulang / malam: semua agen tidur pulas di sofa, bean bag, matras lantai & meja kantin ruang tengah!
         if (sleeping) {
+          a.wasDeskBound = false;
+          a.walkBackPath = null;
           const sp = SLEEP_SPOTS[a.index % SLEEP_SPOTS.length]!;
           a.root.position.set(sp.x, sp.y, sp.z);
           a.root.rotation.set(0, sp.rot, 0);
@@ -1046,6 +1115,58 @@ export default function OfficeScene({
         }
 
         // Seated, or (siaga/istirahat, cinematic) enjoying 8+ real-life office activities at constant ~1.35 m/s!
+        const isDeskBound = act === 'kerja' || act === 'laporan' || act === 'belajar';
+        if (isDeskBound && !a.wasDeskBound && !reduce) {
+          const distFromSeat = Math.hypot(
+            a.root.position.x - a.seat.x,
+            a.root.position.z - a.seat.z
+          );
+          if (distFromSeat > 0.42) {
+            const retPts = buildReturnToDeskPath(
+              a.root.position.x,
+              a.root.position.z,
+              d?.desk.room ?? 'operasional',
+              a.key,
+              a.seat
+            );
+            const totalDist = pathLen(retPts);
+            a.walkBackPath = retPts;
+            a.walkBackStartT = t;
+            a.walkBackDur = Math.min(1.65, Math.max(0.55, totalDist / 8.0));
+          } else {
+            a.walkBackPath = null;
+          }
+        } else if (!isDeskBound) {
+          a.walkBackPath = null;
+        }
+        a.wasDeskBound = isDeskBound;
+
+        if (isDeskBound && a.walkBackPath && !reduce) {
+          const elapsed = t - a.walkBackStartT;
+          if (elapsed < a.walkBackDur) {
+            const prog = Math.max(0, Math.min(1, elapsed / a.walkBackDur));
+            const eased = prog * prog * (3 - 2 * prog);
+            samplePath(a.walkBackPath, eased, pos);
+            samplePath(a.walkBackPath, Math.min(1, eased + 0.025), ahead);
+            const dx = ahead.x - pos.x;
+            const dz = ahead.z - pos.z;
+            a.root.position.set(pos.x, 0, pos.z);
+            if (dx * dx + dz * dz > 1e-8) {
+              a.root.rotation.set(0, Math.atan2(-dx, -dz), 0);
+            }
+            a.label.set(pos.x, 2.18, pos.z);
+            animateChibi(a.rig, t, a.phase, {
+              sitting: false,
+              walking: true,
+              activity: act,
+              reduce,
+              action: 'idle',
+              isLive,
+            });
+            continue;
+          }
+          a.walkBackPath = null;
+        }
         let k = 0;
         let walking = false;
         let going = true;

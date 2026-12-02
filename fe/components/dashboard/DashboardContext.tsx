@@ -43,10 +43,12 @@ interface DashboardContextValue {
   business: BusinessRecord | null;
   businessType: BusinessTypeKind | null;
   stockCount: number;
+  dataSyncTick: number;
   authLoading: boolean;
   refreshWorkspace: () => Promise<void>;
   refreshStockCount: () => Promise<void>;
   dismissWelcomeModal: () => Promise<void>;
+  bumpDataSync: () => void;
   signOut: () => Promise<void>;
   projects: ProjectItem[];
   loading: boolean;
@@ -84,6 +86,7 @@ export function DashboardProvider({
   const [business, setBusiness] = useState<BusinessRecord | null>(null);
   const [businessType, setBusinessType] = useState<BusinessTypeKind | null>(null);
   const [stockCount, setStockCount] = useState(0);
+  const [dataSyncTick, setDataSyncTick] = useState(0);
   const [authLoading, setAuthLoading] = useState(true);
 
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
@@ -121,6 +124,10 @@ export function DashboardProvider({
   );
 
   const businessId = business?.id;
+  const bumpDataSync = useCallback(() => {
+    setDataSyncTick((c) => c + 1);
+  }, []);
+
   const refreshStockCount = useCallback(async () => {
     if (!businessId) return;
     const supabase = createClient();
@@ -132,6 +139,43 @@ export function DashboardProvider({
       .is("deleted_at", null);
     setStockCount(count ?? 0);
   }, [businessId]);
+
+  useEffect(() => {
+    if (!businessId) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`products_count_${businessId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "products",
+          filter: `business_id=eq.${businessId}`,
+        },
+        () => {
+          void refreshStockCount();
+          setDataSyncTick((c) => c + 1);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "transactions",
+          filter: `business_id=eq.${businessId}`,
+        },
+        () => {
+          setDataSyncTick((c) => c + 1);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [businessId, refreshStockCount]);
 
   const refreshWorkspace = useCallback(async () => {
     const supabase = createClient();
@@ -281,13 +325,19 @@ export function DashboardProvider({
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+      if (
+        event === "SIGNED_IN" ||
+        event === "TOKEN_REFRESHED" ||
+        event === "USER_UPDATED" ||
+        event === "INITIAL_SESSION"
+      ) {
         void loadInitial();
       } else if (event === "SIGNED_OUT") {
         setUser(null);
         setProfile(null);
         setBusiness(null);
         setBusinessType(null);
+        setStockCount(0);
       }
     });
 
@@ -301,6 +351,7 @@ export function DashboardProvider({
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     setLoading(true);
     void refreshWorkspace();
+    setDataSyncTick((c) => c + 1);
     refreshTimerRef.current = setTimeout(() => {
       setLoading(false);
       showToast("Data workspace disinkronkan.");
@@ -449,10 +500,12 @@ export function DashboardProvider({
         business,
         businessType,
         stockCount,
+        dataSyncTick,
         authLoading,
         refreshWorkspace,
         refreshStockCount,
         dismissWelcomeModal,
+        bumpDataSync,
         signOut,
         projects,
         loading,

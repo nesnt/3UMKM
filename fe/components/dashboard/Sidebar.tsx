@@ -12,6 +12,7 @@ import {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useDashboard } from "./DashboardContext";
 import { getSectionByPathname, SECTION_META } from "./data";
+import { useOrchestrator } from "./OrchestratorContext";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -27,6 +28,7 @@ export function Sidebar() {
     authLoading,
     signOut,
   } = useDashboard();
+  const { activeAgentCount, pendingTaskCount } = useOrchestrator();
   const activeSection = getSectionByPathname(pathname);
   const [userSummary, setUserSummary] = useState<UserWorkspaceSummary | null>(
     null
@@ -64,6 +66,17 @@ export function Sidebar() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen, setSidebarOpen]);
 
   const closeSidebar = () => setSidebarOpen(false);
 
@@ -294,7 +307,7 @@ export function Sidebar() {
                   </svg>
                   <span>Daftar Tugas</span>
                   <span className="nav-count" id="nav-task-count">
-                    0
+                    {pendingTaskCount}
                   </span>
                 </Link>
               </li>
@@ -390,7 +403,7 @@ export function Sidebar() {
                     />
                   </svg>
                   <span>Katalog Agent</span>
-                  <span className="nav-count">0</span>
+                  <span className="nav-count">{activeAgentCount}</span>
                 </Link>
               </li>
             </ul>

@@ -35,7 +35,7 @@ import "./keuangan/keuangan.css";
 const SEG_COLORS = ["seg-prod", "seg-prev", "seg-stag", "seg-queue"] as const;
 
 export function KeuanganContent() {
-  const { business, authLoading, showToast } = useDashboard();
+  const { business, authLoading, showToast, dataSyncTick } = useDashboard();
   const [transactions, setTransactions] = useState<TransactionWithMeta[]>([]);
   const [categories, setCategories] = useState<TransactionCategoryRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
@@ -178,7 +178,7 @@ export function KeuanganContent() {
     return () => {
       active = false;
     };
-  }, [authLoading, businessId, loadKeuanganRows]);
+  }, [authLoading, businessId, dataSyncTick, loadKeuanganRows]);
 
   // Transactions filtered by date range (used for Reports + Chart + Table)
   const rangeTransactions = useMemo(() => {

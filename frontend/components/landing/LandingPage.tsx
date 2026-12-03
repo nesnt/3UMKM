@@ -1,33 +1,55 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  KATALOG_TAMPILAN,
+  type PeranKatalog,
+} from "@/components/office/character";
 import type { FocusPoint } from "@/components/office/OfficeScene";
 import { LandingOfficePreview } from "./LandingOfficePreview";
 import { CtaMeetingRoom3D, FaqHelpDesk3D } from "./LandingShowcase3D";
 import { Navbar } from "./Navbar";
 import "./landing.css";
 
-type AgentCategoryKey = "keuangan" | "pemasaran" | "operasional";
+const AgentSpotlight3D = dynamic(
+  () => import("./AgentSpotlight3D").then((m) => m.AgentSpotlight3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="nl-id-stage3d-loading" aria-hidden="true">
+        Menyiapkan model 3D agent…
+      </div>
+    ),
+  }
+);
+
+type AgentCategoryKey = "pimpinan" | "keuangan" | "pemasaran" | "operasional";
 type WorkspaceModuleKey = "command" | "agents" | "finance" | "stock";
 
 type AgentId =
+  | "pemimpin"
   | "kasir"
-  | "penagih"
+  | "akuntan"
   | "copywriter"
+  | "promo"
   | "balas_chat"
   | "gudang"
   | "analis";
 
 interface AgentCardItem {
-  id: AgentId;
+  id: AgentId & PeranKatalog;
+  badgeCode: string;
   category: AgentCategoryKey;
   divisionLabel: string;
+  roomLabel: string;
   name: string;
+  roleTitle: string;
   color: string;
-  status: "Aktif" | "Segera Hadir";
-  active: boolean;
   task: string;
+  samplePrompt: string;
+  skills: string[];
 }
 
 const TIM_AGENT_GROUPS: {
@@ -37,201 +59,149 @@ const TIM_AGENT_GROUPS: {
   agents: AgentCardItem[];
 }[] = [
   {
+    key: "pimpinan",
+    title: "Pimpinan AI",
+    desc: "Koordinator utama yang membagi tugas & mengawasi seluruh agent.",
+    agents: [
+      {
+        id: "pemimpin",
+        badgeCode: "CMD-00",
+        category: "pimpinan",
+        divisionLabel: "Agent Pemimpin",
+        roomLabel: "Ruang Eksekutif",
+        name: "Bima (Agent Manager)",
+        roleTitle: "Kepala Kantor & Orkestrator Tim",
+        color: KATALOG_TAMPILAN.pemimpin.warna,
+        task: "Menerima perintahmu di Command Center, memecahnya menjadi rencana kerja, dan mengerahkan agent yang tepat secara aman.",
+        samplePrompt: "Catat penjualan 5 kopi hari ini, lalu cek stok yang menipis.",
+        skills: ["Orkestrasi AI", "Kontrol Akses", "Persetujuan Owner"],
+      },
+    ],
+  },
+  {
     key: "keuangan",
     title: "Keuangan",
-    desc: "Pencatatan transaksi dan laporan usaha Anda.",
+    desc: "Pencatatan kas harian, mesin EDC & nota, serta laporan laba rugi.",
     agents: [
       {
         id: "kasir",
+        badgeCode: "FIN-01",
         category: "keuangan",
         divisionLabel: "Divisi Keuangan",
-        name: "Kasir",
-        color: "#2a9d8f",
-        status: "Aktif",
-        active: true,
-        task: "Mencatat pemasukan dan pengeluaran dari chat atau foto struk.",
+        roomLabel: "Ruang Keuangan",
+        name: "Agen Kasir",
+        roleTitle: "Pencatat Transaksi & Nota",
+        color: KATALOG_TAMPILAN.kasir.warna,
+        task: "Mencatat pemasukan/pengeluaran dari chat atau foto struk, sekaligus memotong stok terjual secara otomatis.",
+        samplePrompt: "Catat penjualan 3 botol Kopi Susu Gula Aren hari ini.",
+        skills: ["Catat Kas", "Baca Nota", "Potong Stok"],
       },
       {
-        id: "penagih",
+        id: "akuntan",
+        badgeCode: "FIN-02",
         category: "keuangan",
         divisionLabel: "Divisi Keuangan",
-        name: "Penagih",
-        color: "#3b5998",
-        status: "Segera Hadir",
-        active: false,
-        task: "Mengingatkan pelanggan yang belum membayar dengan pesan yang sopan.",
+        roomLabel: "Ruang Keuangan",
+        name: "Agen Akuntan",
+        roleTitle: "Rekap & Laporan Arus Kas",
+        color: KATALOG_TAMPILAN.akuntan.warna,
+        task: "Menyusun ringkasan total omzet, pengeluaran operasional, dan laba bersih harian hingga mingguan.",
+        samplePrompt: "Rekap pemasukan, pengeluaran, dan laba bersih 7 hari terakhir.",
+        skills: ["Laba Bersih", "Arus Kas", "Rekap Mingguan"],
       },
     ],
   },
   {
     key: "pemasaran",
     title: "Pemasaran",
-    desc: "Materi promosi dan komunikasi dengan pelanggan.",
+    desc: "Desain poster, strategi promo diskon, dan layanan chat pelanggan.",
     agents: [
       {
         id: "copywriter",
+        badgeCode: "MKT-01",
         category: "pemasaran",
         divisionLabel: "Divisi Pemasaran",
-        name: "Copywriter",
-        color: "#ec4899",
-        status: "Aktif",
-        active: true,
-        task: "Membuat caption dan materi promosi, hasilnya tersimpan di Arsip.",
+        roomLabel: "Ruang Pemasaran",
+        name: "Agen Copywriter",
+        roleTitle: "Penulis Konten & Desain Poster",
+        color: KATALOG_TAMPILAN.copywriter.warna,
+        task: "Membuat caption Instagram, pesan broadcast WhatsApp, dan desain poster promo yang siap disimpan ke Arsip.",
+        samplePrompt: "Buatkan caption Instagram & poster promo akhir pekan ini.",
+        skills: ["Caption IG", "Broadcast WA", "Poster Promo"],
+      },
+      {
+        id: "promo",
+        badgeCode: "MKT-02",
+        category: "pemasaran",
+        divisionLabel: "Divisi Pemasaran",
+        roomLabel: "Ruang Pemasaran",
+        name: "Agen Promo",
+        roleTitle: "Perancang Diskon & Bundling",
+        color: KATALOG_TAMPILAN.promo.warna,
+        task: "Menghitung skema diskon atau paket bundling berdasarkan HPP dan stok berlebih agar margin tetap positif.",
+        samplePrompt: "Usulkan promo diskon yang aman untuk stok yang masih banyak.",
+        skills: ["Hitung Margin", "Bundling", "Cegah Boncos"],
       },
       {
         id: "balas_chat",
+        badgeCode: "SRV-01",
         category: "pemasaran",
         divisionLabel: "Divisi Pemasaran",
-        name: "Balas Chat",
-        color: "#3a86ff",
-        status: "Segera Hadir",
-        active: false,
-        task: "Membantu menjawab pertanyaan umum dari pelanggan.",
+        roomLabel: "Ruang Layanan",
+        name: "Agen Balas Chat",
+        roleTitle: "Asisten Layanan Pelanggan",
+        color: KATALOG_TAMPILAN.balas_chat.warna,
+        task: "Menyusun balasan sopan dan akurat untuk pertanyaan pelanggan berdasarkan harga dan ketersediaan stok nyata.",
+        samplePrompt: "Buatkan balasan chat pelanggan yang nanya harga & stok ready.",
+        skills: ["Cek Harga", "Cek Stok", "Balasan Ramah"],
       },
     ],
   },
   {
     key: "operasional",
     title: "Operasional",
-    desc: "Pemantauan stok dan analisis penjualan.",
+    desc: "Kontrol stok gudang, draf restock supplier, dan analisis performa.",
     agents: [
       {
         id: "gudang",
+        badgeCode: "OPS-01",
         category: "operasional",
         divisionLabel: "Divisi Operasional",
-        name: "Gudang",
-        color: "#e4572e",
-        status: "Aktif",
-        active: true,
-        task: "Memantau jumlah stok dan memberi peringatan saat stok menipis.",
+        roomLabel: "Ruang Operasional",
+        name: "Agen Gudang",
+        roleTitle: "Pengawas Inventaris & PO",
+        color: KATALOG_TAMPILAN.gudang.warna,
+        task: "Mendeteksi barang di bawah batas minimum, menambah menu/stok baru, dan menyiapkan draf PO restock ke supplier.",
+        samplePrompt: "Audit stok barang yang menipis dan buatkan draf PO restock.",
+        skills: ["Audit Stok", "Draf PO", "Peringatan Habis"],
       },
       {
         id: "analis",
+        badgeCode: "ANL-01",
         category: "operasional",
-        divisionLabel: "Divisi Operasional",
-        name: "Analis",
-        color: "#7c3aed",
-        status: "Segera Hadir",
-        active: false,
-        task: "Menjelaskan penyebab penjualan naik atau turun dan memberi saran.",
+        divisionLabel: "Divisi Analisis",
+        roomLabel: "Ruang Analisis",
+        name: "Agen Analis",
+        roleTitle: "Analis Tren & Strategi Bisnis",
+        color: KATALOG_TAMPILAN.analis.warna,
+        task: "Menganalisis tren kenaikan/penurunan omzet mingguan, produk paling potensial, dan rekomendasi taktis usaha.",
+        samplePrompt: "Analisis tren omzet minggu ini dan beri 3 saran taktis.",
+        skills: ["Tren Omzet", "Produk Laris", "Saran Taktis"],
       },
     ],
   },
 ];
 
 const AGENT_CATEGORY_KEYS: AgentCategoryKey[] = [
+  "pimpinan",
   "keuangan",
   "pemasaran",
   "operasional",
 ];
 
-function AgentFacePortrait({ id, color }: { id: AgentId; color: string }) {
-  const skin =
-    id === "penagih"
-      ? "#d9a07b"
-      : id === "gudang"
-        ? "#c68863"
-        : id === "copywriter"
-          ? "#f0c09c"
-          : "#f1c7a5";
-  const hair =
-    id === "penagih"
-      ? "#1f1930"
-      : id === "copywriter"
-        ? "#3b241d"
-        : id === "analis"
-          ? "#23192d"
-          : "#2b1d16";
-
-  return (
-    <svg viewBox="0 0 160 160" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id={`agBg-${id}`} cx="50%" cy="32%" r="72%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.34" />
-          <stop offset="58%" stopColor="#1c202c" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#101218" stopOpacity="1" />
-        </radialGradient>
-      </defs>
-      <rect width="160" height="160" rx="20" fill={`url(#agBg-${id})`} />
-      <ellipse cx="80" cy="148" rx="52" ry="12" fill="rgba(0,0,0,0.38)" />
-
-      {id === "copywriter" && (
-        <path d="M46 66C46 44 60 32 80 32C100 32 114 44 114 66L119 114H41L46 66Z" fill={hair} />
-      )}
-      {id === "balas_chat" && (
-        <path d="M48 64C48 44 61 33 80 33C99 33 112 44 112 64L114 96H46L48 64Z" fill={hair} />
-      )}
-      {id === "kasir" && (
-        <circle cx="80" cy="30" r="14" fill={hair} />
-      )}
-
-      <path
-        d="M34 160C37 124 54 112 80 112C106 112 123 124 126 160H34Z"
-        fill={color}
-      />
-      {id === "kasir" && (
-        <path d="M56 116H104L109 160H51L56 116Z" fill="#f3f5f9" fillOpacity="0.92" />
-      )}
-      {(id === "penagih" || id === "analis") && (
-        <>
-          <path d="M68 112L80 132L92 112H68Z" fill="#eef1f7" />
-          <path d="M77 118L80 144L83 118H77Z" fill={id === "penagih" ? "#e9a825" : "#a78bfa"} />
-        </>
-      )}
-      {id === "gudang" && (
-        <path d="M53 114H66V160H53V114ZM94 114H107V160H94V114Z" fill="#f59e0b" fillOpacity="0.9" />
-      )}
-      {id === "balas_chat" && (
-        <path d="M68 112L80 134L92 112" stroke="#dce3ff" strokeWidth="3" strokeLinecap="round" />
-      )}
-
-      <rect x="72" y="98" width="16" height="18" rx="6" fill={skin} />
-      <circle cx="80" cy="70" r="28" fill={skin} />
-
-      <circle cx="62" cy="75" r="4.5" fill="#e57373" fillOpacity="0.22" />
-      <circle cx="98" cy="75" r="4.5" fill="#e57373" fillOpacity="0.22" />
-
-      <circle cx="69" cy="69" r="3.4" fill="#171922" />
-      <circle cx="91" cy="69" r="3.4" fill="#171922" />
-      <circle cx="70.1" cy="67.8" r="1.1" fill="#ffffff" />
-      <circle cx="92.1" cy="67.8" r="1.1" fill="#ffffff" />
-      <path d="M72 80C74.5 83.2 85.5 83.2 88 80" stroke="#7c4a3a" strokeWidth="2.4" strokeLinecap="round" />
-
-      <path
-        d="M52 64C52 43 64 33 80 33C96 33 108 43 108 64C102 53 93 49 80 49C67 49 58 53 52 64Z"
-        fill={hair}
-      />
-
-      {id === "kasir" && (
-        <path d="M51 54C58 45 102 45 109 54L104 60C95 55 65 55 56 60L51 54Z" fill="#2a9d8f" stroke="#d8f3ee" strokeWidth="1.2" />
-      )}
-      {id === "gudang" && (
-        <>
-          <path d="M53 53C53 38 65 32 80 32C95 32 107 38 107 53H53Z" fill="#e4572e" />
-          <path d="M50 53H114C116 53 116 58 110 58H50V53Z" fill="#c2411c" />
-        </>
-      )}
-      {id === "copywriter" && (
-        <ellipse cx="83" cy="40" rx="28" ry="11" transform="rotate(-10 83 40)" fill="#be185d" />
-      )}
-      {(id === "penagih" || id === "analis") && (
-        <>
-          <rect x="60" y="62" width="16" height="13" rx="3" stroke="#e5e7eb" strokeWidth="2" />
-          <rect x="84" y="62" width="16" height="13" rx="3" stroke="#e5e7eb" strokeWidth="2" />
-          <line x1="76" y1="68" x2="84" y2="68" stroke="#e5e7eb" strokeWidth="2" />
-        </>
-      )}
-      {id === "balas_chat" && (
-        <>
-          <path d="M50 68C50 43 63 32 80 32C97 32 110 43 110 68" stroke="#e2e8f0" strokeWidth="4" strokeLinecap="round" />
-          <rect x="46" y="61" width="8" height="16" rx="4" fill="#cbd5e1" />
-          <rect x="106" y="61" width="8" height="16" rx="4" fill="#cbd5e1" />
-          <path d="M108 74C104 82 95 85 85 84" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  );
-}
+const ALL_AGENTS_FLAT: AgentCardItem[] = TIM_AGENT_GROUPS.flatMap(
+  (g) => g.agents
+);
 
 const WORKSPACE_MODULES: Record<
   WorkspaceModuleKey,
@@ -450,17 +420,19 @@ function TestimonialAvatar({ variant }: { variant: 1 | 2 | 3 }) {
 }
 
 export function LandingPage() {
-  // Section 2B: Tim Agent Scroll-Linked State
+  // Section 2B: Interactive Tim Agent Scroll-Pinned 3D ID Card State
   const [selectedAgentCategory, setSelectedAgentCategory] =
-    useState<AgentCategoryKey>("keuangan");
+    useState<AgentCategoryKey>("pimpinan");
+  const [selectedAgentId, setSelectedAgentId] = useState<AgentId>("pemimpin");
+  const agentSectionTrackRef = useRef<HTMLElement | null>(null);
+  const agentClickLockedRef = useRef<boolean>(false);
+  const agentClickLockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const agentTabRefs = useRef<Record<AgentCategoryKey, HTMLButtonElement | null>>({
+    pimpinan: null,
     keuangan: null,
     pemasaran: null,
     operasional: null,
   });
-  const agentSectionTrackRef = useRef<HTMLDivElement | null>(null);
-  const agentStreamRef = useRef<HTMLDivElement | null>(null);
-  const agentViewportRef = useRef<HTMLDivElement | null>(null);
 
   // Section 3: Explore Workspace State (Controls Live 3D Office)
   const [activeModule, setActiveModule] = useState<WorkspaceModuleKey>("command");
@@ -549,34 +521,32 @@ export function LandingPage() {
 
   useEffect(() => {
     let raf = 0;
+
     const syncPinnedAgents = () => {
       raf = 0;
+      if (agentClickLockedRef.current) return;
       const track = agentSectionTrackRef.current;
-      const stream = agentStreamRef.current;
-      const vp = agentViewportRef.current;
-      if (!track || !stream || !vp) return;
-
-      const isDesktop = window.innerWidth > 1024;
-      if (!isDesktop) {
-        stream.style.transform = "";
-        return;
-      }
+      if (!track || window.innerWidth <= 1024) return;
 
       const rect = track.getBoundingClientRect();
-      const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+      const totalScrollable = Math.max(
+        1,
+        track.offsetHeight - window.innerHeight
+      );
       const scrolled = Math.min(totalScrollable, Math.max(0, -rect.top));
       const progress = scrolled / totalScrollable;
 
-      const maxShift = Math.max(0, stream.scrollHeight - vp.clientHeight);
-      stream.style.transform = `translate3d(0, ${(-progress * maxShift).toFixed(1)}px, 0)`;
+      const idx = Math.min(
+        ALL_AGENTS_FLAT.length - 1,
+        Math.max(0, Math.floor(progress * ALL_AGENTS_FLAT.length))
+      );
+      const target = ALL_AGENTS_FLAT[idx];
+      if (!target) return;
 
-      const nextKey: AgentCategoryKey =
-        progress < 0.34
-          ? "keuangan"
-          : progress < 0.68
-            ? "pemasaran"
-            : "operasional";
-      setSelectedAgentCategory((prev) => (prev === nextKey ? prev : nextKey));
+      setSelectedAgentCategory((prev) =>
+        prev === target.category ? prev : target.category
+      );
+      setSelectedAgentId((prev) => (prev === target.id ? prev : target.id));
     };
 
     const onScrollOrResize = () => {
@@ -586,9 +556,11 @@ export function LandingPage() {
     syncPinnedAgents();
     window.addEventListener("scroll", onScrollOrResize, { passive: true });
     window.addEventListener("resize", onScrollOrResize, { passive: true });
+
     return () => {
       if (raf) cancelAnimationFrame(raf);
       if (spotRafRef.current) cancelAnimationFrame(spotRafRef.current);
+      if (agentClickLockTimerRef.current) clearTimeout(agentClickLockTimerRef.current);
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
     };
@@ -616,6 +588,26 @@ export function LandingPage() {
     featuresGridRef.current?.classList.remove("is-spot-active");
   };
 
+  const scrollToAgentIndex = (agentIndex: number) => {
+    const track = agentSectionTrackRef.current;
+    if (!track || window.innerWidth <= 1024) return;
+    const trackTop = window.scrollY + track.getBoundingClientRect().top;
+    const totalScrollable = Math.max(
+      1,
+      track.offsetHeight - window.innerHeight
+    );
+    const targetProgress = (agentIndex + 0.5) / ALL_AGENTS_FLAT.length;
+    agentClickLockedRef.current = true;
+    if (agentClickLockTimerRef.current) clearTimeout(agentClickLockTimerRef.current);
+    agentClickLockTimerRef.current = setTimeout(() => {
+      agentClickLockedRef.current = false;
+    }, 700);
+    window.scrollTo({
+      top: trackTop + totalScrollable * targetProgress,
+      behavior: "smooth",
+    });
+  };
+
   const handleSelectAgentCategory = (
     category: AgentCategoryKey,
     shouldFocus = false
@@ -624,24 +616,28 @@ export function LandingPage() {
       agentTabRefs.current[category]?.focus();
     }
     setSelectedAgentCategory(category);
-
-    const track = agentSectionTrackRef.current;
-    if (track && window.innerWidth > 1024) {
-      const trackTop = window.scrollY + track.getBoundingClientRect().top;
-      const totalScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-      const targetProgress =
-        category === "keuangan" ? 0.04 : category === "pemasaran" ? 0.5 : 0.94;
-      window.scrollTo({
-        top: trackTop + totalScrollable * targetProgress,
-        behavior: "smooth",
-      });
-      return;
+    const group = TIM_AGENT_GROUPS.find((g) => g.key === category);
+    const firstAgent = group?.agents[0];
+    if (firstAgent) {
+      setSelectedAgentId(firstAgent.id);
+      const idx = ALL_AGENTS_FLAT.findIndex((a) => a.id === firstAgent.id);
+      if (idx >= 0) scrollToAgentIndex(idx);
     }
-
-    document
-      .getElementById(`agentGroup-${category}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
+
+  const handleSelectAgentId = (agentId: AgentId) => {
+    setSelectedAgentId(agentId);
+    const idx = ALL_AGENTS_FLAT.findIndex((a) => a.id === agentId);
+    if (idx >= 0) scrollToAgentIndex(idx);
+  };
+
+  const activeAgentGroup =
+    TIM_AGENT_GROUPS.find((g) => g.key === selectedAgentCategory) ??
+    TIM_AGENT_GROUPS[0]!;
+  const activeAgent =
+    activeAgentGroup.agents.find((a) => a.id === selectedAgentId) ??
+    activeAgentGroup.agents[0]!;
+  const activeAgentPreset = KATALOG_TAMPILAN[activeAgent.id];
 
   const handleAgentKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -1047,6 +1043,9 @@ export function LandingPage() {
         {/* ============================================================
             SECTION 2B: TIM AGENT (PINNED STAGE + FADE STREAM)
             ============================================================ */}
+        {/* ============================================================
+            SECTION 2: TIM AGENT — 3D ID CARD SHOWCASE
+            ============================================================ */}
         <section
           className="nl-agents-section"
           id="tim-agent"
@@ -1095,144 +1094,200 @@ export function LandingPage() {
                 <div className="nl-eyebrow-lines">Tim Agent</div>
                 <h2 className="nl-section-title">Tim Agent untuk Setiap Divisi Usaha</h2>
                 <p className="nl-section-sub">
-                  Aktifkan hanya agent yang Anda butuhkan. Setiap agent meminta persetujuan Anda sebelum bertindak.
+                  Kenali Bima (Agent Pemimpin) dan 7 agent spesialis berseragam 3D langsung dari Kantor Nova.
                 </p>
               </div>
 
               <div className="nl-agents-layout">
-              <div
-                className="nl-agents-tabs"
-                role="tablist"
-                aria-label="Kategori Tim Agent"
-                aria-orientation="vertical"
-              >
-                <button
-                  ref={(el) => {
-                    agentTabRefs.current.keuangan = el;
-                  }}
-                  type="button"
-                  className={`nl-agent-tab${selectedAgentCategory === "keuangan" ? " is-active" : ""}`}
-                  id="agentTab-keuangan"
-                  role="tab"
-                  aria-selected={selectedAgentCategory === "keuangan"}
-                  aria-controls="agentGroup-keuangan"
-                  tabIndex={selectedAgentCategory === "keuangan" ? 0 : -1}
-                  onClick={() => handleSelectAgentCategory("keuangan")}
-                  onKeyDown={(e) => handleAgentKeyDown(e, 0)}
-                >
-                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
-                    <path d="M16 12h5M7 15h4" />
-                  </svg>
-                  <span className="nl-agent-tab-body">
-                    <span className="nl-agent-tab-title">Keuangan</span>
-                    <span className="nl-agent-tab-desc">
-                      Pencatatan transaksi dan laporan usaha Anda.
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  ref={(el) => {
-                    agentTabRefs.current.pemasaran = el;
-                  }}
-                  type="button"
-                  className={`nl-agent-tab${selectedAgentCategory === "pemasaran" ? " is-active" : ""}`}
-                  id="agentTab-pemasaran"
-                  role="tab"
-                  aria-selected={selectedAgentCategory === "pemasaran"}
-                  aria-controls="agentGroup-pemasaran"
-                  tabIndex={selectedAgentCategory === "pemasaran" ? 0 : -1}
-                  onClick={() => handleSelectAgentCategory("pemasaran")}
-                  onKeyDown={(e) => handleAgentKeyDown(e, 1)}
-                >
-                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
-                  </svg>
-                  <span className="nl-agent-tab-body">
-                    <span className="nl-agent-tab-title">Pemasaran</span>
-                    <span className="nl-agent-tab-desc">
-                      Materi promosi dan komunikasi dengan pelanggan.
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  ref={(el) => {
-                    agentTabRefs.current.operasional = el;
-                  }}
-                  type="button"
-                  className={`nl-agent-tab${selectedAgentCategory === "operasional" ? " is-active" : ""}`}
-                  id="agentTab-operasional"
-                  role="tab"
-                  aria-selected={selectedAgentCategory === "operasional"}
-                  aria-controls="agentGroup-operasional"
-                  tabIndex={selectedAgentCategory === "operasional" ? 0 : -1}
-                  onClick={() => handleSelectAgentCategory("operasional")}
-                  onKeyDown={(e) => handleAgentKeyDown(e, 2)}
-                >
-                  <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="4" rx="1" />
-                    <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
-                    <path d="M10 12h4" />
-                  </svg>
-                  <span className="nl-agent-tab-body">
-                    <span className="nl-agent-tab-title">Operasional</span>
-                    <span className="nl-agent-tab-desc">
-                      Pemantauan stok dan analisis penjualan.
-                    </span>
-                  </span>
-                </button>
-              </div>
-
-              <div
-                className="nl-agents-viewport"
-                ref={agentViewportRef}
-                aria-label="Daftar profil Tim Agent"
-              >
-                <div className="nl-agents-stream" ref={agentStreamRef}>
-                  {TIM_AGENT_GROUPS.map((group) => (
-                    <div
-                      key={group.key}
-                      id={`agentGroup-${group.key}`}
-                      className="nl-agent-group"
-                      data-agent-category={group.key}
+                <div className="nl-agents-controls">
+                  <div
+                    className="nl-agents-tabs"
+                    role="tablist"
+                    aria-label="Kategori Tim Agent"
+                    aria-orientation="vertical"
+                  >
+                    <button
+                      ref={(el) => {
+                        agentTabRefs.current.pimpinan = el;
+                      }}
+                      type="button"
+                      className={`nl-agent-tab${selectedAgentCategory === "pimpinan" ? " is-active" : ""}`}
+                      id="agentTab-pimpinan"
+                      role="tab"
+                      aria-selected={selectedAgentCategory === "pimpinan"}
+                      tabIndex={selectedAgentCategory === "pimpinan" ? 0 : -1}
+                      onClick={() => handleSelectAgentCategory("pimpinan")}
+                      onKeyDown={(e) => handleAgentKeyDown(e, 0)}
                     >
-                      {group.agents.map((item) => (
-                        <article
-                          key={item.id}
-                          className={`nl-agent-profile-card ${item.active ? "nl-agent-profile-card--active" : "nl-agent-profile-card--soon"}`}
-                          aria-disabled={!item.active || undefined}
+                      <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2l2.6 5.2L20 8l-4 3.9.9 5.6L12 14.9 7.1 17.5 8 11.9 4 8l5.4-.8L12 2z" />
+                      </svg>
+                      <span className="nl-agent-tab-body">
+                        <span className="nl-agent-tab-title">Pimpinan AI · Bima</span>
+                        <span className="nl-agent-tab-desc">
+                          Koordinator utama yang membagi tugas & mengawasi seluruh agent.
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      ref={(el) => {
+                        agentTabRefs.current.keuangan = el;
+                      }}
+                      type="button"
+                      className={`nl-agent-tab${selectedAgentCategory === "keuangan" ? " is-active" : ""}`}
+                      id="agentTab-keuangan"
+                      role="tab"
+                      aria-selected={selectedAgentCategory === "keuangan"}
+                      tabIndex={selectedAgentCategory === "keuangan" ? 0 : -1}
+                      onClick={() => handleSelectAgentCategory("keuangan")}
+                      onKeyDown={(e) => handleAgentKeyDown(e, 1)}
+                    >
+                      <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+                        <path d="M16 12h5M7 15h4" />
+                      </svg>
+                      <span className="nl-agent-tab-body">
+                        <span className="nl-agent-tab-title">Divisi Keuangan</span>
+                        <span className="nl-agent-tab-desc">
+                          Pencatatan kas harian, mesin EDC & nota, serta laporan laba rugi.
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      ref={(el) => {
+                        agentTabRefs.current.pemasaran = el;
+                      }}
+                      type="button"
+                      className={`nl-agent-tab${selectedAgentCategory === "pemasaran" ? " is-active" : ""}`}
+                      id="agentTab-pemasaran"
+                      role="tab"
+                      aria-selected={selectedAgentCategory === "pemasaran"}
+                      tabIndex={selectedAgentCategory === "pemasaran" ? 0 : -1}
+                      onClick={() => handleSelectAgentCategory("pemasaran")}
+                      onKeyDown={(e) => handleAgentKeyDown(e, 2)}
+                    >
+                      <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z" />
+                      </svg>
+                      <span className="nl-agent-tab-body">
+                        <span className="nl-agent-tab-title">Divisi Pemasaran</span>
+                        <span className="nl-agent-tab-desc">
+                          Desain poster, strategi promo diskon, dan layanan chat pelanggan.
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      ref={(el) => {
+                        agentTabRefs.current.operasional = el;
+                      }}
+                      type="button"
+                      className={`nl-agent-tab${selectedAgentCategory === "operasional" ? " is-active" : ""}`}
+                      id="agentTab-operasional"
+                      role="tab"
+                      aria-selected={selectedAgentCategory === "operasional"}
+                      tabIndex={selectedAgentCategory === "operasional" ? 0 : -1}
+                      onClick={() => handleSelectAgentCategory("operasional")}
+                      onKeyDown={(e) => handleAgentKeyDown(e, 3)}
+                    >
+                      <svg className="nl-agent-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="4" rx="1" />
+                        <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+                        <path d="M10 12h4" />
+                      </svg>
+                      <span className="nl-agent-tab-body">
+                        <span className="nl-agent-tab-title">Divisi Operasional</span>
+                        <span className="nl-agent-tab-desc">
+                          Kontrol stok gudang, draf restock supplier, dan analisis performa.
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="nl-agent-roster-box">
+                    <span className="nl-agent-roster-label">
+                      Pilih Agent di Divisi {activeAgentGroup.title} ({activeAgentGroup.agents.length})
+                    </span>
+                    <div className="nl-agent-roster-pills" role="group" aria-label="Pilih profil agent">
+                      {activeAgentGroup.agents.map((ag) => (
+                        <button
+                          key={ag.id}
+                          type="button"
+                          className={`nl-agent-roster-pill${activeAgent.id === ag.id ? " is-selected" : ""}`}
+                          style={{ "--pill-accent": ag.color } as CSSProperties}
+                          onClick={() => handleSelectAgentId(ag.id)}
                         >
-                          <div className="nl-agent-profile-top">
-                            <span
-                              className={`nl-agent-badge ${item.active ? "nl-agent-badge--active" : "nl-agent-badge--soon"}`}
-                            >
-                              {item.active && (
-                                <span className="nl-agent-badge-dot" aria-hidden="true" />
-                              )}
-                              {item.status}
-                            </span>
-                            <span className="nl-agent-profile-division">
-                              {item.divisionLabel}
-                            </span>
-                          </div>
-
-                          <div className="nl-agent-portrait">
-                            <AgentFacePortrait id={item.id} color={item.color} />
-                          </div>
-
-                          <div className="nl-agent-profile-body">
-                            <h3 className="nl-agent-profile-name">{item.name}</h3>
-                            <p className="nl-agent-profile-task">{item.task}</p>
-                          </div>
-                        </article>
+                          <span className="nl-agent-roster-dot" aria-hidden="true" />
+                          <span className="nl-agent-roster-meta">
+                            <strong>{ag.name}</strong>
+                            <span>{ag.roleTitle}</span>
+                          </span>
+                        </button>
                       ))}
                     </div>
-                  ))}
+                  </div>
+                </div>
+
+                {/* Kolom Kanan: Kartu Identitas 3D (Employee ID Badge) */}
+                <div className="nl-id-card-wrap">
+                  <article
+                    className="nl-id-card"
+                    style={{ "--agent-accent": activeAgent.color } as CSSProperties}
+                    aria-label={`Kartu Identitas ${activeAgent.name}`}
+                  >
+                    <div className="nl-id-lanyard-slot" aria-hidden="true">
+                      <span className="nl-id-slot-hole" />
+                    </div>
+
+                    <div key={`${activeAgent.id}-top`} className="nl-id-card-top nl-id-fade">
+                      <div className="nl-id-card-brand">
+                        <span className="nl-agent-badge nl-agent-badge--active">
+                          <span className="nl-agent-badge-dot" aria-hidden="true" />
+                          Aktif
+                        </span>
+                        <span className="nl-id-code">{activeAgent.badgeCode}</span>
+                      </div>
+                      <span className="nl-id-room-tag">{activeAgent.roomLabel}</span>
+                    </div>
+
+                    <div className="nl-id-stage-frame">
+                      <AgentSpotlight3D
+                        agentKey={activeAgent.id}
+                        color={activeAgent.color}
+                        tampilan={activeAgentPreset?.tampilan}
+                      />
+                    </div>
+
+                    <div key={`${activeAgent.id}-body`} className="nl-id-card-body nl-id-fade">
+                      <div className="nl-id-name-row">
+                        <div>
+                          <h3 className="nl-id-name">{activeAgent.name}</h3>
+                          <p className="nl-id-role">
+                            {activeAgent.roleTitle} · {activeAgent.divisionLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="nl-id-task">{activeAgent.task}</p>
+
+                      <div className="nl-id-skills">
+                        {activeAgent.skills.map((skill) => (
+                          <span key={skill} className="nl-id-skill-chip">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="nl-id-prompt-box">
+                        <span className="nl-id-prompt-label">Contoh Perintah ke Bima</span>
+                        <p className="nl-id-prompt-text">“{activeAgent.samplePrompt}”</p>
+                      </div>
+                    </div>
+                  </article>
                 </div>
               </div>
-            </div>
             </div>
           </div>
         </section>

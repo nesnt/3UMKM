@@ -820,19 +820,18 @@ html:has(.nova-landing) {
    ============================================================ */
 .nl-agents-section {
   position: relative;
-  height: 250vh;
+  height: 225vh;
   padding: 0;
 }
 
 .nl-agents-sticky-stage {
   position: sticky;
-  top: 72px;
-  min-height: calc(100vh - 72px);
+  top: 66px;
+  min-height: calc(100vh - 66px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 20px 0 32px;
-  overflow: hidden;
+  padding: 10px 0 18px;
 }
 
 .nl-agents-bg {
@@ -863,20 +862,35 @@ html:has(.nova-landing) {
 }
 
 .nl-agents-head {
-  margin-bottom: 28px;
+  margin-bottom: 16px;
+}
+
+.nl-agents-head .nl-section-title {
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+}
+
+.nl-agents-head .nl-section-sub {
+  margin-top: 6px;
+  font-size: 0.92rem;
 }
 
 .nl-agents-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr);
+  gap: 28px;
   align-items: center;
+}
+
+.nl-agents-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .nl-agents-tabs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .nl-agent-tab {
@@ -884,8 +898,8 @@ html:has(.nova-landing) {
   text-align: left;
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: 11px;
+  padding: 9px 13px;
   border: 1px solid transparent;
   border-radius: 14px;
   background: transparent;
@@ -925,16 +939,16 @@ html:has(.nova-landing) {
 
 .nl-agent-tab-title {
   font-family: var(--nl-font-display);
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 700;
   letter-spacing: -0.018em;
   color: inherit;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .nl-agent-tab-desc {
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 0.81rem;
+  line-height: 1.4;
   color: var(--nl-ink-muted);
   transition: color 0.18s var(--nl-ease);
 }
@@ -1059,6 +1073,299 @@ html:has(.nova-landing) {
   border-radius: 50%;
   background: currentColor;
   margin-right: 6px;
+}
+
+/* Roster Selector Pills (under division tabs) */
+.nl-agent-roster-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--nl-border-hairline);
+}
+
+.nl-agent-roster-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--nl-ink-muted);
+  letter-spacing: 0.01em;
+}
+
+.nl-agent-roster-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.nl-agent-roster-pill {
+  flex: 1 1 140px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(16, 18, 25, 0.72);
+  color: var(--nl-ink-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.22s var(--nl-ease),
+    border-color 0.22s var(--nl-ease),
+    transform 0.22s var(--nl-ease),
+    color 0.22s var(--nl-ease);
+}
+
+.nl-agent-roster-pill:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.nl-agent-roster-pill.is-selected {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--pill-accent, #10b981) 65%, white 20%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pill-accent, #10b981) 30%, transparent);
+  color: #ffffff;
+}
+
+.nl-agent-roster-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--pill-accent, #10b981);
+  box-shadow: 0 0 10px var(--pill-accent, #10b981);
+  flex-shrink: 0;
+}
+
+.nl-agent-roster-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nl-agent-roster-meta strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.nl-agent-roster-meta span {
+  font-size: 0.78rem;
+  color: var(--nl-ink-muted);
+}
+
+/* Employee 3D ID Card */
+.nl-id-card-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.nl-id-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 14px 18px 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--agent-accent, #10b981) 34%, rgba(255, 255, 255, 0.14));
+  background:
+    radial-gradient(85% 55% at 50% 0%, color-mix(in srgb, var(--agent-accent, #10b981) 16%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(22, 25, 34, 0.96) 0%, rgba(12, 13, 18, 0.99) 100%);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition:
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nl-id-lanyard-slot {
+  display: flex;
+  justify-content: center;
+  margin-top: -2px;
+}
+
+.nl-id-slot-hole {
+  width: 48px;
+  height: 8px;
+  border-radius: 999px;
+  background: #090a0d;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.nl-id-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nl-id-card-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nl-id-code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--nl-ink-secondary);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.nl-id-room-tag {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--nl-ink-secondary);
+}
+
+.nl-id-stage-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(168px, 24vh, 212px);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--agent-accent, #10b981) 24%, transparent) 0%, rgba(16, 19, 28, 0.92) 66%, #0c0e14 100%);
+  transition: background 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nl-id-stage3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.nl-id-stage3d canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nl-id-stage3d-loading {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 0.84rem;
+  color: var(--nl-ink-muted);
+}
+
+.nl-id-drag-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(12, 14, 20, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.nl-id-drag-hint svg {
+  width: 13px;
+  height: 13px;
+}
+
+.nl-id-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nl-id-fade {
+  animation: nlIdFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nlIdFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nl-id-name {
+  font-family: var(--nl-font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.nl-id-role {
+  margin-top: 2px;
+  font-size: 0.79rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--agent-accent, #10b981) 70%, white 30%);
+}
+
+.nl-id-task {
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--nl-ink-secondary);
+}
+
+.nl-id-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nl-id-skill-chip {
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: #dce2f0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.nl-id-prompt-box {
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nl-id-prompt-label {
+  font-size: 0.67rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--nl-ink-muted);
+}
+
+.nl-id-prompt-text {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #eef1f7;
 }
 
 .nl-agent-row--soon {
@@ -1916,7 +2223,7 @@ html:has(.nova-landing) {
 
   .nl-agents-section {
     height: auto;
-    padding: 20px 0 72px;
+    padding: 56px 0 68px;
   }
 
   .nl-agents-sticky-stage {
@@ -1925,15 +2232,8 @@ html:has(.nova-landing) {
     padding: 0;
   }
 
-  .nl-agents-viewport {
-    height: auto;
-    overflow: visible;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-
-  .nl-agents-stream {
-    padding: 0;
+  .nl-id-card {
+    max-width: 100%;
   }
 
   .nl-agents-tabs {

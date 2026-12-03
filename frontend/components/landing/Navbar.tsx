@@ -42,6 +42,14 @@ export function Navbar() {
   );
 
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
+  const navListRef = useRef<HTMLUListElement | null>(null);
+  const navLinkRefs = useRef<Partial<Record<NavSectionKey, HTMLAnchorElement | null>>>({});
+  const clickLockUntilRef = useRef<number>(0);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+    visible: boolean;
+  }>({ left: 0, width: 0, visible: false });
 
   useEffect(() => {
     let active = true;
@@ -72,13 +80,81 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 24);
+    const SPY_SECTIONS: NavSectionKey[] = [
+      "fitur",
+      "tim-agent",
+      "workspace",
+      "cara-kerja",
+      "testimoni",
+      "faq",
+    ];
+    let rafId = 0;
+
+    const updateOnScroll = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 24);
+
+      if (Date.now() < clickLockUntilRef.current) return;
+
+      const nearBottom =
+        window.innerHeight + scrollY >=
+        document.documentElement.scrollHeight - 60;
+      if (nearBottom) {
+        setActiveNav("faq");
+        return;
+      }
+
+      const probe = scrollY + 180;
+      let current: NavSectionKey = "beranda";
+      for (const id of SPY_SECTIONS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top + scrollY;
+        if (probe >= top) {
+          current = id;
+        }
+      }
+      setActiveNav(current);
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(updateOnScroll);
+    };
+
+    updateOnScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
+
+  useEffect(() => {
+    const syncIndicator = () => {
+      const listEl = navListRef.current;
+      const activeEl = navLinkRefs.current[activeNav];
+      if (!listEl || !activeEl) return;
+      const listRect = listEl.getBoundingClientRect();
+      const linkRect = activeEl.getBoundingClientRect();
+      if (linkRect.width <= 0) return;
+      setIndicator({
+        left: linkRect.left - listRect.left,
+        width: linkRect.width,
+        visible: true,
+      });
+    };
+
+    const rafId = requestAnimationFrame(syncIndicator);
+    window.addEventListener("resize", syncIndicator, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", syncIndicator);
+    };
+  }, [activeNav]);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -138,16 +214,21 @@ export function Navbar() {
 
           <nav aria-label="Navigasi utama">
             <ul
+              ref={navListRef}
               className={`nl-nav-links${mobileOpen ? " is-open" : ""}`}
               id="navLinks"
             >
               {NAV_ITEMS.map((item) => (
                 <li key={item.key}>
                   <a
+                    ref={(el) => {
+                      navLinkRefs.current[item.key] = el;
+                    }}
                     href={item.href}
                     className={`nl-nav-link${activeNav === item.key ? " is-active" : ""}`}
                     aria-current={activeNav === item.key ? "page" : undefined}
                     onClick={() => {
+                      clickLockUntilRef.current = Date.now() + 650;
                       setActiveNav(item.key);
                       setMobileOpen(false);
                     }}
@@ -156,6 +237,15 @@ export function Navbar() {
                   </a>
                 </li>
               ))}
+              <span
+                className="nl-nav-indicator"
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${indicator.left}px, 0, 0)`,
+                  width: `${indicator.width}px`,
+                  opacity: indicator.visible ? 1 : 0,
+                }}
+              />
             </ul>
           </nav>
 

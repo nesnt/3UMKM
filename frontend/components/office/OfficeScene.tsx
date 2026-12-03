@@ -45,6 +45,7 @@ export interface FocusPoint {
   z: number;
   zoom?: number;
   yaw?: number;
+  pitch?: number;
   tick: number;
 }
 
@@ -65,10 +66,14 @@ export interface SceneProps {
   cinematic?: boolean;
   /** Embedded preview mode (landing page): preserves page wheel scroll and disables global keyboard capture. */
   embedded?: boolean;
+  /** Allows mouse-wheel zoom in/out even when embedded (e.g., Explore Workspace 3D box). */
+  allowWheelZoom?: boolean;
   /** Wide gentle isometric sway without jarring close-up cuts (used in Hero showcase). */
   gentleOrbit?: boolean;
   /** External zoom multiplier controlled by parent HUD buttons (e.g. + / - in Explore). */
   externalZoom?: number;
+  /** Called when zoom changes via mouse wheel so parent HUD controls stay in sync. */
+  onZoomChange?: (zoom: number) => void;
   /** Smoothly pans & zooms the camera to a target room/spot when tick changes. */
   focusPoint?: FocusPoint | null;
   manual?: boolean;
@@ -155,8 +160,10 @@ export default function OfficeScene({
   boardAnchor,
   cinematic,
   embedded = false,
+  allowWheelZoom = false,
   gentleOrbit = false,
   externalZoom,
+  onZoomChange,
   focusPoint = null,
   manual,
   driveRef,
@@ -177,6 +184,7 @@ export default function OfficeScene({
     resetCamTick,
     boardCount,
     externalZoom,
+    onZoomChange,
     focusPoint,
     dirty: true,
   });
@@ -193,6 +201,7 @@ export default function OfficeScene({
       resetCamTick,
       boardCount,
       externalZoom,
+      onZoomChange,
       focusPoint,
       dirty: true,
     };
@@ -700,11 +709,14 @@ export default function OfficeScene({
     const onContextMenu = (e: MouseEvent) => {
       if (!manual) e.preventDefault();
     };
+    const canWheelZoom = !embedded || allowWheelZoom;
     const onWheel = (e: WheelEvent) => {
-      if (manual || embedded) return;
+      if (manual || !canWheelZoom) return;
       e.preventDefault();
       switchToFreeFromCurrent();
-      targetZoom = Math.max(0.65, Math.min(3.5, targetZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      targetZoom = Math.max(0.65, Math.min(4.2, targetZoom * (e.deltaY > 0 ? 0.9 : 1.1)));
+      lastExternalZoom = targetZoom;
+      live.current.onZoomChange?.(+(targetZoom).toFixed(2));
     };
     const onDblClick = () => {
       if (manual) return;
@@ -733,7 +745,7 @@ export default function OfficeScene({
     dom.addEventListener('pointerup', onPointerUp);
     dom.addEventListener('pointercancel', onPointerUp);
     dom.addEventListener('contextmenu', onContextMenu);
-    if (!embedded) dom.addEventListener('wheel', onWheel, { passive: false });
+    if (canWheelZoom) dom.addEventListener('wheel', onWheel, { passive: false });
     dom.addEventListener('dblclick', onDblClick);
     if (!embedded) {
       window.addEventListener('keydown', onKeyDown);
@@ -751,15 +763,19 @@ export default function OfficeScene({
       }
       if (live.current.externalZoom !== undefined && live.current.externalZoom !== lastExternalZoom) {
         lastExternalZoom = live.current.externalZoom;
-        targetZoom = Math.max(0.65, Math.min(3.5, live.current.externalZoom));
+        targetZoom = Math.max(0.65, Math.min(4.2, live.current.externalZoom));
       }
       const fp = live.current.focusPoint;
       if (fp && fp.tick !== lastFocusTick) {
         lastFocusTick = fp.tick;
         panX = Math.max(-15, Math.min(15, fp.x - home.x));
         panZ = Math.max(-13, Math.min(13, fp.z - home.z));
-        if (fp.zoom !== undefined) targetZoom = Math.max(0.65, Math.min(3.5, fp.zoom));
+        if (fp.zoom !== undefined) {
+          targetZoom = Math.max(0.65, Math.min(4.2, fp.zoom));
+          lastExternalZoom = targetZoom;
+        }
         if (fp.yaw !== undefined) targetYaw = fp.yaw;
+        if (fp.pitch !== undefined) targetPitch = Math.max(0.28, Math.min(1.25, fp.pitch));
       }
       const isAuto = manual || live.current.cameraMode === 'otomatis';
       if (!isAuto) {

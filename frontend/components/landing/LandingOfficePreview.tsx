@@ -18,6 +18,7 @@ const OfficeScene = dynamic(() => import("@/components/office/OfficeScene"), {
 interface LandingOfficePreviewProps {
   mode: "hero" | "explore";
   externalZoom?: number;
+  onZoomChange?: (zoom: number) => void;
   focusPoint?: FocusPoint | null;
 }
 
@@ -26,6 +27,7 @@ const PREVIEW_AGENTS = [PEMIMPIN_AGEN, ...AGEN];
 export function LandingOfficePreview({
   mode,
   externalZoom,
+  onZoomChange,
   focusPoint,
 }: LandingOfficePreviewProps) {
   const [cameraMode, setCameraMode] = useState<CameraMode>(
@@ -89,7 +91,9 @@ export function LandingOfficePreview({
       cinematic={mode === "hero"}
       gentleOrbit={mode === "hero"}
       embedded
+      allowWheelZoom={mode === "explore"}
       externalZoom={externalZoom}
+      onZoomChange={onZoomChange}
       focusPoint={focusPoint}
       onFail={() => setFailed(true)}
     />

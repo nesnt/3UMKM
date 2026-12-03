@@ -242,7 +242,7 @@ const WORKSPACE_MODULES: Record<
     titleLine2: string;
     desc: string;
     checks: string[];
-    camera: { x: number; z: number; zoom: number; yaw?: number };
+    camera: { x: number; z: number; zoom: number; yaw?: number; pitch?: number };
   }
 > = {
   command: {
@@ -256,7 +256,7 @@ const WORKSPACE_MODULES: Record<
       "Navigasi cepat antar modul keuangan, stok, dan tugas",
       "Menyesuaikan dengan profil usaha dagang atau jasa",
     ],
-    camera: { x: 0.0, z: 0.2, zoom: 0.98, yaw: Math.PI / 4 },
+    camera: { x: 0.0, z: 0.2, zoom: 0.98, yaw: Math.PI / 4, pitch: 0.54 },
   },
   agents: {
     label: "Katalog AI Agent",
@@ -269,7 +269,7 @@ const WORKSPACE_MODULES: Record<
       "Terhubung langsung dengan Command Center & persetujuan Anda",
       "Bisa diaktifkan atau diatur ulang kapan saja sesuai kebutuhan",
     ],
-    camera: { x: 0.0, z: 1.0, zoom: 1.38, yaw: Math.PI / 4 + 0.12 },
+    camera: { x: 8.2, z: -6.8, zoom: 3.1, yaw: 0.24, pitch: 0.42 },
   },
   finance: {
     label: "Keuangan & Arsip",
@@ -282,7 +282,7 @@ const WORKSPACE_MODULES: Record<
       "Ringkasan omzet dan laba bersih dalam satu layar",
       "Arsip dokumen dan materi kerja tersimpan rapi untuk diunduh",
     ],
-    camera: { x: -3.9, z: -6.5, zoom: 1.68, yaw: Math.PI / 4 - 0.12 },
+    camera: { x: -3.9, z: -6.8, zoom: 3.15, yaw: 0.18, pitch: 0.42 },
   },
   stock: {
     label: "Produk & Stok",
@@ -295,7 +295,7 @@ const WORKSPACE_MODULES: Record<
       "Fleksibel untuk usaha dagang maupun usaha jasa",
       "Terhubung dengan divisi operasional dan Command Center 3D",
     ],
-    camera: { x: 2.0, z: -6.5, zoom: 1.68, yaw: Math.PI / 4 + 0.08 },
+    camera: { x: 2.0, z: -6.8, zoom: 3.15, yaw: -0.14, pitch: 0.42 },
   },
 };
 
@@ -678,6 +678,7 @@ export function LandingPage() {
       z: cam.z,
       zoom: cam.zoom,
       yaw: cam.yaw,
+      pitch: cam.pitch,
       tick: Date.now(),
     });
   };
@@ -1356,6 +1357,7 @@ export function LandingPage() {
                 <LandingOfficePreview
                   mode="explore"
                   externalZoom={officeZoom}
+                  onZoomChange={setOfficeZoom}
                   focusPoint={focusPoint}
                 />
               </div>
@@ -1367,7 +1369,7 @@ export function LandingPage() {
                   title="Perbesar"
                   aria-label="Perbesar"
                   onClick={() =>
-                    setOfficeZoom((z) => Math.min(2.6, +(z + 0.25).toFixed(2)))
+                    setOfficeZoom((z) => Math.min(4.2, +(z + 0.35).toFixed(2)))
                   }
                 >
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

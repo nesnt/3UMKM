@@ -1,6 +1,7 @@
 import type { Tables } from "@/lib/supabase";
 
 export type ProductRow = Tables<"products">;
+export type StockMovementRow = Tables<"stock_movements">;
 
 export type StockStatusFilter = "all" | "safe" | "low" | "out";
 export type StokSortKey =

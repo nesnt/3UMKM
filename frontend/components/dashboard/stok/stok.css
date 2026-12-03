@@ -157,8 +157,30 @@
 .stok-row-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   justify-content: flex-end;
+}
+
+.stok-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+}
+
+.stok-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.stok-icon-btn.is-danger:hover {
+  color: var(--status-fail-ink);
+  border-color: var(--status-fail-border);
+  background-color: var(--status-fail-bg);
 }
 
 .stok-qty-low {
@@ -177,6 +199,145 @@
 
 .stok-stat-danger {
   color: var(--status-fail-ink) !important;
+}
+
+/* Riwayat Keluar-Masuk Stok Drawer */
+.stok-history-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-rule);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stok-history-stat-in {
+  color: var(--status-live-ink);
+}
+
+.stok-history-stat-out {
+  color: var(--status-fail-ink);
+}
+
+.stok-history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.stok-history-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.stok-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-rule);
+}
+
+.stok-history-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.stok-history-badges {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.stok-history-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid var(--border-rule);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+}
+
+.stok-history-source.is-ai {
+  background-color: var(--status-build-bg);
+  border-color: var(--status-build-border);
+  color: var(--status-build-ink);
+}
+
+.stok-history-delta {
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stok-history-delta.is-in {
+  color: var(--status-live-ink);
+}
+
+.stok-history-delta.is-out {
+  color: var(--status-fail-ink);
+}
+
+.stok-history-note {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+  overflow-wrap: break-word;
+}
+
+.stok-history-item-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stok-history-flow {
+  font-family: var(--font-mono);
+  color: var(--ink-secondary);
+}
+
+.stok-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border: 1px dashed var(--border-rule);
+}
+
+.stok-history-empty-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.stok-history-empty-desc {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  max-width: 300px;
+  line-height: 1.45;
 }
 
 .stok-mobile-meta {

@@ -21,6 +21,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: never
@@ -44,6 +45,7 @@ export type Database = {
           status_text: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: number
           business_id: string
@@ -86,6 +88,7 @@ export type Database = {
           work_end: string
           work_start: string
         }
+        ComputedFields: never
         Insert: {
           autonomy_mode?: Database["public"]["Enums"]["autonomy_mode"]
           business_id: string
@@ -117,6 +120,7 @@ export type Database = {
           agent_id: number
           keyword: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: number
           keyword: string
@@ -146,7 +150,7 @@ export type Database = {
           error_message: string | null
           id: string
           origin_message_id: number | null
-          payload: Json
+          payload: NonNullable<Json>
           requires_approval: boolean
           result_summary: string | null
           started_at: string | null
@@ -154,6 +158,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action: Database["public"]["Enums"]["task_action"]
           agent_id: number
@@ -164,7 +169,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           origin_message_id?: number | null
-          payload?: Json
+          payload?: NonNullable<Json>
           requires_approval?: boolean
           result_summary?: string | null
           started_at?: string | null
@@ -182,7 +187,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           origin_message_id?: number | null
-          payload?: Json
+          payload?: NonNullable<Json>
           requires_approval?: boolean
           result_summary?: string | null
           started_at?: string | null
@@ -220,6 +225,7 @@ export type Database = {
           room_node: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           category_id: number
           character_accessory?: string | null
@@ -261,6 +267,7 @@ export type Database = {
           business_id: string
           is_active: boolean
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string
           agent_id: number
@@ -296,6 +303,7 @@ export type Database = {
           note: string | null
           problem_id: number
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           note?: string | null
@@ -331,6 +339,7 @@ export type Database = {
           id: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           business_type: Database["public"]["Enums"]["item_type"]
           code: string
@@ -363,6 +372,7 @@ export type Database = {
           updated_at: string
           welcome_dismissed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -419,6 +429,7 @@ export type Database = {
           role: Database["public"]["Enums"]["chat_role"]
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: number | null
           content: string
@@ -460,6 +471,7 @@ export type Database = {
           id: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           channel?: Database["public"]["Enums"]["chat_channel"]
@@ -494,6 +506,7 @@ export type Database = {
           size_bytes: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -534,6 +547,7 @@ export type Database = {
           title: string | null
           type: Database["public"]["Enums"]["content_type"]
         }
+        ComputedFields: never
         Insert: {
           agent_id?: number | null
           body?: string | null
@@ -592,6 +606,7 @@ export type Database = {
           file_id: string
           message_id: number
         }
+        ComputedFields: never
         Insert: {
           file_id: string
           message_id: number
@@ -624,6 +639,7 @@ export type Database = {
           label: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: never
@@ -655,13 +671,14 @@ export type Database = {
           unit: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           cost_price?: number | null
           created_at?: string
           deleted_at?: string | null
           id?: string
-          is_low_stock?: boolean | null
+          is_low_stock?: never
           item_type?: Database["public"]["Enums"]["item_type"]
           min_stock?: number | null
           name: string
@@ -677,7 +694,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           id?: string
-          is_low_stock?: boolean | null
+          is_low_stock?: never
           item_type?: Database["public"]["Enums"]["item_type"]
           min_stock?: number | null
           name?: string
@@ -705,6 +722,7 @@ export type Database = {
           is_demo: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name: string
@@ -728,6 +746,7 @@ export type Database = {
           is_active: boolean
           send_time: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           id?: string
@@ -750,6 +769,84 @@ export type Database = {
           },
         ]
       }
+      stock_movements: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          movement_type: string
+          note: string | null
+          product_id: string
+          qty_after: number
+          qty_before: number
+          qty_change: number
+          source: string
+          task_id: string | null
+          transaction_id: string | null
+          unit: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          movement_type: string
+          note?: string | null
+          product_id: string
+          qty_after: number
+          qty_before: number
+          qty_change: number
+          source?: string
+          task_id?: string | null
+          transaction_id?: string | null
+          unit?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          movement_type?: string
+          note?: string | null
+          product_id?: string
+          qty_after?: number
+          qty_before?: number
+          qty_change?: number
+          source?: string
+          task_id?: string | null
+          transaction_id?: string | null
+          unit?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "agent_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transaction_categories: {
         Row: {
           business_id: string | null
@@ -757,6 +854,7 @@ export type Database = {
           name: string
           type: Database["public"]["Enums"]["txn_type"]
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           id?: never
@@ -787,6 +885,7 @@ export type Database = {
           transaction_id: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           product_id: string
@@ -832,6 +931,7 @@ export type Database = {
           type: Database["public"]["Enums"]["txn_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           business_id: string
@@ -900,6 +1000,7 @@ export type Database = {
           status: Database["public"]["Enums"]["wa_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           connected_at?: string | null
@@ -940,6 +1041,7 @@ export type Database = {
           income: number | null
           net_profit: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "transactions_business_id_fkey"

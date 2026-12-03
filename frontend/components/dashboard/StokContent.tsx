@@ -11,6 +11,7 @@ import {
   type ProductDrawerMode,
   type ProductFormPayload,
 } from "./stok/ProductDrawer";
+import { StockHistoryDrawer } from "./stok/StockHistoryDrawer";
 import {
   formatQty,
   formatRupiah,
@@ -44,6 +45,7 @@ export function StokContent() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<ProductDrawerMode>("create");
   const [editing, setEditing] = useState<ProductRow | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<ProductRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -651,7 +653,33 @@ export function StokContent() {
                           <div className="stok-row-actions">
                             <button
                               type="button"
-                              className="row-action-btn"
+                              className="row-action-btn stok-icon-btn"
+                              title="Riwayat stok"
+                              aria-label={`Riwayat stok ${p.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setHistoryTarget(p);
+                              }}
+                            >
+                              <svg
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M4.2 10A5.8 5.8 0 1 1 5.9 14.1M4.2 10V6.8M4.2 10H7.4M10 6.8V10L12.4 11.4"
+                                  stroke="currentColor"
+                                  strokeWidth="1.55"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className="row-action-btn stok-icon-btn"
+                              title="Edit barang"
+                              aria-label={`Edit ${p.name}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setEditing(p);
@@ -659,17 +687,43 @@ export function StokContent() {
                                 setDrawerOpen(true);
                               }}
                             >
-                              Edit
+                              <svg
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M13.8 3.6L16.4 6.2L7.2 15.4H4.6V12.8L13.8 3.6Z"
+                                  stroke="currentColor"
+                                  strokeWidth="1.55"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
                             </button>
                             <button
                               type="button"
-                              className="row-action-btn"
+                              className="row-action-btn stok-icon-btn is-danger"
+                              title="Hapus barang"
+                              aria-label={`Hapus ${p.name}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDeleteTarget(p);
                               }}
                             >
-                              Hapus
+                              <svg
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M4.5 5.8H15.5M8 5.8V4.3C8 3.9 8.3 3.5 8.8 3.5H11.2C11.7 3.5 12 3.9 12 4.3V5.8M6.2 5.8L6.8 15.2C6.8 15.9 7.4 16.5 8.2 16.5H11.8C12.6 16.5 13.2 15.9 13.2 15.2L13.8 5.8"
+                                  stroke="currentColor"
+                                  strokeWidth="1.55"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
                             </button>
                           </div>
                         </td>
@@ -760,6 +814,12 @@ export function StokContent() {
         onSwitchToEdit={() => setDrawerMode("edit")}
         onRequestDelete={(prod) => setDeleteTarget(prod)}
         onSubmit={handleSaveProduct}
+      />
+
+      <StockHistoryDrawer
+        key={historyTarget ? `history-${historyTarget.id}` : "history-closed"}
+        product={historyTarget}
+        onClose={() => setHistoryTarget(null)}
       />
 
       <ConfirmDialog

@@ -258,37 +258,6 @@ export function Sidebar() {
 
               <li>
                 <Link
-                  href={SECTION_META.keuangan.href}
-                  className="nav-btn"
-                  title="Keuangan"
-                  aria-current={
-                    activeSection.slug === "keuangan" ? "page" : undefined
-                  }
-                  onClick={closeSidebar}
-                >
-                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <rect
-                      x="2.5"
-                      y="4.5"
-                      width="15"
-                      height="11"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M2.5 8.2H17.5M13.5 12.2H15"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span>Keuangan</span>
-                </Link>
-              </li>
-
-              <li>
-                <Link
                   href={SECTION_META["command-center"].href}
                   className="nav-btn"
                   title="Command Center"
@@ -316,6 +285,37 @@ export function Sidebar() {
                     />
                   </svg>
                   <span>Command Center</span>
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  href={SECTION_META.keuangan.href}
+                  className="nav-btn"
+                  title="Keuangan"
+                  aria-current={
+                    activeSection.slug === "keuangan" ? "page" : undefined
+                  }
+                  onClick={closeSidebar}
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <rect
+                      x="2.5"
+                      y="4.5"
+                      width="15"
+                      height="11"
+                      rx="2"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M2.5 8.2H17.5M13.5 12.2H15"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span>Keuangan</span>
                 </Link>
               </li>
 

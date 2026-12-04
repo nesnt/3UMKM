@@ -183,6 +183,9 @@ export function CommandCenterContent() {
     missions,
     liveAgentKeys,
     orchestratorUrl,
+    chatSessions,
+    activeSessionId,
+    selectChatSession,
     submitCommand,
     decideApproval,
     resetAgentsToIdle,
@@ -192,6 +195,8 @@ export function CommandCenterContent() {
 
   const [messageInput, setMessageInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [histOpen, setHistOpen] = useState(false);
+  const [histSearch, setHistSearch] = useState("");
   const feedRef = useRef<HTMLDivElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -312,6 +317,18 @@ export function CommandCenterContent() {
               Reset 3D
             </button>
           )}
+          <button
+            type="button"
+            className="cc-btn"
+            aria-haspopup="dialog"
+            onClick={() => setHistOpen(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10 6V10L12.8 11.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Riwayat</span>
+          </button>
           <Link href="/dashboard" className="cc-btn">
             <svg
               width="16"
@@ -699,6 +716,96 @@ export function CommandCenterContent() {
           </button>
         </div>
       </form>
+
+      {histOpen && (
+        <div
+          className="hist-scrim is-open"
+          onClick={() => setHistOpen(false)}
+        />
+      )}
+      <aside
+        className={`hist ${histOpen ? "is-open" : ""}`}
+        role="dialog"
+        aria-label="Riwayat chat 4 hari terakhir"
+        aria-hidden={!histOpen}
+      >
+        <div className="hist-head">
+          <h2>Riwayat chat (4 hari terakhir)</h2>
+          <button
+            type="button"
+            className="cc-btn"
+            aria-label="Tutup riwayat"
+            onClick={() => setHistOpen(false)}
+          >
+            Tutup
+          </button>
+        </div>
+        <div className="hist-tools">
+          <input
+            type="search"
+            className="hist-search"
+            placeholder="Cari percakapan…"
+            aria-label="Cari percakapan"
+            value={histSearch}
+            onChange={(e) => setHistSearch(e.target.value)}
+          />
+        </div>
+        <div className="hist-list">
+          {(() => {
+            const q = histSearch.trim().toLowerCase();
+            const filtered = q
+              ? chatSessions.filter(
+                  (s) =>
+                    s.title.toLowerCase().includes(q) ||
+                    s.turns.some(
+                      (t) =>
+                        t.command.toLowerCase().includes(q) ||
+                        t.finalReply.toLowerCase().includes(q)
+                    )
+                )
+              : chatSessions;
+
+            if (filtered.length === 0) {
+              return (
+                <p className="hist-empty">
+                  {q
+                    ? "Tidak ada percakapan yang cocok."
+                    : "Belum ada riwayat percakapan dalam 4 hari terakhir."}
+                </p>
+              );
+            }
+
+            return filtered.map((sess) => {
+              const dateLabel = new Date(sess.createdAt).toLocaleString(
+                "id-ID",
+                {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }
+              );
+              const isActive = sess.id === activeSessionId;
+              return (
+                <button
+                  key={sess.id}
+                  type="button"
+                  className={`hist-item ${isActive ? "is-active" : ""}`}
+                  onClick={() => {
+                    selectChatSession(sess.id);
+                    setHistOpen(false);
+                  }}
+                >
+                  <strong className="hist-item-title">{sess.title}</strong>
+                  <span className="hist-item-meta">
+                    {dateLabel} · {sess.messageCount} pesan
+                  </span>
+                </button>
+              );
+            });
+          })()}
+        </div>
+      </aside>
     </div>
   );
 }

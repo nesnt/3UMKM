@@ -507,6 +507,23 @@ class BusinessRepository:
         )
         return res.data[0]
 
+    def get_recent_chat_messages(
+        self,
+        session_id: str,
+        limit: int = 12,
+    ) -> list[dict[str, Any]]:
+        res = (
+            self.db.table("chat_messages")
+            .select("id, role, content, created_at")
+            .eq("session_id", session_id)
+            .order("created_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        rows = list(res.data or [])
+        rows.reverse()
+        return rows
+
     # ------------------------------------------------------------------
     # Business Data: Products, Transactions, Generated Content
     # ------------------------------------------------------------------

@@ -1,0 +1,181 @@
+.cm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(5 7 13 / 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.cm-card {
+  width: min(500px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: #131826;
+  border: 1px solid rgb(148 163 184 / 0.22);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+  color: #f8fafc;
+}
+
+.cm-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cm-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fbbf24;
+  margin-bottom: 3px;
+}
+
+.cm-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.cm-close {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1.35rem;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cm-close:hover {
+  color: #ffffff;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.cm-alert {
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: rgb(245 158 11 / 0.12);
+  border: 1px solid rgb(245 158 11 / 0.4);
+  font-size: 0.79rem;
+  color: #fde68a;
+}
+
+.cm-alert ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.cm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cm-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .cm-grid-2,
+  .cm-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cm-field span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.cm-field input,
+.cm-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgb(148 163 184 / 0.25);
+  background: #0b0f19;
+  color: #f8fafc;
+  font-size: 0.85rem;
+}
+
+.cm-field input:focus,
+.cm-field select:focus {
+  outline: none;
+  border-color: #60a5fa;
+}
+
+.cm-error {
+  margin: 0;
+  font-size: 0.79rem;
+  color: #fca5a5;
+}
+
+.cm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cm-btn {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cm-btn-ghost {
+  background: transparent;
+  border: 1px solid rgb(148 163 184 / 0.28);
+  color: #cbd5e1;
+}
+
+.cm-btn-ghost:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.cm-btn-primary {
+  background: #f8fafc;
+  border: 1px solid #f8fafc;
+  color: #0b0f19;
+}
+
+.cm-btn-primary:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.cm-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -20,6 +20,7 @@ import {
   resetOrchestratorAgentsIdle,
   sendOrchestrateCommand,
   type CatalogAgentMeta,
+  type ClarificationFormPayload,
   type DbAgentState,
   type Event3DPayload,
   type MissionRunItem,
@@ -55,6 +56,15 @@ interface OrchestratorContextValue {
   liveAgentKeys: string[];
   waitingByOfficeKey: Record<string, string[]>;
   orchestratorUrl: string;
+  clarificationPrompt: {
+    missionId: string;
+    form: ClarificationFormPayload;
+  } | null;
+  openClarificationModal: (
+    missionId: string,
+    form: ClarificationFormPayload
+  ) => void;
+  closeClarificationModal: () => void;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
   decideApproval: (
@@ -94,6 +104,21 @@ export function OrchestratorProvider({
   const [isRunning, setIsRunning] = useState(false);
   const [decidingTaskId, setDecidingTaskId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [clarificationPrompt, setClarificationPrompt] = useState<{
+    missionId: string;
+    form: ClarificationFormPayload;
+  } | null>(null);
+
+  const openClarificationModal = useCallback(
+    (missionId: string, form: ClarificationFormPayload) => {
+      setClarificationPrompt({ missionId, form });
+    },
+    []
+  );
+
+  const closeClarificationModal = useCallback(() => {
+    setClarificationPrompt(null);
+  }, []);
 
   const [catalogAgents, setCatalogAgents] = useState<CatalogAgentMeta[]>([]);
   const [dbLiveMap, setDbLiveMap] = useState<Record<number, DbLiveRow>>({});
@@ -886,11 +911,16 @@ export function OrchestratorProvider({
           taskTitle: s.agent_name,
           instruction: "",
           taskId: s.task_id ?? null,
-          status: s.requires_approval
-            ? "awaiting_approval"
-            : s.status === "failed"
-              ? "failed"
-              : "completed",
+          status:
+            s.requires_approval || s.status === "awaiting_approval"
+              ? "awaiting_approval"
+              : s.status === "needs_clarification"
+                ? "needs_clarification"
+                : s.status === "rejected"
+                  ? "rejected"
+                  : s.status === "failed"
+                    ? "failed"
+                    : "completed",
           requiresApproval: s.requires_approval,
           summary: s.summary,
           data: s.data,
@@ -933,13 +963,21 @@ export function OrchestratorProvider({
                 visualState: "waiting_approval",
                 isLive: true,
               }
-            : {
-                activity: "laporan",
-                label: "selesai menyetor hasil ke Manager",
-                bubble: step.summary,
-                visualState: "done",
-                isLive: true,
-              };
+            : step.status === "needs_clarification"
+              ? {
+                  activity: "kerja",
+                  label: "meminta kelengkapan data dari pemilik",
+                  bubble: step.summary,
+                  visualState: "waiting_approval",
+                  isLive: true,
+                }
+              : {
+                  activity: "laporan",
+                  label: "selesai menyetor hasil ke Manager",
+                  bubble: step.summary,
+                  visualState: "done",
+                  isLive: true,
+                };
         }
         setTransientOverrides(completionOverrides);
 
@@ -958,10 +996,30 @@ export function OrchestratorProvider({
         ]);
         bumpDataSync();
 
+        const clarificationStep = res.steps.find(
+          (s) =>
+            s.status === "needs_clarification" &&
+            s.data &&
+            typeof s.data === "object" &&
+            "clarification_form" in s.data
+        );
+        if (clarificationStep?.data?.clarification_form) {
+          setClarificationPrompt({
+            missionId: completedMission.id,
+            form: clarificationStep.data
+              .clarification_form as ClarificationFormPayload,
+          });
+        }
+
+        const hasClarification = res.steps.some(
+          (s) => s.status === "needs_clarification"
+        );
         showToast(
-          res.steps.length > 0
-            ? `Manager menyelesaikan koordinasi dengan ${res.steps.length} agen.`
-            : "Balasan Manager AI telah diterima."
+          hasClarification
+            ? "Data belum lengkap — lihat balasan Bima untuk melengkapinya."
+            : res.steps.length > 0
+              ? `Manager menyelesaikan koordinasi dengan ${res.steps.length} agen.`
+              : "Balasan Manager AI telah diterima."
         );
 
         return completedMission;
@@ -1035,7 +1093,7 @@ export function OrchestratorProvider({
                 ? {
                     ...s,
                     requiresApproval: false,
-                    status: decision === "approve" ? "completed" : "failed",
+                    status: decision === "approve" ? "completed" : "rejected",
                   }
                 : s
             ),
@@ -1205,6 +1263,9 @@ export function OrchestratorProvider({
       liveAgentKeys,
       waitingByOfficeKey,
       orchestratorUrl: ORCHESTRATOR_BASE_URL,
+      clarificationPrompt,
+      openClarificationModal,
+      closeClarificationModal,
       selectMission: setSelectedMissionId,
       submitCommand,
       decideApproval,
@@ -1216,6 +1277,8 @@ export function OrchestratorProvider({
       activeAgentCount,
       backendOnline,
       clearMissionHistory,
+      closeClarificationModal,
+      clarificationPrompt,
       decideApproval,
       decidingTaskId,
       errorMessage,
@@ -1224,6 +1287,7 @@ export function OrchestratorProvider({
       isRunning,
       liveAgentKeys,
       officeOverrides,
+      openClarificationModal,
       pendingTaskCount,
       resetAgentsToIdle,
       retryConnection,

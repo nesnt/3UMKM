@@ -52,7 +52,10 @@ export async function downloadKeuanganExcel({
   categories,
   transactions,
 }: ExportExcelInput): Promise<void> {
-  const ExcelJS = await import("exceljs");
+  // @ts-expect-error -- use browser bundle to avoid Node-only fstream/rimraf in Turbopack SSR
+  const mod = (await import("exceljs/dist/exceljs.min.js")) as unknown as typeof import("exceljs");
+  const ExcelJS =
+    (mod as unknown as { default?: typeof import("exceljs") }).default ?? mod;
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Nova 3UMKM";
   workbook.created = new Date();

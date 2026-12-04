@@ -97,6 +97,12 @@ class FakeBusinessRepo:
         self.messages.append(row)
         return row
 
+    def get_recent_chat_messages(
+        self, session_id: str, limit: int = 12
+    ) -> list[dict[str, Any]]:
+        matched = [m for m in self.messages if m.get("session_id") == session_id]
+        return matched[-limit:]
+
     def get_products(self, business_id: str) -> list[dict[str, Any]]:
         return list(self.products)
 
@@ -425,5 +431,142 @@ def test_direct_menu_creation_and_stock_addition_allow_all() -> None:
         assert body["pending_approvals"] == []
         assert any(p["name"] == "Sour Bread" and p["stock_qty"] == 3 and p["price"] == 5000 for p in fake_repo.products)
         assert fake_repo.products[0]["stock_qty"] == 53
+
+    app.dependency_overrides.clear()
+
+
+def test_incomplete_stock_and_unmatched_add_stock_return_needs_clarification() -> None:
+    fake_repo = FakeBusinessRepo()
+    app.dependency_overrides[get_repo] = lambda: fake_repo
+
+    fake_plan = ExecutionPlan(
+        goal_summary="Tambahkan stok Kue Pangsit",
+        steps=[
+            PlannedStep(
+                step_number=1,
+                agent_code="gudang_agent",
+                task_title="Tambah stok Kue Pangsit",
+                instruction="Tambahkan stok baru Kue Pangsit",
+                reason="Permintaan inventaris",
+            )
+        ],
+    )
+
+    # Case 1: LLM memilih add_stock untuk barang baru yang belum ada & tanpa harga/min_stock
+    fake_gudang = GudangOutput(
+        intent="direct_mutation",
+        summary="Menambah Kue Pangsit",
+        needs_restock=False,
+        mutations=[
+            StockMutationItem(
+                action="add_stock",
+                product_name="Kue Pangsit",
+                quantity_delta=10,
+            )
+        ],
+    )
+
+    def fake_structured_factory(schema_cls: Any, temperature: float = 0.1) -> Any:
+        mock_runner = MagicMock()
+        if schema_cls is ExecutionPlan:
+            mock_runner.ainvoke = AsyncMock(return_value=fake_plan)
+        elif schema_cls is GudangOutput:
+            mock_runner.ainvoke = AsyncMock(return_value=fake_gudang)
+        return mock_runner
+
+    class FakeChatLLM:
+        async def ainvoke(self, messages: Any) -> Any:
+            resp = MagicMock()
+            resp.content = "Mohon lengkapi harga jual dan batas minimum stok untuk Kue Pangsit terlebih dahulu."
+            return resp
+
+    client = TestClient(app)
+    initial_count = len(fake_repo.products)
+    with (
+        patch("be_orchestrator.orchestrator.graph.get_chat_model", return_value=FakeChatLLM()),
+        patch("be_orchestrator.orchestrator.graph.get_structured_chat_model", side_effect=fake_structured_factory),
+        patch("be_orchestrator.agents.specialists.get_structured_chat_model", side_effect=fake_structured_factory),
+    ):
+        res = client.post(
+            "/api/v1/orchestrate",
+            json={
+                "business_id": fake_repo.business_id,
+                "message": "tambahkan stok baru kue pangsit 10",
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        step = body["steps"][0]
+        assert step["status"] == "needs_clarification"
+        assert step["requires_approval"] is False
+        assert body["pending_approvals"] == []
+        assert len(fake_repo.products) == initial_count
+        form = step["data"]["clarification_form"]
+        assert form["kind"] == "stok"
+        assert form["action"] == "create_product"
+        assert form["prefill"]["product_name"] == "Kue Pangsit"
+        assert form["prefill"]["stock_qty"] == 10
+
+    app.dependency_overrides.clear()
+
+
+def test_invalid_transaction_blocks_approval_and_returns_clarification_form() -> None:
+    fake_repo = FakeBusinessRepo()
+    app.dependency_overrides[get_repo] = lambda: fake_repo
+
+    fake_plan = ExecutionPlan(
+        goal_summary="Catat pengeluaran",
+        steps=[
+            PlannedStep(
+                step_number=1,
+                agent_code="kasir_agent",
+                task_title="Catat pengeluaran",
+                instruction="Catat pengeluaran",
+                reason="Transaksi kas",
+            )
+        ],
+    )
+
+    fake_kasir = KasirExtraction(
+        transaction_type="expense",
+        category_name="Operasional",
+        total_amount=5_000_000_000,  # > 1 miliar -> ditolak!
+        description="Beli gedung",
+        transaction_date="1945-08-17",  # di luar batas 5 tahun -> ditolak!
+    )
+
+    def fake_structured_factory(schema_cls: Any, temperature: float = 0.1) -> Any:
+        mock_runner = MagicMock()
+        if schema_cls is ExecutionPlan:
+            mock_runner.ainvoke = AsyncMock(return_value=fake_plan)
+        return mock_runner
+
+    class FakeChatLLM:
+        async def ainvoke(self, messages: Any) -> Any:
+            resp = MagicMock()
+            resp.content = "Nominal melebihi batas Rp 1 miliar dan tanggal di luar rentang yang diizinkan."
+            return resp
+
+    client = TestClient(app)
+    with (
+        patch("be_orchestrator.orchestrator.graph.get_chat_model", return_value=FakeChatLLM()),
+        patch("be_orchestrator.orchestrator.graph.get_structured_chat_model", side_effect=fake_structured_factory),
+        patch("be_orchestrator.agents.specialists.extract_receipt_multimodal", return_value=fake_kasir),
+    ):
+        res = client.post(
+            "/api/v1/orchestrate",
+            json={
+                "business_id": fake_repo.business_id,
+                "message": "catat pengeluaran 5 miliar tahun 1945",
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        step = body["steps"][0]
+        assert step["status"] == "needs_clarification"
+        assert step["requires_approval"] is False
+        assert body["pending_approvals"] == []
+        assert step["data"]["clarification_form"]["kind"] == "keuangan"
+        assert len(step["data"]["clarification_form"]["errors"]) == 2
 
     app.dependency_overrides.clear()

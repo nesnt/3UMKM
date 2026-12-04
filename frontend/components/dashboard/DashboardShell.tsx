@@ -1,6 +1,7 @@
 "use client";
 
 import { AmbientBackdrop } from "./AmbientBackdrop";
+import { ClarificationModal } from "./ClarificationModal";
 import { CommandPalette } from "./CommandPalette";
 import { Content } from "./Content";
 import { CreateProjectDialog } from "./CreateProjectDialog";
@@ -43,6 +44,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <CreateProjectDialog />
         <CommandPalette />
         <WelcomeSummaryModal />
+        <ClarificationModal />
         <Toast />
       </OrchestratorProvider>
     </DashboardProvider>

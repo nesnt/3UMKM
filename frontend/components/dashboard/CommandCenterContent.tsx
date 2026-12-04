@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   resolveOrchestratorAssetUrl,
   type MissionStepStatus,
@@ -40,9 +40,29 @@ function getStepBadgeMeta(status: MissionStepStatus): {
       return { label: "Selesai", tone: "done" };
     case "awaiting_approval":
       return { label: "Perlu Persetujuan", tone: "warn" };
+    case "needs_clarification":
+      return { label: "Perlu Kelengkapan", tone: "warn" };
+    case "rejected":
+      return { label: "Ditolak", tone: "fail" };
     case "failed":
       return { label: "Gagal", tone: "fail" };
   }
+}
+
+function humanizeAgentText(text: string): string {
+  return text
+    .replace(/\bcreate_product\b/gi, "tambah produk baru")
+    .replace(/\bupdate_product\b/gi, "ubah produk")
+    .replace(/\bdelete_product\b/gi, "hapus produk")
+    .replace(/\badjust_stock\b/gi, "penyesuaian stok")
+    .replace(/\bupdate_stock\b/gi, "perubahan stok")
+    .replace(/\bset_stock\b/gi, "atur ulang stok")
+    .replace(/\bINCOME\b/g, "pemasukan")
+    .replace(/\bEXPENSE\b/g, "pengeluaran")
+    .replace(/`?(?:analis_agent|gudang_agent|kasir_agent|akuntan_agent|promo_agent|copywriter_agent|balas_chat_agent)`?/gi, "agen terkait")
+    .replace(/\s*\(\/assets\/[^)]+\)/g, "")
+    .replace(/\s*\(Status:\s*(?:completed|awaiting_approval|needs_clarification)\)/gi, "")
+    .replace(/\b(?:awaiting_approval|needs_clarification)\b/gi, "menunggu konfirmasi");
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -172,24 +192,34 @@ export function CommandCenterContent() {
 
   const [messageInput, setMessageInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const feedRef = useRef<HTMLDivElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Order messages oldest -> newest like a standard chat conversation
   const chatTurns = useMemo(() => [...missions].reverse(), [missions]);
 
-  // Auto-scroll to newest message when messages, running state, or approvals change
-  useEffect(() => {
-    const endEl = feedEndRef.current;
-    if (!endEl) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endEl.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "end",
+  const scrollToBottom = useCallback(() => {
+    requestAnimationFrame(() => {
+      const feedEl = feedRef.current;
+      if (feedEl) {
+        const reduced =
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        feedEl.scrollTo({
+          top: feedEl.scrollHeight,
+          behavior: reduced ? "auto" : "smooth",
+        });
+        return;
+      }
+      feedEndRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
     });
-  }, [chatTurns.length, isRunning, pendingApprovals.length]);
+  }, []);
+
+  // Auto-scroll to newest message when messages, replies, running state, or approvals change
+  useEffect(() => {
+    scrollToBottom();
+  }, [chatTurns, isRunning, pendingApprovals.length, scrollToBottom]);
 
   const adjustTextareaHeight = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
@@ -204,8 +234,11 @@ export function CommandCenterContent() {
     setMessageInput("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
+      textareaRef.current.focus();
     }
+    scrollToBottom();
     await submitCommand(trimmed);
+    scrollToBottom();
   };
 
   const handleCopy = async (id: string, text: string) => {
@@ -306,6 +339,7 @@ export function CommandCenterContent() {
 
       {/* Scrollable Chat Thread */}
       <div
+        ref={feedRef}
         className="cc-chat-feed"
         role="log"
         aria-live="polite"
@@ -482,7 +516,7 @@ export function CommandCenterContent() {
                         </p>
                       ) : (
                         <>
-                          <ChatMarkdown content={turn.finalReply} />
+                          <ChatMarkdown content={humanizeAgentText(turn.finalReply)} />
 
                           {posterUrls.map((url) => (
                             <div key={url} className="cc-chat-poster">
@@ -523,7 +557,7 @@ export function CommandCenterContent() {
                                         </span>
                                       </div>
                                       {(st.summary || st.instruction) && (
-                                        <p>{st.summary || st.instruction}</p>
+                                        <p>{humanizeAgentText(st.summary || st.instruction)}</p>
                                       )}
                                     </div>
                                   );
@@ -577,7 +611,7 @@ export function CommandCenterContent() {
                 <div key={item.task_id} className="cc-approval-item">
                   <div className="cc-approval-text">
                     <strong>{item.agent_name}</strong>
-                    <p>{item.summary}</p>
+                    <p>{humanizeAgentText(item.summary)}</p>
                   </div>
                   <div className="cc-approval-btns">
                     <button

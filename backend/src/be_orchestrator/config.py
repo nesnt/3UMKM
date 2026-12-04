@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fallback_models: str = "gemini-3.1-flash-lite,gemini-3.8-flash"
     gemini_image_model: str = "gemini-3.1-flash-lite-image"
+    hf_token: str = ""
+    hf_image_model: str = "black-forest-labs/FLUX.1-schnell"
 
     @property
     def effective_gemini_model(self) -> str:

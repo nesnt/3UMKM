@@ -98,7 +98,16 @@ export type MissionStepStatus =
   | "working"
   | "completed"
   | "awaiting_approval"
+  | "needs_clarification"
+  | "rejected"
   | "failed";
+
+export interface ClarificationFormPayload {
+  kind: "stok" | "keuangan";
+  action: string;
+  errors: string[];
+  prefill: Record<string, string | number | null | undefined>;
+}
 
 export interface MissionStepView {
   stepNumber: number;

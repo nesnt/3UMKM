@@ -21,14 +21,11 @@
     ]
   },
   "gudang": {
-    "ringkasan": "2 item stok utama menipis; draf pesan restock ke supplier siap.",
-    "mendesak": [
-      "Stok kemasan utama tersisa untuk 2 hari"
-    ],
+    "ringkasan": "Inventaris gudang dan catatan stok barang siap dipantau.",
     "angka": [
       {
-        "label": "Perlu restock",
-        "nilai": "2 item"
+        "label": "Status stok",
+        "nilai": "Terpantau"
       }
     ]
   },

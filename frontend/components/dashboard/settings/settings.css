@@ -1,0 +1,235 @@
+.stg-page {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 40px;
+}
+
+.stg-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stg-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.stg-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: #94a3b8;
+}
+
+.stg-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.stg-card {
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: rgb(18 23 36 / 0.86);
+  border: 1px solid rgb(148 163 184 / 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stg-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stg-card-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.stg-card-desc {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.stg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid rgb(148 163 184 / 0.25);
+  background: rgb(15 23 42 / 0.7);
+  color: #cbd5e1;
+}
+
+.stg-badge[data-status="connected"] {
+  border-color: rgb(52 211 153 / 0.45);
+  background: rgb(16 185 129 / 0.14);
+  color: #6ee7b7;
+}
+
+.stg-badge[data-status="pending"] {
+  border-color: rgb(251 191 36 / 0.45);
+  background: rgb(245 158 11 / 0.14);
+  color: #fcd34d;
+}
+
+.stg-badge[data-status="error"] {
+  border-color: rgb(248 113 113 / 0.45);
+  background: rgb(239 68 68 / 0.14);
+  color: #fca5a5;
+}
+
+.stg-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .stg-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stg-field label,
+.stg-field span.stg-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.stg-input,
+.stg-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgb(148 163 184 / 0.24);
+  background: #0c101b;
+  color: #f8fafc;
+  font-size: 0.86rem;
+}
+
+.stg-input:focus,
+.stg-select:focus {
+  outline: none;
+  border-color: #60a5fa;
+}
+
+.stg-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stg-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgb(148 163 184 / 0.28);
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.stg-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.stg-btn-primary {
+  background: #f8fafc;
+  border-color: #f8fafc;
+  color: #0b0f19;
+}
+
+.stg-btn-primary:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.stg-btn-danger {
+  border-color: rgb(248 113 113 / 0.45);
+  color: #fca5a5;
+}
+
+.stg-btn-danger:hover:not(:disabled) {
+  background: rgb(239 68 68 / 0.14);
+}
+
+.stg-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stg-examples {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(15 23 42 / 0.65);
+  border: 1px dashed rgb(148 163 184 / 0.22);
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.stg-examples strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #f8fafc;
+}
+
+.stg-examples ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stg-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(15 23 42 / 0.55);
+  border: 1px solid rgb(148 163 184 / 0.14);
+}
+
+.stg-toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #34d399;
+}
+
+.stg-meta {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  margin: 0;
+}

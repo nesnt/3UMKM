@@ -94,6 +94,7 @@ const SLEEP_SPOT_LABELS = [
 export function OfficeView() {
   const { business } = useDashboard();
   const {
+    catalogAgents,
     officeOverrides,
     liveAgentKeys,
     waitingByOfficeKey,
@@ -167,10 +168,22 @@ export function OfficeView() {
   const gaya: GayaId = "asli";
   const g = cariGaya(gaya);
 
-  const allOfficeAgents: readonly Agen[] = useMemo(
-    () => [PEMIMPIN_AGEN, ...AGEN],
-    []
-  );
+  const allOfficeAgents: readonly Agen[] = useMemo(() => {
+    if (catalogAgents.length === 0) {
+      return [PEMIMPIN_AGEN, ...AGEN];
+    }
+    const activeByOfficeKey = new Map<string, boolean>();
+    for (const item of catalogAgents) {
+      const officeKey = agentCodeToOfficeKey(item.code);
+      if (officeKey) {
+        activeByOfficeKey.set(officeKey, item.is_active);
+      }
+    }
+    const activeAgents = AGEN.filter(
+      (ag) => activeByOfficeKey.get(ag.key) === true
+    );
+    return [PEMIMPIN_AGEN, ...activeAgents];
+  }, [catalogAgents]);
   const laporan: Record<string, Laporan> = LAPORAN;
 
   const currentDate = useMemo(

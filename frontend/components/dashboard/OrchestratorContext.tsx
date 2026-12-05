@@ -45,6 +45,7 @@ interface OrchestratorContextValue {
   decidingTaskId: string | null;
   errorMessage: string | null;
   catalogAgents: CatalogAgentMeta[];
+  problemCodes: string[];
   activeAgentCount: number;
   pendingTaskCount: number;
   pendingApprovals: PendingApprovalItem[];
@@ -57,6 +58,7 @@ interface OrchestratorContextValue {
   orchestratorUrl: string;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
+  toggleAgentActive: (backendCode: string, nextActive: boolean) => Promise<void>;
   decideApproval: (
     taskId: string,
     decision: "approve" | "reject"
@@ -96,6 +98,7 @@ export function OrchestratorProvider({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [catalogAgents, setCatalogAgents] = useState<CatalogAgentMeta[]>([]);
+  const [problemCodes, setProblemCodes] = useState<string[]>([]);
   const [dbLiveMap, setDbLiveMap] = useState<Record<number, DbLiveRow>>({});
   const [pendingApprovals, setPendingApprovals] = useState<
     PendingApprovalItem[]
@@ -216,6 +219,8 @@ export function OrchestratorProvider({
           baRes,
           liveRes,
           recentSessionsRes,
+          bizProblemsRes,
+          problemOptionsRes,
         ] = await Promise.all([
           healthPromise,
           supabase
@@ -240,7 +245,20 @@ export function OrchestratorProvider({
             .eq("business_id", targetBusinessId)
             .order("created_at", { ascending: false })
             .limit(8),
+          supabase
+            .from("business_problems")
+            .select("problem_id")
+            .eq("business_id", targetBusinessId),
+          supabase.from("problem_options").select("id, code"),
         ]);
+
+        const problemOptionCodeById = new Map<number, string>(
+          (problemOptionsRes.data ?? []).map((p) => [p.id, p.code])
+        );
+        const resolvedProblemCodes = (bizProblemsRes.data ?? [])
+          .map((row) => problemOptionCodeById.get(row.problem_id))
+          .filter((code): code is string => Boolean(code));
+        setProblemCodes(resolvedProblemCodes);
 
         setBackendOnline(isHealthy);
 
@@ -817,6 +835,84 @@ export function OrchestratorProvider({
     };
   }, []);
 
+  const toggleAgentActive = useCallback(
+    async (backendCode: string, nextActive: boolean): Promise<void> => {
+      if (!businessId) {
+        showToast("Data bisnis belum siap. Tunggu sinkronisasi akun selesai.");
+        return;
+      }
+
+      const target = catalogAgents.find((a) => a.code === backendCode);
+      const displayName = target?.name ?? getAgentDisplayName(backendCode);
+
+      setCatalogAgents((prev) =>
+        prev.map((a) =>
+          a.code === backendCode ? { ...a, is_active: nextActive } : a
+        )
+      );
+
+      if (!nextActive) {
+        const officeKey = agentCodeToOfficeKey(backendCode);
+        if (officeKey) {
+          setTransientOverrides((prev) => {
+            if (!prev[officeKey]) return prev;
+            const next = { ...prev };
+            delete next[officeKey];
+            return next;
+          });
+        }
+      }
+
+      if (target) {
+        const supabase = createClient();
+        const { data: existingRow, error: checkErr } = await supabase
+          .from("business_agents")
+          .select("agent_id")
+          .eq("business_id", businessId)
+          .eq("agent_id", target.id)
+          .maybeSingle();
+
+        let persistErr = checkErr;
+        if (!persistErr) {
+          if (existingRow) {
+            const { error: updErr } = await supabase
+              .from("business_agents")
+              .update({ is_active: nextActive })
+              .eq("business_id", businessId)
+              .eq("agent_id", target.id);
+            persistErr = updErr;
+          } else {
+            const { error: insErr } = await supabase
+              .from("business_agents")
+              .insert({
+                business_id: businessId,
+                agent_id: target.id,
+                is_active: nextActive,
+              });
+            persistErr = insErr;
+          }
+        }
+
+        if (persistErr) {
+          setCatalogAgents((prev) =>
+            prev.map((a) =>
+              a.code === backendCode ? { ...a, is_active: !nextActive } : a
+            )
+          );
+          showToast(`Gagal mengubah status ${displayName}: ${persistErr.message}`);
+          return;
+        }
+      }
+
+      showToast(
+        nextActive
+          ? `${displayName} diaktifkan dan tampil di Beranda.`
+          : `${displayName} dinonaktifkan dari Beranda.`
+      );
+    },
+    [businessId, catalogAgents, showToast]
+  );
+
   const submitCommand = useCallback(
     async (rawCommand: string): Promise<MissionRunItem | null> => {
       const trimmed = rawCommand.trim();
@@ -824,6 +920,122 @@ export function OrchestratorProvider({
       if (!businessId) {
         showToast("Data bisnis belum siap. Tunggu sinkronisasi akun selesai.");
         return null;
+      }
+
+      if (catalogAgents.length > 0) {
+        const activeCodes = new Set(
+          catalogAgents.filter((a) => a.is_active).map((a) => a.code)
+        );
+        const catalogCodeMap = new Map(
+          catalogAgents.map((a) => [a.code, a.name])
+        );
+
+        let missingAgentNotice: string | null = null;
+
+        if (activeCodes.size === 0) {
+          missingAgentNotice =
+            "Saat ini **tidak ada agent yang aktif** untuk mengerjakan perintah Anda.\n\nSilakan aktifkan minimal satu agent terlebih dahulu di halaman **Katalog Agent** agar tim AI bisa memproses tugas.";
+        } else {
+          const domainChecks: Array<{
+            pattern: RegExp;
+            codes: string[];
+            label: string;
+          }> = [
+            {
+              pattern:
+                /(tagih|piutang|hutang|invoice|faktur|jatuh tempo|cicilan|nunggak)/i,
+              codes: ["penagih_agent", "akuntan_agent", "kasir_agent"],
+              label: "Penagihan / Keuangan",
+            },
+            {
+              pattern:
+                /(kasir|nota|struk|transaksi|penjualan|omzet|bayar|\bpos\b|pembelian)/i,
+              codes: ["kasir_agent", "akuntan_agent"],
+              label: "Kasir / Transaksi",
+            },
+            {
+              pattern:
+                /(laporan keuangan|laba|rugi|neraca|pajak|pembukuan|pengeluaran|keuangan|jurnal|akuntan)/i,
+              codes: ["akuntan_agent", "kasir_agent"],
+              label: "Akuntan / Keuangan",
+            },
+            {
+              pattern:
+                /(stok|gudang|inventaris|inventory|restock|barang habis|opname|sku|expired|kadaluarsa)/i,
+              codes: ["gudang_agent"],
+              label: "Gudang & Stok",
+            },
+            {
+              pattern:
+                /(jadwal|kalender|reminder|pengingat|shift|meeting|rapat|agenda|deadline)/i,
+              codes: ["penjadwal_agent"],
+              label: "Penjadwal",
+            },
+            {
+              pattern:
+                /(caption|copywriting|artikel|konten|iklan|postingan|script|headline|reels|tiktok)/i,
+              codes: ["copywriter_agent", "promo_agent"],
+              label: "Copywriter / Pemasaran",
+            },
+            {
+              pattern:
+                /(promo|diskon|flash sale|voucher|bundling|campaign|kampanye)/i,
+              codes: ["promo_agent", "copywriter_agent"],
+              label: "Promo & Campaign",
+            },
+            {
+              pattern:
+                /(balas chat|whatsapp|\bwa\b|komplain|\bdm\b|pelanggan tanya|customer service|\bcs\b)/i,
+              codes: ["balas_chat_agent"],
+              label: "Balas Chat Pelanggan",
+            },
+            {
+              pattern:
+                /(analisis|analisa|tren|trend|insight|performa|produk terlaris|evaluasi|prediksi|forecast)/i,
+              codes: ["analis_agent"],
+              label: "Analis Bisnis",
+            },
+          ];
+
+          for (const check of domainChecks) {
+            if (!check.pattern.test(trimmed)) continue;
+            const availableInCatalog = check.codes.filter((c) =>
+              catalogCodeMap.has(c)
+            );
+            if (availableInCatalog.length === 0) continue;
+            const hasActiveMatch = availableInCatalog.some((c) =>
+              activeCodes.has(c)
+            );
+            if (!hasActiveMatch) {
+              const requiredNames = availableInCatalog
+                .map((c) => catalogCodeMap.get(c) || getAgentDisplayName(c))
+                .join(" atau ");
+              missingAgentNotice = `Tidak ada agent aktif yang dapat menangani tugas **${check.label}**.\n\nAgent yang diperlukan (**${requiredNames}**) saat ini sedang **Tidak Aktif**. Silakan aktifkan di halaman **Katalog Agent** lalu kirim ulang perintah Anda.`;
+              break;
+            }
+          }
+        }
+
+        if (missingAgentNotice) {
+          const blockedId = `blocked_${Date.now()}`;
+          const blockedMission: MissionRunItem = {
+            id: blockedId,
+            runId: null,
+            sessionId,
+            command: trimmed,
+            createdAt: new Date().toISOString(),
+            status: "completed",
+            goalSummary:
+              "Tidak ada agent aktif yang dapat menangani perintah ini",
+            finalReply: missingAgentNotice,
+            errorMessage: "NO_ACTIVE_AGENT",
+            steps: [],
+            pendingApprovals: [],
+          };
+          updateMissions((prev) => [blockedMission, ...prev]);
+          setSelectedMissionId(blockedId);
+          return blockedMission;
+        }
       }
 
       if (settleTimerRef.current) {
@@ -1003,6 +1215,7 @@ export function OrchestratorProvider({
     [
       bumpDataSync,
       businessId,
+      catalogAgents,
       isRunning,
       loadPendingTasksFromSupabase,
       refreshStockCount,
@@ -1195,6 +1408,7 @@ export function OrchestratorProvider({
       decidingTaskId,
       errorMessage,
       catalogAgents: scopedCatalog,
+      problemCodes,
       activeAgentCount,
       pendingTaskCount,
       pendingApprovals: scopedPendingApprovals,
@@ -1207,6 +1421,7 @@ export function OrchestratorProvider({
       orchestratorUrl: ORCHESTRATOR_BASE_URL,
       selectMission: setSelectedMissionId,
       submitCommand,
+      toggleAgentActive,
       decideApproval,
       resetAgentsToIdle,
       clearMissionHistory,
@@ -1225,6 +1440,7 @@ export function OrchestratorProvider({
       liveAgentKeys,
       officeOverrides,
       pendingTaskCount,
+      problemCodes,
       resetAgentsToIdle,
       retryConnection,
       scopedCatalog,
@@ -1232,6 +1448,7 @@ export function OrchestratorProvider({
       scopedPendingApprovals,
       selectedMissionId,
       submitCommand,
+      toggleAgentActive,
       waitingByOfficeKey,
       wsConnected,
     ]

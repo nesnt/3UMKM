@@ -1,3 +1,579 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { agentCodeToOfficeKey, getAgentDisplayName } from "@/lib/orchestrator";
+import { createClient } from "@/lib/supabase";
+import { useDashboard } from "./DashboardContext";
+import { useOrchestrator } from "./OrchestratorContext";
+import { AgentAvatar } from "./katalog-agent/AgentAvatar";
+import { CATALOG_AGENTS } from "./katalog-agent/agentCatalog";
+import { TaskDetailDialog } from "./daftar-tugas/TaskDetailDialog";
+import {
+  formatTaskDateTime,
+  TASK_ACTION_LABELS,
+  TASK_STATUS_LABELS,
+  type AgentTaskItem,
+  type DbTaskStatus,
+  type TaskFilterTab,
+} from "./daftar-tugas/types";
+import "./daftar-tugas/daftar-tugas.css";
+
+const FILTER_TABS: ReadonlyArray<{ id: TaskFilterTab; label: string }> = [
+  { id: "all", label: "Semua" },
+  { id: "awaiting_approval", label: "Menunggu Persetujuan" },
+  { id: "active", label: "Sedang Dikerjakan" },
+  { id: "completed", label: "Selesai" },
+  { id: "failed", label: "Ditolak / Gagal" },
+];
+
+function mapStepStatusToDb(status: string): DbTaskStatus {
+  switch (status) {
+    case "awaiting_approval":
+      return "awaiting_approval";
+    case "working":
+      return "in_progress";
+    case "queued":
+      return "queued";
+    case "completed":
+      return "completed";
+    case "failed":
+      return "failed";
+    default:
+      return "queued";
+  }
+}
+
 export function DaftarTugasContent() {
-  return null;
+  const { business, authLoading, dataSyncTick } = useDashboard();
+  const {
+    catalogAgents,
+    missions,
+    pendingApprovals,
+    decidingTaskId,
+    decideApproval,
+  } = useOrchestrator();
+
+  const [dbTasks, setDbTasks] = useState<AgentTaskItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [tab, setTab] = useState<TaskFilterTab>("all");
+  const [agentFilter, setAgentFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const businessId = business?.id ?? null;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/") return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const agentMetaById = useMemo(() => {
+    const map = new Map<number, { code: string; name: string }>();
+    for (const ag of catalogAgents) {
+      map.set(ag.id, { code: ag.code, name: ag.name });
+    }
+    return map;
+  }, [catalogAgents]);
+
+  const catalogDefByOfficeKey = useMemo(() => {
+    const map = new Map(CATALOG_AGENTS.map((def) => [def.id, def]));
+    return map;
+  }, []);
+
+  const loadTasks = useCallback(async () => {
+    if (!businessId) {
+      setDbTasks([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("agent_tasks")
+        .select(
+          "id, agent_id, title, action, status, requires_approval, payload, result_summary, error_message, created_at, started_at, completed_at, decided_at"
+        )
+        .eq("business_id", businessId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+
+      const mapped: AgentTaskItem[] = (data ?? []).map((row) => {
+        const meta = agentMetaById.get(row.agent_id);
+        const agentCode = meta?.code ?? `agent_${row.agent_id}`;
+        const agentName = meta?.name ?? getAgentDisplayName(agentCode);
+        const officeKey = agentCodeToOfficeKey(agentCode);
+        return {
+          id: row.id,
+          agentId: row.agent_id,
+          agentCode,
+          agentName,
+          officeKey,
+          title: row.title,
+          action: row.action,
+          status: row.status,
+          requiresApproval: row.requires_approval,
+          resultSummary: row.result_summary,
+          errorMessage: row.error_message,
+          payload:
+            row.payload &&
+            typeof row.payload === "object" &&
+            !Array.isArray(row.payload)
+              ? (row.payload as Record<string, unknown>)
+              : null,
+          createdAt: row.created_at,
+          startedAt: row.started_at,
+          completedAt: row.completed_at,
+          decidedAt: row.decided_at,
+          source: "supabase",
+        };
+      });
+
+      setDbTasks(mapped);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat daftar tugas dari database."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [agentMetaById, businessId]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const frame = requestAnimationFrame(() => {
+      void loadTasks();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [authLoading, loadTasks, dataSyncTick, pendingApprovals.length, missions.length]);
+
+  const mergedTasks = useMemo(() => {
+    const byId = new Map<string, AgentTaskItem>();
+    for (const item of dbTasks) {
+      byId.set(item.id, item);
+    }
+
+    // Merge live mission steps from Command Center if not yet in dbTasks
+    for (const mission of missions) {
+      for (const step of mission.steps) {
+        const key = step.taskId || `${mission.id}_step_${step.stepNumber}`;
+        const mappedStatus = mapStepStatusToDb(step.status);
+        const existing = byId.get(key);
+        if (existing) {
+          if (
+            existing.status !== mappedStatus &&
+            (mappedStatus === "in_progress" ||
+              mappedStatus === "awaiting_approval" ||
+              mappedStatus === "completed")
+          ) {
+            byId.set(key, {
+              ...existing,
+              status: mappedStatus,
+              resultSummary: step.summary || existing.resultSummary,
+            });
+          }
+          continue;
+        }
+        byId.set(key, {
+          id: key,
+          agentId: null,
+          agentCode: step.agentCode,
+          agentName: step.agentName || getAgentDisplayName(step.agentCode),
+          officeKey: step.officeKey || agentCodeToOfficeKey(step.agentCode),
+          title: step.taskTitle || step.instruction,
+          action: "other",
+          status: mappedStatus,
+          requiresApproval: step.requiresApproval,
+          resultSummary: step.summary || step.instruction,
+          errorMessage: null,
+          payload: step.data ?? null,
+          createdAt: mission.createdAt,
+          startedAt: mission.createdAt,
+          completedAt:
+            mappedStatus === "completed" ? mission.createdAt : null,
+          decidedAt: null,
+          source: "live",
+        });
+      }
+    }
+
+    // Ensure pendingApprovals are always surfaced at top if missing from DB snapshot
+    for (const pending of pendingApprovals) {
+      if (byId.has(pending.task_id)) continue;
+      byId.set(pending.task_id, {
+        id: pending.task_id,
+        agentId: null,
+        agentCode: pending.agent_code,
+        agentName:
+          pending.agent_name || getAgentDisplayName(pending.agent_code),
+        officeKey: agentCodeToOfficeKey(pending.agent_code),
+        title: pending.summary,
+        action: "other",
+        status: "awaiting_approval",
+        requiresApproval: true,
+        resultSummary: pending.summary,
+        errorMessage: null,
+        payload: pending.draft ?? null,
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        completedAt: null,
+        decidedAt: null,
+        source: "live",
+      });
+    }
+
+    return Array.from(byId.values()).sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [dbTasks, missions, pendingApprovals]);
+
+  const counts = useMemo(() => {
+    const res = {
+      all: mergedTasks.length,
+      awaiting_approval: 0,
+      active: 0,
+      completed: 0,
+      failed: 0,
+    };
+    for (const t of mergedTasks) {
+      if (t.status === "awaiting_approval") res.awaiting_approval += 1;
+      else if (t.status === "in_progress" || t.status === "queued")
+        res.active += 1;
+      else if (t.status === "completed") res.completed += 1;
+      else if (t.status === "rejected" || t.status === "failed")
+        res.failed += 1;
+    }
+    return res;
+  }, [mergedTasks]);
+
+  const agentOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const t of mergedTasks) {
+      map.set(t.agentCode, t.agentName);
+    }
+    for (const def of CATALOG_AGENTS) {
+      if (!map.has(def.backendCode)) {
+        map.set(def.backendCode, def.nama);
+      }
+    }
+    return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
+  }, [mergedTasks]);
+
+  const normalizedSearch = search.trim().toLowerCase();
+
+  const filteredTasks = useMemo(() => {
+    return mergedTasks.filter((t) => {
+      if (tab === "awaiting_approval" && t.status !== "awaiting_approval")
+        return false;
+      if (
+        tab === "active" &&
+        t.status !== "in_progress" &&
+        t.status !== "queued"
+      )
+        return false;
+      if (tab === "completed" && t.status !== "completed") return false;
+      if (tab === "failed" && t.status !== "rejected" && t.status !== "failed")
+        return false;
+
+      if (agentFilter !== "all" && t.agentCode !== agentFilter) return false;
+
+      if (normalizedSearch) {
+        const haystack = [
+          t.title,
+          t.agentName,
+          t.resultSummary ?? "",
+          TASK_ACTION_LABELS[t.action],
+          TASK_STATUS_LABELS[t.status],
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(normalizedSearch)) return false;
+      }
+      return true;
+    });
+  }, [agentFilter, mergedTasks, normalizedSearch, tab]);
+
+  const selectedTask = useMemo(
+    () => mergedTasks.find((t) => t.id === selectedTaskId) ?? null,
+    [mergedTasks, selectedTaskId]
+  );
+
+  const selectedAgentDef = useMemo(() => {
+    if (!selectedTask?.officeKey) return null;
+    return catalogDefByOfficeKey.get(selectedTask.officeKey) ?? null;
+  }, [catalogDefByOfficeKey, selectedTask]);
+
+  const handleDecide = useCallback(
+    async (taskId: string, decision: "approve" | "reject") => {
+      await decideApproval(taskId, decision);
+      await loadTasks();
+    },
+    [decideApproval, loadTasks]
+  );
+
+  return (
+    <div className="dt-root">
+      <div className="dt-kpi-grid">
+        <div
+          className={`glass-panel dt-kpi-card${counts.awaiting_approval > 0 ? " is-highlight" : ""}`}
+        >
+          <span className="dt-kpi-label">Menunggu Persetujuan</span>
+          <strong className="dt-kpi-value">{counts.awaiting_approval}</strong>
+          <span className="dt-kpi-sub">Perlu konfirmasi pemilik usaha</span>
+        </div>
+
+        <div className="glass-panel dt-kpi-card">
+          <span className="dt-kpi-label">Sedang Dikerjakan</span>
+          <strong className="dt-kpi-value">{counts.active}</strong>
+          <span className="dt-kpi-sub">Aktif & dalam antrean agen</span>
+        </div>
+
+        <div className="glass-panel dt-kpi-card">
+          <span className="dt-kpi-label">Selesai</span>
+          <strong className="dt-kpi-value">{counts.completed}</strong>
+          <span className="dt-kpi-sub">Berhasil dieksekusi oleh tim AI</span>
+        </div>
+
+        <div className="glass-panel dt-kpi-card">
+          <span className="dt-kpi-label">Ditolak / Gagal</span>
+          <strong className="dt-kpi-value">{counts.failed}</strong>
+          <span className="dt-kpi-sub">Dibatalkan atau terkendala</span>
+        </div>
+      </div>
+
+      <div className="glass-panel dt-toolbar">
+        <div className="dt-toolbar-top">
+          <div className="dt-search-field">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              ref={searchInputRef}
+              type="search"
+              className="dt-search-input"
+              placeholder="Cari tugas atau nama agent..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Cari tugas atau nama agent"
+            />
+            <kbd className="dt-search-kbd">/</kbd>
+          </div>
+
+          <div className="dt-toolbar-right">
+            <select
+              className="dt-agent-select"
+              value={agentFilter}
+              onChange={(e) => setAgentFilter(e.target.value)}
+              aria-label="Filter berdasarkan agent"
+            >
+              <option value="all">Semua Agent</option>
+              {agentOptions.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="dt-filter-row" role="group" aria-label="Filter status tugas">
+          {FILTER_TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="dt-filter-pill"
+              aria-pressed={tab === item.id}
+              onClick={() => setTab(item.id)}
+            >
+              <span>{item.label}</span>
+              <span className="dt-pill-count">{counts[item.id]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="glass-panel dt-empty-state">
+          <h2>Gagal memuat daftar tugas</h2>
+          <p>{errorMsg}</p>
+          <button
+            type="button"
+            className="btn btn-glass"
+            onClick={() => void loadTasks()}
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {!errorMsg && loading && mergedTasks.length === 0 ? (
+        <div className="glass-panel dt-empty-state">
+          <h2>Memuat daftar tugas...</h2>
+          <p>Mengambil riwayat dan antrean tugas tim agen AI.</p>
+        </div>
+      ) : !errorMsg && filteredTasks.length === 0 ? (
+        <div className="glass-panel dt-empty-state">
+          <h2>
+            {mergedTasks.length === 0
+              ? "Belum ada tugas yang dijalankan"
+              : "Tidak ada tugas yang cocok dengan filter"}
+          </h2>
+          <p>
+            {mergedTasks.length === 0
+              ? "Berikan perintah pertama ke Manager melalui Command Center agar para agent mulai bekerja dan tercatat di sini."
+              : "Coba ubah filter status, pilihan agent, atau kata kunci pencarian."}
+          </p>
+          {mergedTasks.length === 0 ? (
+            <Link href="/dashboard/command-center" className="btn btn-primary">
+              Buka Command Center
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-glass"
+              onClick={() => {
+                setTab("all");
+                setAgentFilter("all");
+                setSearch("");
+              }}
+            >
+              Reset Filter
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="dt-task-list">
+          {filteredTasks.map((task) => {
+            const def = task.officeKey
+              ? catalogDefByOfficeKey.get(task.officeKey)
+              : null;
+            const colors: [string, string] = def?.warna ?? [
+              "#3b82f6",
+              "#1e3a8a",
+            ];
+            const isDeciding = decidingTaskId === task.id;
+            const isAwaiting = task.status === "awaiting_approval";
+
+            return (
+              <li
+                key={task.id}
+                className={`glass-panel dt-task-card${isAwaiting ? " is-awaiting" : ""}`}
+              >
+                <div className="dt-task-main">
+                  <div
+                    className="dt-task-avatar"
+                    style={
+                      {
+                        "--c1": colors[0],
+                        "--c2": colors[1],
+                      } as React.CSSProperties
+                    }
+                  >
+                    {def && <AgentAvatar spec={def.avatar} agentId={def.id} />}
+                  </div>
+
+                  <div className="dt-task-body">
+                    <div className="dt-task-meta-row">
+                      <span className="dt-agent-tag">{task.agentName}</span>
+                      <span className="dt-action-tag">
+                        {TASK_ACTION_LABELS[task.action]}
+                      </span>
+                      <span className="dt-time-tag">
+                        {formatTaskDateTime(task.createdAt)}
+                      </span>
+                    </div>
+
+                    <h3 className="dt-task-title">{task.title}</h3>
+
+                    {task.resultSummary && (
+                      <p className="dt-task-summary">{task.resultSummary}</p>
+                    )}
+
+                    {task.errorMessage && (
+                      <p className="dt-task-error">{task.errorMessage}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="dt-task-side">
+                  <span className={`dt-status-badge dt-status-${task.status}`}>
+                    {TASK_STATUS_LABELS[task.status]}
+                  </span>
+
+                  <div className="dt-task-actions">
+                    {isAwaiting && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={isDeciding}
+                          onClick={() => void handleDecide(task.id, "approve")}
+                        >
+                          {isDeciding ? "Memproses..." : "Setujui"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          disabled={isDeciding}
+                          onClick={() => void handleDecide(task.id, "reject")}
+                        >
+                          Tolak
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-glass"
+                      onClick={() => setSelectedTaskId(task.id)}
+                    >
+                      Detail
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <TaskDetailDialog
+        task={selectedTask}
+        agentDef={selectedAgentDef}
+        deciding={selectedTask !== null && decidingTaskId === selectedTask.id}
+        onClose={() => setSelectedTaskId(null)}
+        onDecide={(taskId, decision) => void handleDecide(taskId, decision)}
+      />
+    </div>
+  );
 }

@@ -8,6 +8,11 @@ import {
   type DashboardWelcomeSummaryData,
 } from "@/lib/supabase/auth-service";
 import { useDashboard } from "./DashboardContext";
+import { useOrchestrator } from "./OrchestratorContext";
+import {
+  CATALOG_AGENTS,
+  getInitialActiveCodesForProblems,
+} from "./katalog-agent/agentCatalog";
 
 const TZ_LABELS: Record<string, string> = {
   "Asia/Jakarta": "WIB",
@@ -36,6 +41,7 @@ export function WelcomeSummaryModal() {
   const router = useRouter();
   const { business, profile, authLoading, dismissWelcomeModal, showToast } =
     useDashboard();
+  const { catalogAgents, problemCodes } = useOrchestrator();
 
   const dismissedLocally = business?.id
     ? isWelcomeModalDismissedLocally(business.id)
@@ -141,8 +147,14 @@ export function WelcomeSummaryModal() {
 
   const isService = summary.businessType === "service";
   const tzShort = TZ_LABELS[summary.timezone] || summary.timezone;
-  const opsAgentName = isService ? "Agen Operasional" : "Agen Stok";
-  const opsRole = isService ? "Layanan" : "Inventori";
+
+  const activeCodeSet =
+    catalogAgents.length > 0
+      ? new Set(catalogAgents.filter((a) => a.is_active).map((a) => a.code))
+      : getInitialActiveCodesForProblems(problemCodes);
+  const activeAgents = CATALOG_AGENTS.filter(
+    (a) => !a.lockedActive && activeCodeSet.has(a.backendCode)
+  );
 
   return (
     <div
@@ -213,39 +225,30 @@ export function WelcomeSummaryModal() {
           </div>
 
           <div className="welcome-card">
-            <h3>3 agen AI siap bekerja</h3>
-            <div className="welcome-agents">
-              <div className="welcome-agent">
-                <div className="welcome-agent-top">
-                  <span className="welcome-agent-role">Keuangan</span>
-                  <span className="welcome-agent-live">
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-                <b>Agen Keuangan</b>
+            <h3>{activeAgents.length} agen AI siap bekerja</h3>
+            {activeAgents.length > 0 ? (
+              <div className="welcome-agents">
+                {activeAgents.map((agent) => (
+                  <div key={agent.id} className="welcome-agent">
+                    <div className="welcome-agent-top">
+                      <span className="welcome-agent-role">
+                        {agent.kategori}
+                      </span>
+                      <span className="welcome-agent-live">
+                        <i className="dot" />
+                        Aktif
+                      </span>
+                    </div>
+                    <b>{agent.nama}</b>
+                  </div>
+                ))}
               </div>
-              <div className="welcome-agent">
-                <div className="welcome-agent-top">
-                  <span className="welcome-agent-role">Pemasaran</span>
-                  <span className="welcome-agent-live">
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-                <b>Agen Pemasaran</b>
-              </div>
-              <div className="welcome-agent">
-                <div className="welcome-agent-top">
-                  <span className="welcome-agent-role">{opsRole}</span>
-                  <span className="welcome-agent-live">
-                    <i className="dot" />
-                    Aktif
-                  </span>
-                </div>
-                <b>{opsAgentName}</b>
-              </div>
-            </div>
+            ) : (
+              <p className="welcome-empty">
+                Belum ada agen yang diaktifkan. Kamu bisa mengaktifkannya lewat
+                Katalog Agent.
+              </p>
+            )}
           </div>
 
           <div className="welcome-sum-grid">

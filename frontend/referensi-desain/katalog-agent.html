@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Katalog Agent Nova: daftar AI Agent untuk UMKM lengkap dengan keahlian, kategori, dan status aktif." />
+  <meta name="theme-color" content="#0f1116" />
+  <title>Katalog Agent · Nova</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+/* Katalog Agent · tema Nova Obsidian Glass (selaras dengan dashboard.html) */
+:root {
+  --bg-canvas: #0e1015;
+  --bg-canvas-mid: #13151b;
+  --bg-glow-tl: #2f3342;
+  --bg-glow-tl-soft: #1d202a;
+  --bg-glow-br: rgba(164, 178, 219, 0.16);
+
+  --glass-sidebar: rgba(20, 22, 30, 0.58);
+  --glass-topbar: rgba(18, 20, 27, 0.62);
+  --glass-panel: rgba(27, 31, 42, 0.48);
+  --glass-panel-strong: rgba(22, 25, 34, 0.9);
+  --glass-control: rgba(255, 255, 255, 0.045);
+  --glass-control-hover: rgba(255, 255, 255, 0.095);
+  --glass-kbd: rgba(255, 255, 255, 0.04);
+  --glass-badge-active: rgba(255, 255, 255, 0.12);
+  --glass-active-row: rgba(219, 226, 255, 0.08);
+  --glass-backdrop: rgba(7, 8, 12, 0.72);
+
+  --avatar-start: #f3f5ff;
+  --avatar-end: #aeb7d1;
+
+  --border-glass: rgba(255, 255, 255, 0.11);
+  --border-glass-strong: rgba(255, 255, 255, 0.19);
+  --border-rule: rgba(255, 255, 255, 0.08);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-glass: 0 20px 52px rgba(0, 0, 0, 0.42);
+  --shadow-floating: 0 28px 72px rgba(0, 0, 0, 0.62);
+
+  --ink-primary: #f7f8fc;
+  --ink-secondary: #b4b8c5;
+  --ink-muted: #9aa5bf;
+  --ink-on-accent: #0a0b0e;
+
+  --accent-solid: #fefefe;
+  --accent-solid-hover: #e7eaf2;
+
+  --status-live-bg: rgba(110, 231, 183, 0.12);
+  --status-live-border: rgba(110, 231, 183, 0.28);
+  --status-live-ink: #86efac;
+  --status-soon-bg: rgba(252, 211, 77, 0.11);
+  --status-soon-border: rgba(252, 211, 77, 0.28);
+  --status-soon-ink: #fde68a;
+
+  --focus-ring: #dce3ff;
+
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+
+  --radius-panel: 20px;
+  --radius-control: 11px;
+  --radius-pill: 9999px;
+  --sidebar-w: 256px;
+  --topbar-h: 68px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 140ms;
+  --dur-short: 220ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: clip;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  line-height: 1.5;
+  position: relative;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 200;
+  padding: 0.65rem 1.15rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-solid);
+  color: var(--ink-on-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus-visible { top: 1rem; }
+
+/* Latar ambient */
+.ambient-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(58% 52% at 6% 4%, var(--bg-glow-tl) 0%, var(--bg-glow-tl-soft) 34%, transparent 72%),
+    radial-gradient(48% 58% at 92% 88%, var(--bg-glow-br) 0%, transparent 66%),
+    linear-gradient(155deg, var(--bg-canvas-mid) 0%, var(--bg-canvas) 62%, var(--bg-canvas) 100%);
+}
+.ambient-wave { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.84; transform: scale(1.02); }
+.ambient-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Shell */
+.app-shell { position: relative; z-index: 1; padding-left: var(--sidebar-w); min-height: 100dvh; transition: padding-left 260ms var(--ease-out); }
+.app-shell.is-sidebar-collapsed { padding-left: 76px; }
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-w);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--glass-sidebar);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border-right: 1px solid var(--border-glass);
+  box-shadow: var(--specular-top);
+  padding: 1.25rem 1rem 1.15rem;
+  gap: 1.35rem;
+  z-index: 30;
+  overflow: hidden;
+  transition: width 260ms var(--ease-out);
+}
+.sidebar.is-collapsed { width: 76px; }
+.sidebar.is-collapsed .brand-name,
+.sidebar.is-collapsed .brand-env,
+.sidebar.is-collapsed .nav-group-label,
+.sidebar.is-collapsed .nav-btn span,
+.sidebar.is-collapsed .profile-meta,
+.sidebar.is-collapsed .back-link span { opacity: 0; width: 0; overflow: hidden; pointer-events: none; }
+
+.sidebar-brand-row { display: flex; align-items: center; justify-content: space-between; padding-inline: 0.4rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--ink-primary); border-radius: 8px; padding: 0.2rem 0.25rem; }
+.brand-mark { width: 28px; height: auto; display: block; }
+.brand-name { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1; }
+.brand-env {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-control);
+  border: 1px solid var(--border-glass);
+}
+
+.sidebar-nav { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; }
+.nav-group-label { font-size: 0.78rem; font-weight: 500; color: var(--ink-muted); padding: 0 0.65rem 0.4rem; }
+.nav-list { list-style: none; display: flex; flex-direction: column; gap: 0.2rem; }
+
+.nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.58rem 0.75rem;
+  min-height: 40px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.nav-btn:hover { background-color: var(--glass-control); color: var(--ink-primary); }
+.nav-btn[aria-current="page"] {
+  background-color: var(--glass-active-row);
+  border-color: var(--border-glass-strong);
+  color: var(--ink-primary);
+  box-shadow: var(--specular-top);
+}
+.nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.85; }
+.nav-btn[aria-current="page"] svg { opacity: 1; }
+.nav-count {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-control);
+}
+.nav-btn[aria-current="page"] .nav-count { color: var(--ink-primary); background-color: var(--glass-badge-active); }
+
+.sidebar-footer { border-top: 1px solid var(--border-rule); padding-top: 0.9rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.55rem;
+  border-radius: var(--radius-control);
+  background-color: var(--glass-control);
+  border: 1px solid var(--border-glass);
+}
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-on-accent);
+  background: linear-gradient(135deg, var(--avatar-start) 0%, var(--avatar-end) 100%);
+  flex-shrink: 0;
+}
+.profile-meta { min-width: 0; flex: 1; }
+.profile-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-role { font-size: 0.75rem; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border: 1px solid var(--border-rule);
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.back-link:hover { background-color: var(--glass-control); color: var(--ink-primary); }
+
+/* Topbar */
+.workspace-col { min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem clamp(1.1rem, 2.6vw, 2.25rem);
+  background-color: var(--glass-topbar);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border-bottom: 1px solid var(--border-glass);
+}
+.topbar-left { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+.topbar-right { display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
+.sidebar-toggle-btn {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.sidebar-toggle-btn:hover { background-color: var(--glass-control-hover); color: var(--ink-primary); }
+.cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.cmd-trigger:hover { background-color: var(--glass-control-hover); color: var(--ink-primary); }
+.cmd-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.12rem 0.36rem;
+  border-radius: 5px;
+  background-color: var(--glass-kbd);
+  border: 1px solid var(--border-glass);
+  color: var(--ink-muted);
+}
+.topbar-icon-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.topbar-icon-btn:hover { background-color: var(--glass-control-hover); color: var(--ink-primary); }
+.page-heading-group { min-width: 0; }
+.page-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.page-subtitle { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.3; }
+
+/* Tombol */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 38px;
+  padding: 0 1rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background-color: var(--accent-solid); color: var(--ink-on-accent); }
+.btn-primary:hover { background-color: var(--accent-solid-hover); }
+.btn-glass { background-color: var(--glass-control); border-color: var(--border-glass); color: var(--ink-primary); box-shadow: var(--specular-top); }
+.btn-glass:hover { background-color: var(--glass-control-hover); border-color: var(--border-glass-strong); }
+.btn-sm { height: 32px; padding: 0 0.85rem; font-size: 0.8rem; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+/* Konten */
+.main-content {
+  padding: clamp(1.1rem, 2.6vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 1280px;
+}
+
+.glass-panel {
+  background-color: var(--glass-panel);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--specular-top), var(--shadow-glass);
+}
+
+/* Filter */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.85rem; flex-wrap: wrap; }
+.toolbar-cats { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+
+.search-field { position: relative; flex: 0 1 280px; min-width: 210px; display: flex; align-items: center; }
+.search-field > svg { position: absolute; left: 0.85rem; color: var(--ink-muted); pointer-events: none; }
+.text-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 2.6rem 0 2.45rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.text-input::placeholder { color: var(--ink-muted); }
+.text-input:hover { border-color: var(--border-glass-strong); }
+.text-input:focus { background-color: var(--glass-control-hover); border-color: var(--border-glass-strong); }
+.text-input::-webkit-search-cancel-button { filter: invert(1); opacity: 0.6; cursor: pointer; }
+.search-field .kbd { position: absolute; right: 0.7rem; margin: 0; pointer-events: none; }
+.search-field input:focus ~ .kbd, .search-field input:not(:placeholder-shown) ~ .kbd { display: none; }
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-kbd);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-control);
+  border: 1px solid var(--border-glass);
+}
+.seg-btn {
+  height: 32px;
+  padding: 0 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.seg-btn:hover { color: var(--ink-primary); }
+.seg-btn[aria-pressed="true"] { background-color: var(--accent-solid); color: var(--ink-on-accent); }
+
+.category-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 34px;
+  padding: 0 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.filter-pill:hover { background-color: var(--glass-control-hover); color: var(--ink-primary); }
+.filter-pill[aria-pressed="true"] {
+  background-color: var(--accent-solid);
+  border-color: var(--accent-solid);
+  color: var(--ink-on-accent);
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.filter-pill .pill-count {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-control);
+}
+.filter-pill[aria-pressed="true"] .pill-count {
+  color: var(--ink-on-accent);
+  background-color: rgba(10, 11, 14, 0.14);
+}
+.filter-pill[data-empty="true"] { opacity: 0.5; }
+
+.category-wrap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.toolbar .filter-pill { height: 32px; }
+.reset-link {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0.3rem 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reset-link:hover { color: var(--ink-primary); }
+.seg-count { margin-left: 0.3rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; opacity: 0.6; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* Seksi agent */
+.agent-lists { display: flex; flex-direction: column; gap: 2.25rem; }
+.agent-section { display: flex; flex-direction: column; gap: 1.1rem; }
+.agent-section[hidden] { display: none; }
+.section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.7rem; }
+.section-head h2 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.section-hint { flex-basis: 100%; font-size: 0.82rem; color: var(--ink-muted); }
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--status-live-ink);
+  box-shadow: 0 0 0 4px var(--status-live-bg);
+}
+.live-dot.is-off { background: var(--ink-muted); box-shadow: 0 0 0 4px var(--glass-control); }
+.section-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-badge-active);
+}
+
+/* Grid kartu potret */
+.agent-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 186px), 1fr));
+  gap: 1rem;
+}
+
+.agent-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.5rem;
+  border-radius: 18px;
+  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+}
+.agent-card:hover { transform: translateY(-3px); border-color: var(--border-glass-strong); }
+.agent-card.is-entering {
+  animation: card-in 380ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Bagian kartu yang meredup saat agent tidak aktif (tombol tetap terang) */
+.card-dim { display: flex; flex-direction: column; gap: 0.7rem; flex: 1; transition: filter var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.agent-card.is-inactive { background-color: rgba(27, 31, 42, 0.28); }
+.agent-card.is-inactive .card-dim { filter: grayscale(0.85) brightness(0.6); opacity: 0.7; }
+.agent-card.is-inactive:hover .card-dim { filter: grayscale(0.5) brightness(0.8); opacity: 0.92; }
+
+.card-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 13px;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 55% at 50% 30%, rgba(255, 255, 255, 0.24), transparent 70%),
+    linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.card-media > svg, .card-media > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card-media > img { object-fit: cover; }
+.card-media .status-badge { position: absolute; top: 0.65rem; left: 0.65rem; background-color: rgba(10, 12, 18, 0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+.card-info { padding: 0 0.4rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; }
+.card-title-group { min-width: 0; flex: 1; }
+.name-row { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; }
+.agent-name { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.reco-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 20px;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--status-soon-ink);
+  background-color: var(--status-soon-bg);
+  border: 1px solid var(--status-soon-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.reco-star svg { flex-shrink: 0; }
+.agent-category { font-size: 0.78rem; color: var(--ink-muted); }
+.agent-desc { font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.6; }
+
+.task-label { font-size: 0.7rem; font-weight: 600; color: var(--ink-muted); padding-top: 0.45rem; border-top: 1px solid var(--border-rule); }
+.card-info .task-list { gap: 0.3rem; }
+.card-info .task-list li { font-size: 0.74rem; line-height: 1.4; }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 24px;
+  padding: 0 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+.status-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-aktif { background-color: var(--status-live-bg); border-color: var(--status-live-border); color: var(--status-live-ink); }
+.status-nonaktif { background-color: var(--glass-control); border-color: var(--border-glass-strong); color: var(--ink-secondary); }
+
+.skill-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.skill-tag {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-rule);
+  background-color: var(--glass-control);
+}
+
+.room-line { margin-top: auto; padding-top: 0.2rem; font-size: 0.76rem; color: var(--ink-muted); }
+.room-line strong { color: var(--ink-secondary); font-weight: 600; }
+
+.card-actions { display: flex; gap: 0.4rem; padding: 0 0.4rem 0.4rem; }
+.card-actions .btn { flex: 1 1 0; height: 34px; padding: 0 0.5rem; font-size: 0.78rem; }
+
+
+/* Status kerja & rekomendasi */
+.st-bekerja { color: var(--status-live-ink); border-color: var(--status-live-border); background-color: var(--status-live-bg); }
+.st-bekerja::before { animation: pulse 1.6s ease-in-out infinite; }
+.st-standby { color: #b9c6ff; border-color: rgba(185, 198, 255, 0.3); background-color: rgba(185, 198, 255, 0.1); }
+.st-menunggu { color: var(--status-soon-ink); border-color: var(--status-soon-border); background-color: var(--status-soon-bg); }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.7); } }
+.work-line { margin-top: 0.25rem; font-size: 0.74rem; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reco {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--status-soon-ink);
+  background-color: var(--status-soon-bg);
+  border: 1px solid var(--status-soon-border);
+}
+.reco svg { flex-shrink: 0; margin-top: 0.1rem; }
+
+/* Avatar kecil di modal */
+.dialog-avatar {
+  position: relative;
+  width: 68px;
+  height: 76px;
+  border-radius: 18px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background:
+    radial-gradient(70% 55% at 50% 30%, rgba(255, 255, 255, 0.24), transparent 70%),
+    linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow: var(--specular-top);
+}
+.dialog-avatar > svg, .dialog-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dialog-avatar > img { object-fit: cover; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 300;
+  max-width: min(92vw, 420px);
+  padding: 0.75rem 1.1rem;
+  border-radius: 14px;
+  background-color: var(--glass-panel-strong);
+  border: 1px solid var(--border-glass-strong);
+  box-shadow: var(--specular-top), var(--shadow-floating);
+  font-size: 0.86rem;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 16px);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1180px) {
+  .toolbar .category-wrap { order: 3; flex-basis: 100%; }
+}
+
+@media (max-width: 580px) {
+  .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .card-actions { flex-direction: column; }
+}
+
+mark {
+  background-color: rgba(220, 227, 255, 0.28);
+  color: var(--ink-primary);
+  border-radius: 4px;
+  padding: 0 0.1em;
+}
+
+/* State kosong */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  padding: 3rem 1.5rem;
+  color: var(--ink-muted);
+}
+.empty-state[hidden] { display: none; }
+.empty-state h2 { font-size: 1.05rem; color: var(--ink-primary); letter-spacing: -0.02em; }
+.empty-state p { font-size: 0.88rem; max-width: 36ch; margin-bottom: 0.5rem; }
+
+.sync-note { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--ink-muted); }
+
+/* Dialog detail */
+.agent-dialog {
+  margin: auto;
+  width: min(92vw, 560px);
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid var(--border-glass-strong);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass-panel-strong);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  color: var(--ink-primary);
+  box-shadow: var(--specular-top), var(--shadow-floating);
+  overflow: hidden;
+}
+.agent-dialog[open] { display: flex; flex-direction: column; animation: dialog-in 240ms var(--ease-out) both; }
+.agent-dialog::backdrop { background-color: var(--glass-backdrop); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.dialog-body {
+  overflow-y: auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.dialog-body.is-scrolling {
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+.dialog-body::-webkit-scrollbar { width: 6px; }
+.dialog-body::-webkit-scrollbar-track { background: transparent; }
+.dialog-body::-webkit-scrollbar-thumb { background: transparent; border-radius: 9999px; }
+.dialog-body.is-scrolling::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.24); }
+.dialog-body.is-scrolling::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.4); }
+.dialog-head { display: flex; align-items: flex-start; gap: 0.9rem; }
+.dialog-close {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dialog-close:hover { background-color: var(--glass-control-hover); color: var(--ink-primary); }
+.dialog-section h3 { font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); margin-bottom: 0.5rem; }
+.task-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.task-list li { display: flex; gap: 0.6rem; font-size: 0.88rem; color: var(--ink-secondary); line-height: 1.5; }
+.task-list li::before { content: ""; width: 6px; height: 6px; margin-top: 0.5em; border-radius: 50%; background: var(--avatar-end); flex-shrink: 0; }
+.feature-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.feature-chip {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+}
+.feature-chip code { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); }
+.dialog-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; padding-top: 0.25rem; }
+
+/* Overlay sidebar mobile */
+.sidebar-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background-color: var(--glass-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.sidebar-scrim.is-open { display: block; }
+
+/* Responsif */
+@media (max-width: 960px) {
+  .app-shell, .app-shell.is-sidebar-collapsed { padding-left: 0; }
+  .sidebar {
+    width: min(82vw, 272px);
+    transform: translate3d(-104%, 0, 0);
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+  .sidebar.is-open { transform: translate3d(0, 0, 0); }
+}
+
+@media (max-width: 580px) {
+  .cmd-trigger span, .cmd-trigger kbd { display: none; }
+  .cmd-trigger { width: 36px; padding: 0; justify-content: center; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar-cats { justify-content: space-between; }
+  .toolbar .search-field { flex: none; max-width: none; }
+  .category-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.35rem; scrollbar-width: thin; }
+  .filter-pill { flex-shrink: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace">Lewati ke konten</a>
+
+  <!-- Latar ambient obsidian (sama dengan dashboard) -->
+  <div class="ambient-stage" aria-hidden="true">
+    <svg class="ambient-wave" viewBox="0 0 1440 900" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="kt-clip-back">
+          <path d="M 420 900 C 610 825, 720 615, 860 400 C 1005 185, 1185 95, 1440 190 L 1440 900 Z" />
+        </clipPath>
+        <clipPath id="kt-clip-front">
+          <path d="M 420 900 C 680 785, 1020 465, 1440 445 L 1440 900 Z" />
+        </clipPath>
+        <radialGradient id="kt-back-light" gradientUnits="userSpaceOnUse" cx="810" cy="560" r="520" fx="760" fy="610">
+          <stop offset="0%" stop-color="#e9eeff" stop-opacity="0.76" />
+          <stop offset="28%" stop-color="#aeb7d4" stop-opacity="0.46" />
+          <stop offset="56%" stop-color="#4e5670" stop-opacity="0.26" />
+          <stop offset="85%" stop-color="#191d27" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#12141b" />
+        </radialGradient>
+        <linearGradient id="kt-rim" gradientUnits="userSpaceOnUse" x1="420" y1="900" x2="1440" y2="210">
+          <stop offset="0%" stop-color="#9ca5bf" stop-opacity="0.35" />
+          <stop offset="35%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="72%" stop-color="#b7c0d9" stop-opacity="0.58" />
+          <stop offset="100%" stop-color="#5d6478" stop-opacity="0.2" />
+        </linearGradient>
+        <linearGradient id="kt-front-fill" gradientUnits="userSpaceOnUse" x1="820" y1="500" x2="1380" y2="900">
+          <stop offset="0%" stop-color="#222734" />
+          <stop offset="50%" stop-color="#13161e" />
+          <stop offset="100%" stop-color="#2d3445" />
+        </linearGradient>
+        <filter id="kt-blur-lg" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="42" /></filter>
+        <filter id="kt-blur-sm" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12" /></filter>
+      </defs>
+      <ellipse cx="180" cy="120" rx="340" ry="220" fill="#8994b8" opacity="0.16" filter="url(#kt-blur-lg)" />
+      <ellipse cx="920" cy="520" rx="310" ry="220" fill="#a8b4d8" opacity="0.22" filter="url(#kt-blur-lg)" />
+      <g clip-path="url(#kt-clip-back)">
+        <rect x="400" y="100" width="1040" height="800" fill="url(#kt-back-light)" />
+        <path d="M 420 900 C 680 785, 1020 465, 1440 445" fill="none" stroke="#eef2ff" stroke-width="34" opacity="0.52" filter="url(#kt-blur-sm)" />
+      </g>
+      <path d="M 420 900 C 610 825, 720 615, 860 400 C 1005 185, 1185 95, 1440 190" fill="none" stroke="url(#kt-rim)" stroke-width="2.2" />
+      <g clip-path="url(#kt-clip-front)">
+        <rect x="400" y="420" width="1040" height="480" fill="url(#kt-front-fill)" />
+      </g>
+      <path d="M 420 900 C 680 785, 1020 465, 1440 445" fill="none" stroke="url(#kt-rim)" stroke-width="2.4" />
+    </svg>
+  </div>
+
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi workspace">
+      <div class="sidebar-brand-row">
+        <a href="index.html" class="brand" aria-label="Beranda Nova">
+          <svg class="brand-mark" viewBox="0 0 38 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M1.2 24.4L9.2 10.6C9.7 9.8 10.8 9.8 11.3 10.6L14.5 16.1L10.7 22.8C10.1 23.8 9 24.4 7.8 24.4H1.2Z" fill="currentColor" />
+            <path d="M11.6 24.4L21.9 1.9C22.4 0.9 23.8 0.9 24.3 1.9L36.8 24.4H28.3L23.1 14.3L17.9 24.4H11.6Z" fill="currentColor" />
+          </svg>
+          <span class="brand-name">Nova</span>
+        </a>
+        <span class="brand-env">Admin</span>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu utama">
+        <div>
+          <p class="nav-group-label">Utama</p>
+          <ul class="nav-list">
+            <li>
+              <a class="nav-btn" href="dashboard.html#beranda">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3 9.2L10 3.5L17 9.2V16.2C17 16.9 16.4 17.5 15.7 17.5H4.3C3.6 17.5 3 16.9 3 16.2V9.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M7.8 17.5V11.8H12.2V17.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+                <span>Beranda</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#keuangan">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M2.5 8.2H17.5M13.5 12.2H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Keuangan</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#command-center">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M6.2 8.2L8.6 10.2L6.2 12.2M10.5 12.2H13.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Command Center</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#daftar-tugas">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3.5 6L5 7.5L7.5 4.8M10 6H16.5M3.5 10.8L5 12.3L7.5 9.6M10 10.8H16.5M3.5 15.5H7.5M10 15.5H16.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Daftar Tugas</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#stok">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3L16.5 6.75V13.25L10 17L3.5 13.25V6.75L10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                  <path d="M10 10V17M10 10L16.5 6.75M10 10L3.5 6.75" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+                <span>Stok</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#arsip">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.5" y="3.5" width="15" height="3.5" rx="1" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M4 7V15C4 15.8 4.7 16.5 5.5 16.5H14.5C15.3 16.5 16 15.8 16 15V7M8.2 10.5H11.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Arsip</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="katalog-agent.html" aria-current="page">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3.5" y="5" width="13" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 2.5V5M7.5 10H7.6M12.5 10H12.6M7.5 12.8H12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <span>Katalog Agent</span>
+                <span class="nav-count" id="nav-agent-count">7</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="nav-group-label">Akun</p>
+          <ul class="nav-list">
+            <li>
+              <a class="nav-btn" href="dashboard.html#profile">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M4 16.2C4.7 13.4 7 12 10 12C13 12 15.3 13.4 16 16.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Profile</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-btn" href="dashboard.html#settings">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 3.2V5M10 15V16.8M3.2 10H5M15 10H16.8M5.2 5.2L6.5 6.5M13.5 13.5L14.8 14.8M14.8 5.2L13.5 6.5M6.5 13.5L5.2 14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                <span>Settings</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="profile-chip">
+          <div class="avatar" aria-hidden="true">AP</div>
+          <div class="profile-meta">
+            <p class="profile-name">Andi Pratama</p>
+            <p class="profile-role">Kedai Kopi Senja</p>
+          </div>
+        </div>
+        <a href="landing-page.html" class="back-link">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 12.5L5.5 8L10 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Back to Landing Page</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Kolom utama -->
+    <div class="workspace-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="sidebar-toggle-btn" id="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="true" aria-controls="sidebar" title="Tutup sidebar">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="15" height="13" rx="2.2" stroke="currentColor" stroke-width="1.5" />
+              <path d="M7.5 3.5V16.5" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </button>
+          <div class="page-heading-group">
+            <h1 class="page-title">Katalog Agent</h1>
+            <p class="page-subtitle">Kelola tim AI Agent yang bekerja di Kantor 3D Anda</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="open-cmd-btn" aria-label="Open command menu">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span>Cari menu atau perintah…</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <button type="button" class="topbar-icon-btn" id="refresh-btn" aria-label="Segarkan data" title="Segarkan">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16 10a6 6 0 1 1-1.76-4.24M16 4v3.5h-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-workspace" class="main-content">
+        <section class="toolbar glass-panel" aria-label="Pencarian dan filter agent">
+          <div class="search-field">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input type="search" id="search-input" class="text-input" placeholder="Cari agent atau keahlian…" aria-label="Cari agent berdasarkan nama atau kata kunci keahlian" autocomplete="off" />
+            <span class="kbd" id="search-kbd" aria-hidden="true">/</span>
+          </div>
+
+          <div class="toolbar-cats">
+            <div class="category-row" role="group" aria-label="Filter kategori agent" id="category-group"></div>
+            <button type="button" class="reset-link" id="reset-btn" hidden>Atur ulang</button>
+          </div>
+          <p class="sr-only" id="result-count" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="agent-lists" id="agent-lists">
+          <section class="agent-section" id="sec-aktif" aria-labelledby="h-aktif">
+            <header class="section-head">
+              <span class="live-dot" aria-hidden="true"></span>
+              <h2 id="h-aktif">Agent Aktif</h2>
+              <span class="section-count" id="count-aktif">0</span>
+              <p class="section-hint">Sedang bekerja untuk usahamu, ruangannya terbuka di Kantor 3D.</p>
+            </header>
+            <ul class="agent-grid" id="grid-aktif"></ul>
+          </section>
+
+          <section class="agent-section" id="sec-nonaktif" aria-labelledby="h-nonaktif">
+            <header class="section-head">
+              <span class="live-dot is-off" aria-hidden="true"></span>
+              <h2 id="h-nonaktif">Agent Tidak Aktif</h2>
+              <span class="section-count" id="count-nonaktif">0</span>
+              <p class="section-hint" id="hint-nonaktif">Belum bekerja. Aktifkan untuk membuka ruangannya di Kantor 3D.</p>
+            </header>
+            <ul class="agent-grid" id="grid-nonaktif"></ul>
+          </section>
+
+          <div class="empty-state glass-panel" id="empty-state" hidden>
+            <svg width="40" height="40" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3.5" y="5" width="13" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.2" />
+              <path d="M10 2.5V5M7.5 10H7.6M12.5 10H12.6M8 12.8H12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+            <h2>Agent tidak ditemukan</h2>
+            <p>Coba kata kunci lain atau longgarkan filter kategori dan status.</p>
+            <button type="button" class="btn btn-primary" id="empty-reset-btn">Atur ulang filter</button>
+          </div>
+        </div>
+
+        <p class="sync-note">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 1.8L13.4 4.9V11.1L8 14.2L2.6 11.1V4.9L8 1.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+            <path d="M8 8V14.2M8 8L13.4 4.9M8 8L2.6 4.9" stroke="currentColor" stroke-width="1.3" />
+          </svg>
+          Status agent tersinkron dengan ruangan yang terbuka di Kantor 3D.
+        </p>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+  <!-- Modal detail agent -->
+  <dialog class="agent-dialog" id="agent-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-body" id="dialog-body"></div>
+  </dialog>
+
+  <script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+   * Data agent. Acuan backlog: F-33 (card list agent), F-34 (filter
+   * kategori), F-35 (filter status), F-36 (search nama/keahlian).
+   *
+   * FOTO AGENT: isi `foto` dengan URL/path gambar, mis. 'img/akuntan.png'.
+   * Kalau dikosongkan, dipakai ilustrasi karakter bawaan (dari `avatar`).
+   * `warna` = dua warna latar potret.
+   * ------------------------------------------------------------------ */
+  const FITUR = {
+    'F-10': 'Gaya Bicara Agent',
+    'F-11': 'Jadwal Laporan Harian',
+    'F-17': 'Fitur Jam Kerja',
+    'F-18': 'View Data Keuangan',
+    'F-19': 'CRUD Data Keuangan',
+    'F-20': 'Laporan Keuangan',
+    'F-21': 'Export Laporan (PDF/CSV)',
+    'F-22': 'Input Chat & Lampiran',
+    'F-27': 'CRUD Stok',
+    'F-28': 'Filter Stok (Tanggal / Tipe)',
+    'F-29': 'Peringatan Stok Menipis',
+    'F-30': 'List Hasil Generate',
+    'F-31': 'Filter Arsip (Tanggal / Tipe)',
+    'F-32': 'Tombol Aksi Arsip',
+    'F-39': 'Koneksi WhatsApp'
+  };
+
+  const AGENTS = [
+    {
+      id: 'kasir', kerja: 'standby', solusi: ['Pembukuan keuangan berantakan'],
+      aktivitas: { bekerja: 'Mencatat nota & transaksi penjualan', standby: 'Siap mencatat nota & transaksi', menunggu: 'Minta izin simpan transaksi baru' },
+      nama: 'Kasir', kategori: 'Keuangan', aktif: true, foto: '',
+      warna: ['#2a9d8f', '#123e3a'],
+      avatar: { skin: '#f1c7a5', hair: '#2b1d16', style: 'bun', outfit: '#2a9d8f', acc: ['headband'], accColor: '#d8f3ee' },
+      ringkas: 'Mencatat nota penjualan, pemasukan, dan pengeluaran harian dari chat atau foto struk.',
+      tugas: ['Catat nota & transaksi masuk/keluar dari chat', 'Ekstrak nominal & item dari foto struk belanja', 'Teruskan pembaruan kas ke modul Keuangan'],
+      keahlian: ['Nota penjualan', 'Transaksi harian', 'Foto struk', 'Kas masuk/keluar'],
+      ruangan: 'Ruang Keuangan', fitur: ['F-18', 'F-19', 'F-22']
+    },
+    {
+      id: 'akuntan', kerja: 'standby', solusi: ['Pembukuan keuangan berantakan'],
+      aktivitas: { bekerja: 'Menyusun laporan harian/mingguan', standby: 'Siap menyusun laporan keuangan', menunggu: 'Minta izin hapus 1 transaksi' },
+      nama: 'Akuntan', kategori: 'Keuangan', aktif: true, foto: '',
+      warna: ['#e9a825', '#5a3d0a'],
+      avatar: { skin: '#f0c09c', hair: '#3b241d', style: 'bob', outfit: '#e9a825', acc: ['glasses'], accColor: '#e9edff' },
+      ringkas: 'Menyusun laporan keuangan harian dan mingguan serta merangkum omzet, pengeluaran, dan laba bersih.',
+      tugas: ['Susun laporan keuangan harian & mingguan', 'Rangkum omzet, pengeluaran, dan laba bersih', 'Siapkan laporan siap unduh (PDF/CSV)'],
+      keahlian: ['Laporan harian/mingguan', 'Omzet', 'Laba bersih', 'Arus kas', 'Export PDF/CSV'],
+      ruangan: 'Ruang Keuangan', fitur: ['F-18', 'F-20', 'F-21']
+    },
+    {
+      id: 'penagih', kerja: 'standby', solusi: ['Waktu habis untuk tugas rutin'],
+      aktivitas: { bekerja: 'Memeriksa tagihan jatuh tempo', standby: 'Siap mengingatkan piutang', menunggu: 'Minta izin kirim pengingat' },
+      nama: 'Penagih', kategori: 'Keuangan', aktif: false, foto: '',
+      warna: ['#3b5998', '#162344'],
+      avatar: { skin: '#d9a07b', hair: '#1f1930', style: 'short', outfit: '#3b5998', acc: ['glasses', 'tie'], accColor: '#f5d36a' },
+      ringkas: 'Memantau piutang pelanggan yang belum lunas dan mengingatkan pembayaran dengan bahasa yang sopan.',
+      tugas: ['Ingatkan piutang & tagihan jatuh tempo', 'Susun pesan pengingat pembayaran yang sopan', 'Catat pelunasan ke riwayat transaksi'],
+      keahlian: ['Piutang', 'Tagihan', 'Pengingat bayar', 'Pelunasan'],
+      ruangan: 'Ruang Keuangan', fitur: ['F-19']
+    },
+    {
+      id: 'gudang', kerja: 'standby', solusi: ['Sulit memantau stok'],
+      aktivitas: { bekerja: 'Memantau stok & supplier', standby: 'Siap memantau stok barang', menunggu: 'Minta izin perbarui stok produk' },
+      nama: 'Gudang', kategori: 'Operasional', aktif: true, foto: '',
+      warna: ['#e4572e', '#5a210f'],
+      avatar: { skin: '#c68863', hair: '#2b1d16', style: 'short', outfit: '#e4572e', acc: ['hardhat'], accColor: '#f59e0b' },
+      ringkas: 'Memantau ketersediaan stok barang dan supplier, memotong stok saat terjual, serta memberi peringatan stok menipis.',
+      tugas: ['Pantau stok produk & data supplier', 'Potong stok otomatis saat penjualan tercatat', 'Beri peringatan saat stok mencapai batas minimum'],
+      keahlian: ['Stok barang', 'Supplier', 'Stok menipis', 'Restock', 'Inventori'],
+      ruangan: 'Ruang Operasional', fitur: ['F-27', 'F-28', 'F-29']
+    },
+    {
+      id: 'penjadwal', kerja: 'standby', solusi: ['Waktu habis untuk tugas rutin'],
+      aktivitas: { bekerja: 'Mengatur booking & pesanan', standby: 'Siap mengatur jadwal pesanan', menunggu: 'Minta izin ubah jadwal booking' },
+      nama: 'Penjadwal', kategori: 'Operasional', aktif: false, foto: '',
+      warna: ['#0ea5a4', '#083c3c'],
+      avatar: { skin: '#f1c7a5', hair: '#4a2535', style: 'long', outfit: '#0ea5a4', acc: ['headband'], accColor: '#fcd34d' },
+      ringkas: 'Mengatur jadwal booking pelanggan, antrean pesanan, serta pengingat laporan dan tugas rutin.',
+      tugas: ['Atur jadwal booking & antrean pesanan', 'Kirim pengingat tugas operasional rutin', 'Atur jadwal pengiriman laporan harian'],
+      keahlian: ['Booking', 'Jadwal pesanan', 'Jam kerja', 'Pengingat rutin'],
+      ruangan: 'Ruang Operasional', fitur: ['F-11', 'F-17']
+    },
+    {
+      id: 'copywriter', kerja: 'standby', solusi: ['Bingung membuat konten promosi'],
+      aktivitas: { bekerja: 'Menulis caption & desain poster', standby: 'Siap membuat konten promosi', menunggu: 'Minta izin simpan hasil ke Arsip' },
+      nama: 'Copywriter', kategori: 'Pemasaran', aktif: true, foto: '',
+      warna: ['#ec4899', '#561538'],
+      avatar: { skin: '#f0c09c', hair: '#3b241d', style: 'long', outfit: '#ec4899', acc: ['pencil'], accColor: '#fbbf24' },
+      ringkas: 'Membuat caption promosi dan desain poster produk sesuai gaya bicara usahamu, lalu menyimpannya di Arsip.',
+      tugas: ['Buat caption promosi & desain poster produk', 'Sesuaikan gaya bahasa dengan preferensi usaha', 'Simpan hasil materi promosi rapi di Arsip'],
+      keahlian: ['Caption promo', 'Desain poster', 'Konten produk', 'Arsip materi'],
+      ruangan: 'Ruang Pemasaran', fitur: ['F-22', 'F-30', 'F-31', 'F-32', 'F-10']
+    },
+    {
+      id: 'promo', kerja: 'standby', solusi: ['Bingung membuat konten promosi'],
+      aktivitas: { bekerja: 'Menghitung skema diskon & margin', standby: 'Siap merancang promo aman', menunggu: 'Minta izin terapkan skema diskon' },
+      nama: 'Promo', kategori: 'Pemasaran', aktif: true, foto: '',
+      warna: ['#f43f5e', '#591221'],
+      avatar: { skin: '#e8b896', hair: '#5a3825', style: 'short', outfit: '#f43f5e', acc: ['glasses', 'tie'], accColor: '#fda4af' },
+      ringkas: 'Mengusulkan skema diskon, bundling, dan penawaran promo yang tetap menjaga margin keuntungan usaha.',
+      tugas: ['Usul skema diskon & paket bundling produk', 'Hitung simulasi margin sebelum promo dijalankan', 'Sinkronkan materi promo dengan Copywriter'],
+      keahlian: ['Skema diskon', 'Margin promo', 'Bundling', 'Strategi penawaran'],
+      ruangan: 'Ruang Pemasaran', fitur: ['F-18', 'F-20']
+    },
+    {
+      id: 'balas-chat', kerja: 'standby', solusi: ['Sulit membalas pelanggan'],
+      aktivitas: { bekerja: 'Menjawab pertanyaan pelanggan', standby: 'Siap membalas chat pelanggan', menunggu: 'Minta izin kirim balasan' },
+      nama: 'Balas Chat', kategori: 'Pemasaran', aktif: true, foto: '',
+      warna: ['#3a86ff', '#122f66'],
+      avatar: { skin: '#f1c7a5', hair: '#2b1d16', style: 'bob', outfit: '#3a86ff', acc: ['headset'], accColor: '#cfd6ee' },
+      ringkas: 'Membantu menjawab pertanyaan umum pelanggan tentang harga, ketersediaan stok, dan layanan usaha.',
+      tugas: ['Jawab pertanyaan umum pelanggan dengan ramah', 'Cek info harga & stok sebelum membalas', 'Teruskan permintaan khusus ke pemilik usaha'],
+      keahlian: ['Balas pelanggan', 'WhatsApp', 'FAQ produk', 'Info harga & stok'],
+      ruangan: 'Ruang Pemasaran', fitur: ['F-39', 'F-10']
+    },
+    {
+      id: 'analis', kerja: 'standby', solusi: ['Pembukuan keuangan berantakan'],
+      aktivitas: { bekerja: 'Menganalisis tren penjualan', standby: 'Siap menganalisis penjualan', menunggu: 'Minta izin kirim rekomendasi' },
+      nama: 'Analis', kategori: 'Analisis', aktif: true, foto: '',
+      warna: ['#7c3aed', '#2b135c'],
+      avatar: { skin: '#d9a07b', hair: '#1f1930', style: 'short', outfit: '#7c3aed', acc: ['glasses', 'tie'], accColor: '#c4b5fd' },
+      ringkas: 'Membaca tren penjualan, mengidentifikasi produk terlaris, dan memberi saran perbaikan operasional.',
+      tugas: ['Analisis tren penjualan harian & mingguan', 'Identifikasi produk terlaris & sepi peminat', 'Berikan saran strategis yang bisa ditindaklanjuti'],
+      keahlian: ['Analisis penjualan', 'Tren omzet', 'Produk terlaris', 'Saran bisnis'],
+      ruangan: 'Ruang Analisis', fitur: ['F-20', 'F-11']
+    }
+  ];
+
+  const MASALAH_USAHA = ['Sulit memantau stok', 'Bingung membuat konten promosi', 'Waktu habis untuk tugas rutin'];
+  const SIMULASI = true;
+  const KERJA_LABEL = { bekerja: 'Sedang bekerja', standby: 'Standby', menunggu: 'Menunggu persetujuan' };
+
+  // Masalah usaha yang bisa dibantu agent ini; hanya untuk agent yang belum aktif
+  const rekomendasi = a => (a.aktif ? null : (a.solusi.find(s => MASALAH_USAHA.includes(s)) || null));
+  const statusBadge = a => a.aktif
+    ? `<span class="status-badge st-${a.kerja}" data-kerja-badge="${a.id}">${KERJA_LABEL[a.kerja]}</span>`
+    : '<span class="status-badge status-nonaktif">Tidak Aktif</span>';
+
+  /* ------------------- Ilustrasi karakter bawaan (SVG) ------------------- */
+  function avatarSVG(c) {
+    const skin = c.skin, hair = c.hair, acc = c.acc || [];
+    let back = '';
+    if (c.style === 'long') {
+      back = `<path d="M62 90C56 130 64 152 74 160L88 140V92Z" fill="${hair}"/><path d="M138 90C144 130 136 152 126 160L112 140V92Z" fill="${hair}"/>`;
+    } else if (c.style === 'bob') {
+      back = `<path d="M60 92C57 126 66 136 82 136V90Z" fill="${hair}"/><path d="M140 92C143 126 134 136 118 136V90Z" fill="${hair}"/>`;
+    } else if (c.style === 'bun') {
+      back = `<circle cx="100" cy="40" r="15" fill="${hair}"/>`;
+    }
+    const top = `<path d="M63 92C59 58 80 45 100 45C122 45 141 58 137 92C129 77 116 70 100 70C84 70 71 77 63 92Z" fill="${hair}"/>`;
+
+    let front = '';
+    if (acc.includes('tie')) front += `<path d="M94 154L106 154L110 190L100 202L90 190Z" fill="${c.accColor}"/>`;
+    if (acc.includes('glasses')) front += `<g fill="rgba(255,255,255,.14)" stroke="#e9edff" stroke-width="2.4"><circle cx="86" cy="94" r="10"/><circle cx="114" cy="94" r="10"/></g><path d="M96 94H104" stroke="#e9edff" stroke-width="2.4"/>`;
+    if (acc.includes('hardhat')) front += `<path d="M62 84C62 56 80 45 100 45C120 45 138 56 138 84Z" fill="${c.accColor}"/><rect x="55" y="81" width="90" height="9" rx="4.5" fill="${c.accColor}"/><rect x="93" y="43" width="14" height="16" rx="5" fill="rgba(0,0,0,.18)"/>`;
+    if (acc.includes('headset')) front += `<path d="M64 92C62 54 138 54 136 92" fill="none" stroke="${c.accColor}" stroke-width="5" stroke-linecap="round"/><rect x="57" y="86" width="11" height="24" rx="5.5" fill="#3b4256"/><rect x="132" y="86" width="11" height="24" rx="5.5" fill="#3b4256"/><path d="M63 108Q68 126 90 124" fill="none" stroke="#3b4256" stroke-width="3" stroke-linecap="round"/><circle cx="91" cy="124" r="4.5" fill="#3b4256"/>`;
+    if (acc.includes('pencil')) front += `<g transform="rotate(24 136 88)"><rect x="134" y="70" width="5" height="30" rx="1.5" fill="${c.accColor}"/><path d="M134 100H139L136.5 106Z" fill="#f3d9b1"/></g>`;
+    if (acc.includes('headband')) front += `<path d="M64 80C80 68 120 68 136 80" fill="none" stroke="${c.accColor}" stroke-width="7" stroke-linecap="round"/>`;
+
+    return `<svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      ${back}
+      <rect x="90" y="122" width="20" height="38" rx="8" fill="${skin}"/>
+      <path d="M26 222C26 178 58 154 100 154C142 154 174 178 174 222Z" fill="${c.outfit}"/>
+      <path d="M84 154L100 176L116 154Z" fill="${skin}"/>
+      <circle cx="64" cy="97" r="6.5" fill="${skin}"/><circle cx="136" cy="97" r="6.5" fill="${skin}"/>
+      <ellipse cx="100" cy="92" rx="36" ry="38" fill="${skin}"/>
+      ${top}
+      <circle cx="86" cy="95" r="3.4" fill="#1b1b2a"/><circle cx="114" cy="95" r="3.4" fill="#1b1b2a"/>
+      <ellipse cx="78" cy="106" rx="6" ry="3.6" fill="#ff8aa0" opacity=".28"/><ellipse cx="122" cy="106" rx="6" ry="3.6" fill="#ff8aa0" opacity=".28"/>
+      <path d="M91 107Q100 115 109 107" fill="none" stroke="#7a3b2e" stroke-width="2.6" stroke-linecap="round"/>
+      ${front}
+    </svg>`;
+  }
+
+  const fotoHTML = a => a.foto
+    ? `<img src="${esc(a.foto)}" alt="Foto agent ${esc(a.nama)}" loading="lazy" />`
+    : avatarSVG(a.avatar);
+  const warnaStyle = a => `--c1:${a.warna[0]};--c2:${a.warna[1]}`;
+
+  /* ------------------------------------------------------------------ */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const els = {
+    lists: $('#agent-lists'),
+    gridA: $('#grid-aktif'),
+    gridN: $('#grid-nonaktif'),
+    secA: $('#sec-aktif'),
+    secN: $('#sec-nonaktif'),
+    countA: $('#count-aktif'),
+    countN: $('#count-nonaktif'),
+    hintN: $('#hint-nonaktif'),
+    empty: $('#empty-state'),
+    search: $('#search-input'),
+    categoryGroup: $('#category-group'),
+    count: $('#result-count'),
+    reset: $('#reset-btn'),
+    emptyReset: $('#empty-reset-btn'),
+    dialog: $('#agent-dialog'),
+    dialogBody: $('#dialog-body'),
+    toast: $('#toast'),
+    sidebar: $('#sidebar'),
+    scrim: $('#sidebar-scrim'),
+    menuBtn: $('#mobile-menu-btn')
+  };
+
+  const STORE_KEY = 'nova-katalog-agent-aktif-v2';
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved) AGENTS.forEach(a => { if (a.id in saved) a.aktif = !!saved[a.id]; });
+  } catch (_) { /* penyimpanan tidak tersedia, abaikan */ }
+  const persist = () => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(AGENTS.map(a => [a.id, a.aktif])))); } catch (_) { /* abaikan */ }
+  };
+
+  const state = { q: '', cat: 'Semua' };
+  const CATEGORIES = ['Semua', ...new Set(AGENTS.map(a => a.kategori))];
+  let firstRender = true;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tokens = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
+
+  function hl(text) {
+    const t = tokens();
+    if (!t.length) return esc(text);
+    const re = new RegExp('(' + t.map(escRe).join('|') + ')', 'ig');
+    return text.split(re).map((part, i) => (i % 2 ? '<mark>' + esc(part) + '</mark>' : esc(part))).join('');
+  }
+
+  function matchSearch(a) {
+    const t = tokens();
+    if (!t.length) return true;
+    const hay = [a.nama, a.kategori, a.ringkas, a.keahlian.join(' '), a.tugas.join(' ')].join(' ').toLowerCase();
+    return t.every(w => hay.includes(w));
+  }
+  const matchCat = a => state.cat === 'Semua' || a.kategori === state.cat;
+
+  /* ----------------------------- Kategori ---------------------------- */
+  function buildCategories() {
+    els.categoryGroup.innerHTML = CATEGORIES.map(c =>
+      `<button type="button" class="filter-pill" data-cat="${esc(c)}" aria-pressed="false">
+         <span>${esc(c)}</span><span class="pill-count">0</span>
+       </button>`).join('');
+  }
+
+  function updateCategories() {
+    els.categoryGroup.querySelectorAll('.filter-pill').forEach(btn => {
+      const c = btn.dataset.cat;
+      const n = AGENTS.filter(a => matchSearch(a) && (c === 'Semua' || a.kategori === c)).length;
+      btn.setAttribute('aria-pressed', String(c === state.cat));
+      btn.dataset.empty = String(n === 0);
+      btn.querySelector('.pill-count').textContent = n;
+    });
+  }
+
+  /* ------------------------------ Kartu ------------------------------ */
+  function cardHTML(a, i) {
+    const on = a.aktif;
+    const rek = rekomendasi(a);
+    const t = tokens();
+    const hits = t.length ? a.keahlian.filter(k => t.some(w => k.toLowerCase().includes(w))) : [];
+    const hitTags = hits.length
+      ? `<ul class="skill-tags" aria-label="Keahlian yang cocok">${hits.map(k => `<li class="skill-tag">${hl(k)}</li>`).join('')}</ul>` : '';
+    const actions = on
+      ? `<button type="button" class="btn btn-glass" data-open="${a.id}">Detail</button>
+         <button type="button" class="btn btn-glass" data-deactivate="${a.id}">Nonaktifkan</button>`
+      : `<button type="button" class="btn btn-glass" data-open="${a.id}">Detail</button>
+         <button type="button" class="btn btn-primary" data-activate="${a.id}">Aktifkan</button>`;
+
+    return `
+      <li>
+        <article class="agent-card glass-panel${on ? '' : ' is-inactive'}${firstRender ? ' is-entering' : ''}" style="--i:${i};${warnaStyle(a)}" aria-labelledby="nama-${a.id}">
+          <div class="card-dim">
+            <div class="card-media">
+              ${fotoHTML(a)}
+              ${statusBadge(a)}
+            </div>
+            <div class="card-info">
+              <div>
+                <div class="name-row">
+                  <h3 class="agent-name" id="nama-${a.id}">${hl(a.nama)}</h3>
+                  ${rek ? `<span class="reco-star" title="Disarankan: ${esc(rek)}"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.9 4.2 4.6.5-3.4 3.1 1 4.5L8 11.5l-4.1 2.3 1-4.5L1.5 6.2l4.6-.5z"/></svg>Disarankan</span>` : ''}
+                </div>
+                <p class="agent-category">Agen ${hl(a.kategori)}</p>
+                ${on ? `<p class="work-line" data-work="${a.id}">${esc(a.aktivitas[a.kerja])}</p>` : ''}
+              </div>
+              ${hitTags}
+              <p class="task-label">Tugas</p>
+              <ul class="task-list">${a.tugas.slice(0, 2).map(x => `<li>${hl(x)}</li>`).join('')}</ul>
+            </div>
+          </div>
+          <div class="card-actions">${actions}</div>
+        </article>
+      </li>`;
+  }
+
+  function render() {
+    const base = AGENTS.filter(a => matchSearch(a) && matchCat(a));
+    const act = base.filter(a => a.aktif);
+    const non = base.filter(a => !a.aktif).sort((x, y) => !!rekomendasi(y) - !!rekomendasi(x));
+
+    els.gridA.innerHTML = act.map(cardHTML).join('');
+    els.gridN.innerHTML = non.map((a, i) => cardHTML(a, i)).join('');
+    els.secA.hidden = act.length === 0;
+    els.secN.hidden = non.length === 0;
+    els.countA.textContent = act.length;
+    els.countN.textContent = non.length;
+    const rekNames = AGENTS.filter(a => rekomendasi(a)).map(a => a.nama);
+    els.hintN.innerHTML = rekNames.length
+      ? `Disarankan untuk usahamu: <strong>${rekNames.map(esc).join(', ')}</strong>. Aktifkan untuk membuka ruangannya di Kantor 3D.`
+      : 'Belum bekerja. Aktifkan untuk membuka ruangannya di Kantor 3D.';
+
+    const total = act.length + non.length;
+    els.empty.hidden = total > 0;
+
+    const filtered = state.q.trim() || state.cat !== 'Semua';
+    els.reset.hidden = !filtered;
+    els.count.textContent = `Menampilkan ${total} dari ${AGENTS.length} agent`;
+
+    updateCategories();
+    updateSummary();
+    firstRender = false;
+  }
+
+  function updateSummary() {
+    $('#nav-agent-count').textContent = AGENTS.filter(a => a.aktif).length;
+  }
+
+  function resetFilters() {
+    state.q = '';
+    state.cat = 'Semua';
+    els.search.value = '';
+    render();
+  }
+
+  /* --------------------------- Aktif / nonaktif ---------------------- */
+  let toastTimer;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('is-show'), 3400);
+  }
+
+  function setAktif(id, value) {
+    const a = AGENTS.find(x => x.id === id);
+    if (!a || a.aktif === value) return;
+    a.aktif = value;
+    if (value) a.kerja = 'standby';
+    persist();
+    if (els.dialog.open) els.dialog.close();
+    render();
+    toast(value
+      ? `${a.nama} sekarang aktif. ${a.ruangan} terbuka di Kantor 3D.`
+      : `${a.nama} dinonaktifkan. ${a.ruangan} ditutup di Kantor 3D.`);
+    const btn = els.lists.querySelector(`[data-open="${id}"]`);
+    if (btn) btn.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------ Modal ------------------------------ */
+  function openDetail(id) {
+    const a = AGENTS.find(x => x.id === id);
+    if (!a) return;
+    const on = a.aktif;
+    const rek = rekomendasi(a);
+
+    els.dialogBody.innerHTML = `
+      <div class="dialog-head" style="${warnaStyle(a)}">
+        <div class="dialog-avatar">${fotoHTML(a)}</div>
+        <div class="card-title-group">
+          <h2 class="agent-name" id="dialog-title">${esc(a.nama)}</h2>
+          <p class="agent-category">Agen ${esc(a.kategori)}</p>
+          <p style="margin-top:.45rem">${statusBadge(a)}</p>
+        </div>
+        <button type="button" class="dialog-close" data-close aria-label="Tutup detail">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="agent-desc">${esc(a.ringkas)}</p>
+      ${on ? `<div class="dialog-section"><h3>Saat ini</h3><p class="agent-desc">${esc(a.aktivitas[a.kerja])}</p></div>` : ''}
+      ${rek ? `<div class="dialog-section"><h3>Disarankan untuk usahamu</h3><p class="agent-desc">Cocok untuk masalah: ${esc(rek)}</p></div>` : ''}
+      <div class="dialog-section">
+        <h3>Tugas</h3>
+        <ul class="task-list">${a.tugas.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      </div>
+      <div class="dialog-section">
+        <h3>Keahlian</h3>
+        <ul class="skill-tags">${a.keahlian.map(k => `<li class="skill-tag">${esc(k)}</li>`).join('')}</ul>
+      </div>
+      <div class="dialog-section">
+        <h3>Ruangan di Kantor 3D</h3>
+        <p class="agent-desc"><strong>${esc(a.ruangan)}</strong> · ${on ? 'terbuka karena agent aktif' : 'tertutup sampai agent diaktifkan'}</p>
+      </div>
+      <div class="dialog-actions">
+        ${on
+          ? `<button type="button" class="btn btn-glass" data-deactivate="${a.id}">Nonaktifkan</button>`
+          : `<button type="button" class="btn btn-primary" data-activate="${a.id}">Aktifkan</button>`}
+        <button type="button" class="btn btn-glass" data-close>Tutup</button>
+      </div>`;
+    els.dialog.showModal();
+    flashDialogScrollbar();
+  }
+
+  let dialogScrollTimer;
+  function flashDialogScrollbar() {
+    els.dialogBody.classList.add('is-scrolling');
+    clearTimeout(dialogScrollTimer);
+    dialogScrollTimer = setTimeout(() => {
+      els.dialogBody.classList.remove('is-scrolling');
+    }, 950);
+  }
+  els.dialogBody.addEventListener('scroll', flashDialogScrollbar, { passive: true });
+
+  /* ------------------------- Sidebar (mobile) ------------------------ */
+  function setSidebar(open) {
+    els.sidebar.classList.toggle('is-open', open);
+    els.scrim.classList.toggle('is-open', open);
+    els.menuBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  /* ------------------------------ Events ----------------------------- */
+  els.search.addEventListener('input', e => { state.q = e.target.value; render(); });
+  els.search.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && els.search.value) { e.preventDefault(); els.search.value = ''; state.q = ''; render(); }
+  });
+
+  els.categoryGroup.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
+    if (!b) return;
+    state.cat = b.dataset.cat;
+    render();
+  });
+
+  els.lists.addEventListener('click', e => {
+    const open = e.target.closest('[data-open]');
+    if (open) return openDetail(open.dataset.open);
+    const act = e.target.closest('[data-activate]');
+    if (act) return setAktif(act.dataset.activate, true);
+    const off = e.target.closest('[data-deactivate]');
+    if (off) setAktif(off.dataset.deactivate, false);
+  });
+
+  els.reset.addEventListener('click', resetFilters);
+  els.emptyReset.addEventListener('click', () => { resetFilters(); els.search.focus(); });
+
+  els.dialog.addEventListener('click', e => {
+    if (e.target === els.dialog || e.target.closest('[data-close]')) return els.dialog.close();
+    const act = e.target.closest('[data-activate]');
+    if (act) return setAktif(act.dataset.activate, true);
+    const off = e.target.closest('[data-deactivate]');
+    if (off) setAktif(off.dataset.deactivate, false);
+  });
+
+  const appShellEl = $('.app-shell');
+  els.menuBtn.addEventListener('click', () => {
+    if (window.innerWidth <= 960) {
+      setSidebar(!els.sidebar.classList.contains('is-open'));
+    } else {
+      const collapsed = els.sidebar.classList.toggle('is-collapsed');
+      appShellEl.classList.toggle('is-sidebar-collapsed', collapsed);
+      els.menuBtn.setAttribute('aria-expanded', String(!collapsed));
+    }
+  });
+  $('#refresh-btn')?.addEventListener('click', () => {
+    render();
+  });
+  $('#open-cmd-btn')?.addEventListener('click', () => {
+    els.search.focus();
+    toast('Ketik nama atau keahlian agent untuk mencari.');
+  });
+  els.scrim.addEventListener('click', () => setSidebar(false));
+  els.sidebar.addEventListener('click', e => { if (e.target.closest('a')) setSidebar(false); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && els.sidebar.classList.contains('is-open')) setSidebar(false);
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === '/' && !typing && !els.dialog.open && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      els.search.focus();
+    }
+  });
+
+  /* Simulasi status kerja (demo). Memperbarui DOM di tempat agar kartu tidak render ulang. */
+  function simulasi() {
+    if (document.hidden) return;
+    AGENTS.filter(a => a.aktif).forEach(a => {
+      if (Math.random() > 0.4) return;
+      const r = Math.random();
+      a.kerja = r < 0.5 ? 'bekerja' : r < 0.85 ? 'standby' : 'menunggu';
+      const badge = els.lists.querySelector(`[data-kerja-badge="${a.id}"]`);
+      if (badge) { badge.className = `status-badge st-${a.kerja}`; badge.textContent = KERJA_LABEL[a.kerja]; }
+      const line = els.lists.querySelector(`[data-work="${a.id}"]`);
+      if (line) line.textContent = a.aktivitas[a.kerja];
+    });
+  }
+
+  /* ------------------------------- Init ------------------------------ */
+  buildCategories();
+  render();
+  if (SIMULASI) setInterval(simulasi, 5000);
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getInitialActiveCodesForProblems } from "@/components/dashboard/katalog-agent/agentCatalog";
 import type {
   BusinessRow,
   BusinessTemplateRow,
@@ -205,6 +206,35 @@ export async function POST(request: Request) {
         if (probErr) {
           return NextResponse.json({ error: probErr.message }, { status: 400 });
         }
+      }
+    }
+
+    // 3b. Sync initial business_agents activation from selected problems
+    const recommendedAgentCodes = getInitialActiveCodesForProblems(
+      problemsInput.map((p) => p.code)
+    );
+    const { data: catalogAgentsData } = await supabase
+      .from("agents")
+      .select("id, code")
+      .returns<Array<{ id: number; code: string }>>();
+
+    if (catalogAgentsData && catalogAgentsData.length > 0) {
+      await supabase
+        .from("business_agents")
+        .delete()
+        .eq("business_id", businessId);
+
+      const agentRows = catalogAgentsData.map((ag) => ({
+        business_id: businessId,
+        agent_id: ag.id,
+        is_active: recommendedAgentCodes.has(ag.code),
+      }));
+
+      const { error: baErr } = await supabase
+        .from("business_agents")
+        .insert(agentRows);
+      if (baErr) {
+        return NextResponse.json({ error: baErr.message }, { status: 400 });
       }
     }
 

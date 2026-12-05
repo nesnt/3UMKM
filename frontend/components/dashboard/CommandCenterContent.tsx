@@ -483,6 +483,16 @@ export function CommandCenterContent() {
                       ) : (
                         <>
                           <ChatMarkdown content={turn.finalReply} />
+                          {turn.errorMessage === "NO_ACTIVE_AGENT" && (
+                            <div style={{ marginTop: "0.75rem" }}>
+                              <Link
+                                href="/dashboard/katalog-agent"
+                                className="cc-btn"
+                              >
+                                Buka Katalog Agent
+                              </Link>
+                            </div>
+                          )}
 
                           {posterUrls.map((url) => (
                             <div key={url} className="cc-chat-poster">

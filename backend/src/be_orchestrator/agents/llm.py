@@ -197,6 +197,8 @@ def generate_poster_asset(
                                 "format": "png",
                                 "file_name": file_name,
                                 "url": f"/assets/{file_name}",
+                                "wa_file_name": file_name,
+                                "wa_url": f"/assets/{file_name}",
                                 "generator": img_model,
                             }
             except Exception:
@@ -232,6 +234,8 @@ def generate_poster_asset(
                     "format": ext,
                     "file_name": file_name,
                     "url": f"/assets/{file_name}",
+                    "wa_file_name": file_name,
+                    "wa_url": f"/assets/{file_name}",
                     "generator": settings.hf_image_model,
                 }
     except Exception:
@@ -254,6 +258,9 @@ def generate_poster_asset(
             poll_resp = http_client.get(poll_url)
         ct = poll_resp.headers.get("content-type", "")
         if poll_resp.status_code == 200 and ct.startswith("image/") and len(poll_resp.content) > 1000:
+            ext = "jpg" if "jpeg" in ct else "png"
+            wa_file_name = f"poster_{asset_id}_wa.{ext}"
+            (output_dir / wa_file_name).write_bytes(poll_resp.content)
             mime_out = "image/jpeg" if "jpeg" in ct else "image/png"
             b64_img = base64.b64encode(poll_resp.content).decode("ascii")
             safe_biz = html.escape(business_name[:40])
@@ -290,6 +297,8 @@ def generate_poster_asset(
                 "format": "svg",
                 "file_name": file_name,
                 "url": f"/assets/{file_name}",
+                "wa_file_name": wa_file_name,
+                "wa_url": f"/assets/{wa_file_name}",
                 "generator": "pollinations-ai+poster-typography",
             }
     except Exception:

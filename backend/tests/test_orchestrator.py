@@ -103,6 +103,48 @@ class FakeBusinessRepo:
         matched = [m for m in self.messages if m.get("session_id") == session_id]
         return matched[-limit:]
 
+    def get_whatsapp_connection(self, business_id: str) -> dict[str, Any] | None:
+        return getattr(self, "_wa_conn", None)
+
+    def upsert_whatsapp_connection(
+        self,
+        business_id: str,
+        phone_number: str,
+        provider: str = "fonnte",
+        status: str = "pending",
+    ) -> dict[str, Any]:
+        self._wa_conn = {
+            "business_id": business_id,
+            "phone_number": phone_number,
+            "provider": provider,
+            "status": status,
+            "connected_at": "2026-12-04T16:00:00Z" if status == "connected" else None,
+        }
+        return self._wa_conn
+
+    def get_business_by_wa_phone(self, phone_number: str) -> dict[str, Any] | None:
+        conn = getattr(self, "_wa_conn", None)
+        if conn and conn.get("phone_number") == phone_number and conn.get("status") in {"connected", "pending"}:
+            return {**conn, "business": {"id": self.business_id, "name": "Kedai Kopi Senja"}}
+        return None
+
+    def disconnect_whatsapp(self, business_id: str) -> dict[str, Any]:
+        if getattr(self, "_wa_conn", None):
+            self._wa_conn["status"] = "disconnected"
+        return getattr(self, "_wa_conn", {"business_id": business_id, "status": "disconnected"})
+
+    def get_or_create_whatsapp_session(self, business_id: str) -> str:
+        return "sess_wa_001"
+
+    def get_report_schedule(self, business_id: str) -> dict[str, Any] | None:
+        return getattr(self, "_rep_sched", None)
+
+    def upsert_report_schedule(
+        self, business_id: str, is_active: bool, send_time: str | None = None
+    ) -> dict[str, Any]:
+        self._rep_sched = {"business_id": business_id, "is_active": is_active, "send_time": send_time or "20:00"}
+        return self._rep_sched
+
     def get_products(self, business_id: str) -> list[dict[str, Any]]:
         return list(self.products)
 
@@ -568,5 +610,96 @@ def test_invalid_transaction_blocks_approval_and_returns_clarification_form() ->
         assert body["pending_approvals"] == []
         assert step["data"]["clarification_form"]["kind"] == "keuangan"
         assert len(step["data"]["clarification_form"]["errors"]) == 2
+
+    app.dependency_overrides.clear()
+
+
+
+def test_whatsapp_connect_test_disconnect_and_webhook_flow() -> None:
+    from be_orchestrator.api.deps import get_service_repo
+    from be_orchestrator.integrations.whatsapp import (
+        format_reply_for_whatsapp,
+        normalize_phone_number,
+        parse_incoming_webhook,
+        send_wa_image,
+    )
+    import asyncio
+
+    assert normalize_phone_number("0812-3456-7890") == "6281234567890"
+    assert format_reply_for_whatsapp("### Judul\nTotal **Rp 50.000**") == "Judul\nTotal *Rp 50.000*"
+
+    svg_res = asyncio.run(send_wa_image("081234567890", "https://example.com/poster.svg"))
+    assert svg_res["skipped"] is True
+
+    parsed = parse_incoming_webhook("fonnte", {"sender": "081234567890", "message": "Halo Bima"})
+    assert parsed.sender_phone == "081234567890"
+    assert parsed.text == "Halo Bima"
+    assert parsed.is_from_me is False
+
+    meta_parsed = parse_incoming_webhook(
+        "meta_cloud",
+        {
+            "entry": [
+                {
+                    "changes": [
+                        {
+                            "value": {
+                                "messages": [
+                                    {
+                                        "from": "6281234567890",
+                                        "image": {"id": "media_123", "caption": "Nota belanja", "mime_type": "image/jpeg"},
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+    )
+    assert meta_parsed.media_url == "meta_media:media_123"
+    assert meta_parsed.text == "Nota belanja"
+
+    ignored_group = parse_incoming_webhook("fonnte", {"sender": "12345@g.us", "message": "Hi"})
+    assert ignored_group.is_group is True
+
+    fake_repo = FakeBusinessRepo()
+    app.dependency_overrides[get_repo] = lambda: fake_repo
+    app.dependency_overrides[get_service_repo] = lambda: fake_repo
+    client = TestClient(app)
+
+    res_verify = client.get(
+        "/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=challenge_xyz"
+    )
+    assert res_verify.status_code == 200
+    assert res_verify.text == "challenge_xyz"
+
+    res_conn = client.post(
+        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/connect",
+        json={"phone_number": "081234567890"},
+    )
+    assert res_conn.status_code == 200
+    body_conn = res_conn.json()
+    assert body_conn["connection"]["phone_number"] == "6281234567890"
+    assert body_conn["connection"]["status"] == "connected"
+
+    res_test = client.post(
+        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/test",
+        json={"message": "Tes WA"},
+    )
+    assert res_test.status_code == 200
+
+    res_wh_ignore = client.post(
+        "/api/v1/webhooks/whatsapp",
+        json={"sender": "6281234567890", "message": "self", "fromMe": True},
+    )
+    assert res_wh_ignore.status_code == 200
+    assert res_wh_ignore.json()["status"] == "ignored"
+
+    res_disc = client.delete(
+        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/disconnect"
+    )
+    assert res_disc.status_code == 200
+    assert res_disc.json()["connection"]["status"] == "disconnected"
 
     app.dependency_overrides.clear()

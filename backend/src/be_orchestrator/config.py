@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: str = "*"
 
+    # Centralized Platform WhatsApp Admin Bot
+    wa_provider: str = "fonnte"
+    wa_api_token: str = ""
+    wa_api_base_url: str = "https://api.fonnte.com"
+    wa_bot_number: str = ""
+    wa_webhook_secret: str = ""
+    backend_public_url: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         if self.cors_origins.strip() == "*":

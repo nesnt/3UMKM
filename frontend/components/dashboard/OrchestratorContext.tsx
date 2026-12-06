@@ -41,6 +41,7 @@ interface DbLiveRow {
 export interface ChatSessionSummary {
   id: string;
   title: string;
+  channel: "web" | "whatsapp";
   createdAt: string;
   messageCount: number;
   turns: MissionRunItem[];
@@ -272,7 +273,7 @@ export function OrchestratorProvider({
           supabase
             .from("chat_sessions")
             .select(
-              "id, title, created_at, chat_messages(id, role, content, created_at)"
+              "id, title, channel, created_at, chat_messages(id, role, content, created_at)"
             )
             .eq("business_id", targetBusinessId)
             .gte(
@@ -387,29 +388,35 @@ export function OrchestratorProvider({
             }
             const reversedTurns = [...sessTurns].reverse();
             if (reversedTurns.length > 0) {
+              const ch = sess.channel === "whatsapp" ? "whatsapp" : "web";
               builtSessions.push({
                 id: sess.id,
                 title: sess.title || sessTurns[0]?.command || "Percakapan",
+                channel: ch,
                 createdAt: sess.created_at,
                 messageCount: msgs.length,
                 turns: reversedTurns,
               });
-              turnsNewestFirst.push(...reversedTurns);
+              if (ch === "web") {
+                turnsNewestFirst.push(...reversedTurns);
+              }
             }
           }
           setChatSessions(builtSessions);
 
           setMissions((prev) => {
             if (prev.length > 0) return prev;
-            const latestSess = recentSessionsRes.data?.[0];
-            if (latestSess?.id) {
-              setSessionId((cur) => cur ?? latestSess.id);
+            const latestWebSess = builtSessions.find((s) => s.channel === "web");
+            if (latestWebSess?.id) {
+              setSessionId((cur) => cur ?? latestWebSess.id);
             }
             if (turnsNewestFirst.length > 0) {
               setSelectedMissionId((cur) => cur ?? turnsNewestFirst[0]!.id);
             }
             return turnsNewestFirst.slice(0, 25);
           });
+        } else {
+          setChatSessions([]);
         }
       } finally {
         setHydratedBizId(targetBusinessId);
@@ -1174,7 +1181,8 @@ export function OrchestratorProvider({
     (targetSessionId: string) => {
       const found = chatSessions.find((s) => s.id === targetSessionId);
       if (!found) return;
-      setSessionId(found.id);
+      // Keep active Web sessionId separate from WhatsApp sessions so new Web chats don't mix into WA
+      setSessionId(found.channel === "web" ? found.id : null);
       setMissions(found.turns);
       setSelectedMissionId(found.turns[0]?.id ?? null);
       setErrorMessage(null);

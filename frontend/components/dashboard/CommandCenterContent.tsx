@@ -798,7 +798,7 @@ export function CommandCenterContent() {
                 >
                   <strong className="hist-item-title">{sess.title}</strong>
                   <span className="hist-item-meta">
-                    {dateLabel} · {sess.messageCount} pesan
+                    {sess.channel === "whatsapp" ? "WhatsApp" : "Web"} · {dateLabel} · {sess.messageCount} pesan
                   </span>
                 </button>
               );

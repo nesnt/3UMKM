@@ -84,6 +84,22 @@ export async function checkOrchestratorHealth(): Promise<OrchestratorHealth> {
   }
 }
 
+export interface WhatsAppConnectionInfo {
+  business_id: string;
+  phone_number: string;
+  provider: string;
+  status: "pending" | "connected" | "disconnected" | "error";
+  connected_at?: string | null;
+  last_checked_at?: string | null;
+}
+
+export interface ReportScheduleInfo {
+  id?: string;
+  business_id?: string;
+  is_active: boolean;
+  send_time: string;
+}
+
 export interface BusinessOrchestratorContext {
   business: Record<string, unknown>;
   preferences: {
@@ -92,6 +108,8 @@ export interface BusinessOrchestratorContext {
     work_start?: string;
     work_end?: string;
   };
+  whatsapp_connection?: WhatsAppConnectionInfo | null;
+  report_schedule?: ReportScheduleInfo | null;
   agents: CatalogAgentMeta[];
   active_agents: CatalogAgentMeta[];
 }
@@ -184,4 +202,129 @@ export async function resetOrchestratorAgentsIdle(
     throw new Error(await parseErrorDetail(res));
   }
   return (await res.json()) as { business_id: string; reset_agents: number };
+}
+
+
+export async function connectWhatsAppBot(
+  businessId: string,
+  phoneNumber: string,
+  provider?: string
+): Promise<{
+  business_id: string;
+  connection: WhatsAppConnectionInfo;
+  delivery: { sent?: boolean; simulated?: boolean; reason?: string };
+}> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/whatsapp/connect`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify({
+        phone_number: phoneNumber,
+        provider: provider ?? null,
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function testWhatsAppBot(
+  businessId: string,
+  message?: string
+): Promise<{
+  business_id: string;
+  phone_number: string;
+  delivery: { sent?: boolean; simulated?: boolean; reason?: string };
+}> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/whatsapp/test`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify({ message: message ?? null }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function disconnectWhatsAppBot(
+  businessId: string
+): Promise<{ business_id: string; connection: WhatsAppConnectionInfo }> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/whatsapp/disconnect`,
+    {
+      method: "DELETE",
+      headers: {
+        ...authHeaders,
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function updateOrchestratorPreferences(
+  businessId: string,
+  prefs: {
+    autonomy_mode?: "ask_first" | "allow_all";
+    tone?: "casual" | "formal" | "friendly";
+    work_start?: string;
+    work_end?: string;
+  }
+): Promise<Record<string, unknown>> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/preferences`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify(prefs),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function updateReportSchedule(
+  businessId: string,
+  schedule: { is_active: boolean; send_time?: string | null }
+): Promise<Record<string, unknown>> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/report-schedule`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify(schedule),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
 }

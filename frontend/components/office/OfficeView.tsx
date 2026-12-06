@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDashboard } from "@/components/dashboard/DashboardContext";
 import { useOrchestrator } from "@/components/dashboard/OrchestratorContext";
+import type { ClarificationFormPayload } from "@/lib/orchestrator/types";
 import { agentCodeToOfficeKey, type Visual3DState } from "@/lib/orchestrator";
 import {
   AGEN,
@@ -91,6 +92,17 @@ const SLEEP_SPOT_LABELS = [
   "ketiduran di meja Kantin",
 ] as const;
 
+function humanizeAgentText(text: string): string {
+  return text
+    .replace(/\bcreate_product\b/gi, "tambah produk baru")
+    .replace(/\bdelete_product\b/gi, "hapus produk")
+    .replace(/\badjust_stock\b/gi, "penyesuaian stok")
+    .replace(/\bupdate_stock\b/gi, "perubahan stok")
+    .replace(/\bset_stock\b/gi, "atur ulang stok")
+    .replace(/\bINCOME\b/g, "pemasukan")
+    .replace(/\bEXPENSE\b/g, "pengeluaran");
+}
+
 export function OfficeView() {
   const { business } = useDashboard();
   const {
@@ -102,11 +114,16 @@ export function OfficeView() {
     decidingTaskId,
     isRunning,
     missions,
+    errorMessage,
     wsConnected,
     backendOnline,
     submitCommand,
     decideApproval,
+    openClarificationModal,
   } = useOrchestrator();
+  const [dismissedMissionId, setDismissedMissionId] = useState<string | null>(
+    null
+  );
 
   const [mounted, setMounted] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
@@ -240,6 +257,7 @@ export function OfficeView() {
           return {
             ...d,
             waiting: liveWaiting,
+            urgent: [],
           };
         }
 
@@ -247,6 +265,7 @@ export function OfficeView() {
           return {
             ...d,
             waiting: liveWaiting,
+            urgent: [],
             doing: {
               activity: "kerja" as const,
               label:
@@ -264,6 +283,7 @@ export function OfficeView() {
           return {
             ...d,
             waiting: liveWaiting,
+            urgent: [],
             doing: {
               activity: "kerja" as const,
               label: "lembur malam di kantor…",
@@ -273,6 +293,7 @@ export function OfficeView() {
         return {
           ...d,
           waiting: liveWaiting,
+          urgent: [],
         };
       }),
     [baseDesks, officeOverrides, waitingByOfficeKey, allHandsMeeting, phase, nightMode]
@@ -615,6 +636,118 @@ export function OfficeView() {
 
       {/* Quick Command Dock right inside 3D Office */}
       <div className="ko-cmd-dock" role="region" aria-label="Perintah cepat ke Agent Manager">
+        {pendingApprovals.length > 0 && (
+          <div className="ko-approval-notif" role="status" aria-live="polite">
+            <div className="ko-approval-notif-body">
+              <span className="ko-approval-notif-badge">
+                Butuh Persetujuan ({pendingApprovals.length})
+              </span>
+              <p className="ko-approval-notif-text">
+                {humanizeAgentText(pendingApprovals[0].summary)}
+              </p>
+            </div>
+            <div className="ko-approval-notif-actions">
+              <button
+                type="button"
+                className="ko-sheet-btn ko-sheet-approve-btn"
+                disabled={decidingTaskId === pendingApprovals[0].task_id}
+                onClick={() =>
+                  void decideApproval(pendingApprovals[0].task_id, "approve")
+                }
+              >
+                {decidingTaskId === pendingApprovals[0].task_id
+                  ? "Memproses..."
+                  : "Setujui"}
+              </button>
+              <button
+                type="button"
+                className="ko-sheet-btn ko-sheet-reject-btn"
+                disabled={decidingTaskId === pendingApprovals[0].task_id}
+                onClick={() =>
+                  void decideApproval(pendingApprovals[0].task_id, "reject")
+                }
+              >
+                Tolak
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!isRunning &&
+          pendingApprovals.length === 0 &&
+          (errorMessage ||
+            (latestMission?.finalReply &&
+              dismissedMissionId !== latestMission.id)) && (() => {
+            const clarificationStep = latestMission?.steps.find(
+              (s) =>
+                s.status === "needs_clarification" &&
+                s.data &&
+                typeof s.data === "object" &&
+                "clarification_form" in s.data
+            );
+            const clarificationForm = clarificationStep?.data
+              ?.clarification_form as ClarificationFormPayload | undefined;
+            const isWarn =
+              Boolean(errorMessage) ||
+              Boolean(
+                latestMission?.steps.some(
+                  (s) => s.status === "needs_clarification"
+                )
+              );
+            const notifText = errorMessage
+              ? errorMessage
+              : humanizeAgentText(latestMission?.finalReply || "");
+            return (
+              <div
+                className={`ko-reply-notif ${isWarn ? "is-warn" : ""}`}
+                role={isWarn ? "alert" : "status"}
+                aria-live="polite"
+              >
+                <div className="ko-approval-notif-body">
+                  <span className="ko-reply-notif-badge">
+                    {isWarn
+                      ? "⚠ Peringatan · Data Belum Lengkap"
+                      : "💬 Balasan Bima (Manager)"}
+                  </span>
+                  <p className="ko-reply-notif-text">{notifText}</p>
+                </div>
+                <div className="ko-approval-notif-actions">
+                  {clarificationForm && latestMission && (
+                    <button
+                      type="button"
+                      className="ko-sheet-btn ko-sheet-approve-btn"
+                      onClick={() =>
+                        openClarificationModal(
+                          latestMission.id,
+                          clarificationForm
+                        )
+                      }
+                    >
+                      Lengkapi Data
+                    </button>
+                  )}
+                  <Link
+                    href="/dashboard/command-center"
+                    className="ko-cmd-detail-link"
+                    onClick={() => setFullOffice(false)}
+                  >
+                    Buka Rincian
+                  </Link>
+                  {latestMission && !errorMessage && (
+                    <button
+                      type="button"
+                      className="ko-reply-close"
+                      aria-label="Tutup notifikasi"
+                      onClick={() => setDismissedMissionId(latestMission.id)}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
         {(isRunning || (latestMission && liveAgentKeys.length > 0)) && (
           <div className="ko-cmd-live-banner" aria-live="polite">
             <div className="ko-cmd-live-info">
@@ -685,7 +818,7 @@ export function OfficeView() {
             <p>
               Sekarang: <b>{open.doing.label}</b>
             </p>
-            {open.bubble && <p className="ko-sheet-sum">{open.bubble}</p>}
+            {open.bubble && <p className="ko-sheet-sum">{humanizeAgentText(open.bubble)}</p>}
             {open.urgent.length > 0 && (
               <p className="ko-sheet-urgent">⚠ {open.urgent.join(" · ")}</p>
             )}
@@ -696,7 +829,8 @@ export function OfficeView() {
                   return (
                     <div key={item.task_id} className="ko-sheet-approval-card">
                       <p className="ko-sheet-approval-text">
-                        <strong>Menunggu persetujuan:</strong> {item.summary}
+                        <strong>Menunggu persetujuan:</strong>{" "}
+                        {humanizeAgentText(item.summary)}
                       </p>
                       <div className="ko-sheet-approval-btns">
                         <button
@@ -909,7 +1043,7 @@ function Tag({
               {isLive && <i className="ko-live-dot" />}
               {statusMeta.badge}
             </span>
-            <p className="ko-bubble-text">{bubbleText}</p>
+            <p className="ko-bubble-text">{humanizeAgentText(bubbleText)}</p>
           </div>
         )}
         {think && !showBubble && (

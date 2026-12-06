@@ -20,6 +20,7 @@ import {
   resetOrchestratorAgentsIdle,
   sendOrchestrateCommand,
   type CatalogAgentMeta,
+  type ClarificationFormPayload,
   type DbAgentState,
   type Event3DPayload,
   type MissionRunItem,
@@ -35,6 +36,15 @@ interface DbLiveRow {
   state: DbAgentState;
   status_text: string | null;
   current_task_id: string | null;
+}
+
+export interface ChatSessionSummary {
+  id: string;
+  title: string;
+  channel: "web" | "whatsapp";
+  createdAt: string;
+  messageCount: number;
+  turns: MissionRunItem[];
 }
 
 interface OrchestratorContextValue {
@@ -56,6 +66,18 @@ interface OrchestratorContextValue {
   liveAgentKeys: string[];
   waitingByOfficeKey: Record<string, string[]>;
   orchestratorUrl: string;
+  chatSessions: ChatSessionSummary[];
+  activeSessionId: string | null;
+  selectChatSession: (sessionId: string) => void;
+  clarificationPrompt: {
+    missionId: string;
+    form: ClarificationFormPayload;
+  } | null;
+  openClarificationModal: (
+    missionId: string,
+    form: ClarificationFormPayload
+  ) => void;
+  closeClarificationModal: () => void;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
   toggleAgentActive: (backendCode: string, nextActive: boolean) => Promise<void>;
@@ -96,6 +118,21 @@ export function OrchestratorProvider({
   const [isRunning, setIsRunning] = useState(false);
   const [decidingTaskId, setDecidingTaskId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [clarificationPrompt, setClarificationPrompt] = useState<{
+    missionId: string;
+    form: ClarificationFormPayload;
+  } | null>(null);
+
+  const openClarificationModal = useCallback(
+    (missionId: string, form: ClarificationFormPayload) => {
+      setClarificationPrompt({ missionId, form });
+    },
+    []
+  );
+
+  const closeClarificationModal = useCallback(() => {
+    setClarificationPrompt(null);
+  }, []);
 
   const [catalogAgents, setCatalogAgents] = useState<CatalogAgentMeta[]>([]);
   const [problemCodes, setProblemCodes] = useState<string[]>([]);
@@ -108,6 +145,7 @@ export function OrchestratorProvider({
     null
   );
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [chatSessions, setChatSessions] = useState<ChatSessionSummary[]>([]);
   const [eventFeed, setEventFeed] = useState<Event3DPayload[]>([]);
   const [transientOverrides, setTransientOverrides] = useState<
     Record<string, OfficeAgentOverride>
@@ -240,11 +278,15 @@ export function OrchestratorProvider({
           supabase
             .from("chat_sessions")
             .select(
-              "id, title, created_at, chat_messages(id, role, content, created_at)"
+              "id, title, channel, created_at, chat_messages(id, role, content, created_at)"
             )
             .eq("business_id", targetBusinessId)
+            .gte(
+              "created_at",
+              new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+            )
             .order("created_at", { ascending: false })
-            .limit(8),
+            .limit(30),
           supabase
             .from("business_problems")
             .select("problem_id")
@@ -325,55 +367,74 @@ export function OrchestratorProvider({
 
         await loadPendingTasksFromSupabase(targetBusinessId);
 
-        // Hydrate multi-turn chat history from chat_sessions if sessionStorage was empty
+        // Build 4-day chat session history & hydrate if sessionStorage was empty
         if (recentSessionsRes.data && recentSessionsRes.data.length > 0) {
+          const builtSessions: ChatSessionSummary[] = [];
+          const turnsNewestFirst: MissionRunItem[] = [];
+          for (const sess of recentSessionsRes.data ?? []) {
+            const msgs = Array.isArray(sess.chat_messages)
+              ? [...sess.chat_messages].sort((a, b) =>
+                  String(a.created_at).localeCompare(String(b.created_at))
+                )
+              : [];
+            const sessTurns: MissionRunItem[] = [];
+            for (let i = 0; i < msgs.length; i++) {
+              const m = msgs[i]!;
+              if (m.role !== "user") continue;
+              let replyContent = "";
+              for (let j = i + 1; j < msgs.length; j++) {
+                if (msgs[j]!.role === "user") break;
+                if (msgs[j]!.role === "assistant") {
+                  replyContent = msgs[j]!.content;
+                }
+              }
+              sessTurns.push({
+                id: `msg_${m.id}`,
+                runId: null,
+                sessionId: sess.id,
+                command: m.content,
+                createdAt: m.created_at || sess.created_at,
+                status: replyContent ? "completed" : "failed",
+                goalSummary: sess.title || "",
+                finalReply: replyContent,
+                errorMessage: replyContent
+                  ? null
+                  : "Balasan untuk pesan ini belum tersimpan.",
+                steps: [],
+                pendingApprovals: [],
+              });
+            }
+            const reversedTurns = [...sessTurns].reverse();
+            if (reversedTurns.length > 0) {
+              const ch = sess.channel === "whatsapp" ? "whatsapp" : "web";
+              builtSessions.push({
+                id: sess.id,
+                title: sess.title || sessTurns[0]?.command || "Percakapan",
+                channel: ch,
+                createdAt: sess.created_at,
+                messageCount: msgs.length,
+                turns: reversedTurns,
+              });
+              if (ch === "web") {
+                turnsNewestFirst.push(...reversedTurns);
+              }
+            }
+          }
+          setChatSessions(builtSessions);
+
           setMissions((prev) => {
             if (prev.length > 0) return prev;
-            const latestSess = recentSessionsRes.data?.[0];
-            if (latestSess?.id) {
-              setSessionId((cur) => cur ?? latestSess.id);
-            }
-            const turnsNewestFirst: MissionRunItem[] = [];
-            for (const sess of recentSessionsRes.data ?? []) {
-              const msgs = Array.isArray(sess.chat_messages)
-                ? [...sess.chat_messages].sort((a, b) =>
-                    String(a.created_at).localeCompare(String(b.created_at))
-                  )
-                : [];
-              const sessTurns: MissionRunItem[] = [];
-              for (let i = 0; i < msgs.length; i++) {
-                const m = msgs[i]!;
-                if (m.role !== "user") continue;
-                let replyContent = "";
-                for (let j = i + 1; j < msgs.length; j++) {
-                  if (msgs[j]!.role === "user") break;
-                  if (msgs[j]!.role === "assistant") {
-                    replyContent = msgs[j]!.content;
-                  }
-                }
-                sessTurns.push({
-                  id: `msg_${m.id}`,
-                  runId: null,
-                  sessionId: sess.id,
-                  command: m.content,
-                  createdAt: m.created_at || sess.created_at,
-                  status: replyContent ? "completed" : "failed",
-                  goalSummary: sess.title || "",
-                  finalReply: replyContent,
-                  errorMessage: replyContent
-                    ? null
-                    : "Balasan untuk pesan ini belum tersimpan.",
-                  steps: [],
-                  pendingApprovals: [],
-                });
-              }
-              turnsNewestFirst.push(...sessTurns.reverse());
+            const latestWebSess = builtSessions.find((s) => s.channel === "web");
+            if (latestWebSess?.id) {
+              setSessionId((cur) => cur ?? latestWebSess.id);
             }
             if (turnsNewestFirst.length > 0) {
               setSelectedMissionId((cur) => cur ?? turnsNewestFirst[0]!.id);
             }
             return turnsNewestFirst.slice(0, 25);
           });
+        } else {
+          setChatSessions([]);
         }
       } finally {
         setHydratedBizId(targetBusinessId);
@@ -1098,11 +1159,16 @@ export function OrchestratorProvider({
           taskTitle: s.agent_name,
           instruction: "",
           taskId: s.task_id ?? null,
-          status: s.requires_approval
-            ? "awaiting_approval"
-            : s.status === "failed"
-              ? "failed"
-              : "completed",
+          status:
+            s.requires_approval || s.status === "awaiting_approval"
+              ? "awaiting_approval"
+              : s.status === "needs_clarification"
+                ? "needs_clarification"
+                : s.status === "rejected"
+                  ? "rejected"
+                  : s.status === "failed"
+                    ? "failed"
+                    : "completed",
           requiresApproval: s.requires_approval,
           summary: s.summary,
           data: s.data,
@@ -1145,13 +1211,21 @@ export function OrchestratorProvider({
                 visualState: "waiting_approval",
                 isLive: true,
               }
-            : {
-                activity: "laporan",
-                label: "selesai menyetor hasil ke Manager",
-                bubble: step.summary,
-                visualState: "done",
-                isLive: true,
-              };
+            : step.status === "needs_clarification"
+              ? {
+                  activity: "kerja",
+                  label: "meminta kelengkapan data dari pemilik",
+                  bubble: step.summary,
+                  visualState: "waiting_approval",
+                  isLive: true,
+                }
+              : {
+                  activity: "laporan",
+                  label: "selesai menyetor hasil ke Manager",
+                  bubble: step.summary,
+                  visualState: "done",
+                  isLive: true,
+                };
         }
         setTransientOverrides(completionOverrides);
 
@@ -1170,10 +1244,30 @@ export function OrchestratorProvider({
         ]);
         bumpDataSync();
 
+        const clarificationStep = res.steps.find(
+          (s) =>
+            s.status === "needs_clarification" &&
+            s.data &&
+            typeof s.data === "object" &&
+            "clarification_form" in s.data
+        );
+        if (clarificationStep?.data?.clarification_form) {
+          setClarificationPrompt({
+            missionId: completedMission.id,
+            form: clarificationStep.data
+              .clarification_form as ClarificationFormPayload,
+          });
+        }
+
+        const hasClarification = res.steps.some(
+          (s) => s.status === "needs_clarification"
+        );
         showToast(
-          res.steps.length > 0
-            ? `Manager menyelesaikan koordinasi dengan ${res.steps.length} agen.`
-            : "Balasan Manager AI telah diterima."
+          hasClarification
+            ? "Data belum lengkap — lihat balasan Bima untuk melengkapinya."
+            : res.steps.length > 0
+              ? `Manager menyelesaikan koordinasi dengan ${res.steps.length} agen.`
+              : "Balasan Manager AI telah diterima."
         );
 
         return completedMission;
@@ -1248,7 +1342,7 @@ export function OrchestratorProvider({
                 ? {
                     ...s,
                     requiresApproval: false,
-                    status: decision === "approve" ? "completed" : "failed",
+                    status: decision === "approve" ? "completed" : "rejected",
                   }
                 : s
             ),
@@ -1295,6 +1389,29 @@ export function OrchestratorProvider({
       );
     }
   }, [businessId, showToast]);
+
+  const selectChatSession = useCallback(
+    (targetSessionId: string) => {
+      const found = chatSessions.find((s) => s.id === targetSessionId);
+      if (!found) return;
+      // Keep active Web sessionId separate from WhatsApp sessions so new Web chats don't mix into WA
+      setSessionId(found.channel === "web" ? found.id : null);
+      setMissions(found.turns);
+      setSelectedMissionId(found.turns[0]?.id ?? null);
+      setErrorMessage(null);
+      if (businessId && typeof window !== "undefined") {
+        try {
+          window.sessionStorage.setItem(
+            getStorageKey(businessId),
+            JSON.stringify(found.turns.slice(0, 30))
+          );
+        } catch {
+          // Ignore
+        }
+      }
+    },
+    [businessId, chatSessions]
+  );
 
   const clearMissionHistory = useCallback(() => {
     setMissions([]);
@@ -1419,6 +1536,12 @@ export function OrchestratorProvider({
       liveAgentKeys,
       waitingByOfficeKey,
       orchestratorUrl: ORCHESTRATOR_BASE_URL,
+      chatSessions,
+      activeSessionId: sessionId,
+      selectChatSession,
+      clarificationPrompt,
+      openClarificationModal,
+      closeClarificationModal,
       selectMission: setSelectedMissionId,
       submitCommand,
       toggleAgentActive,
@@ -1430,7 +1553,10 @@ export function OrchestratorProvider({
     [
       activeAgentCount,
       backendOnline,
+      chatSessions,
       clearMissionHistory,
+      closeClarificationModal,
+      clarificationPrompt,
       decideApproval,
       decidingTaskId,
       errorMessage,
@@ -1439,6 +1565,7 @@ export function OrchestratorProvider({
       isRunning,
       liveAgentKeys,
       officeOverrides,
+      openClarificationModal,
       pendingTaskCount,
       problemCodes,
       resetAgentsToIdle,
@@ -1446,7 +1573,9 @@ export function OrchestratorProvider({
       scopedCatalog,
       scopedMissions,
       scopedPendingApprovals,
+      selectChatSession,
       selectedMissionId,
+      sessionId,
       submitCommand,
       toggleAgentActive,
       waitingByOfficeKey,

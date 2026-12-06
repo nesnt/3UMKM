@@ -7,6 +7,7 @@ import {
   useState,
   type TouchEvent,
 } from "react";
+import { connectWhatsAppBot } from "@/lib/orchestrator/client";
 import {
   loadSetupContextAndDraft,
   saveBusinessSetupStepCheckpoint,
@@ -521,7 +522,14 @@ export function SetupWizard({
     setIsSaving(true);
     try {
       const payload = buildPayload(waOverride);
-      await saveBusinessSetupToDatabase(payload);
+      const setupRes = await saveBusinessSetupToDatabase(payload);
+      if (waOverride?.phone_number && setupRes?.businessId) {
+        void connectWhatsAppBot(
+          setupRes.businessId,
+          waOverride.phone_number,
+          waOverride.provider
+        ).catch(() => null);
+      }
       setSavedWa(waOverride);
       clearLocalDraft(draftScopeRef.current);
       onNotify("Setup selesai! Membuka dashboard...");
@@ -1194,8 +1202,9 @@ export function SetupWizard({
             Hubungkan WhatsApp<span className="tag">Opsional</span>
           </h1>
           <p className="sub">
-            Agen bisa membalas pelanggan lewat WhatsApp bisnismu. Kamu bisa
-            melewati langkah ini dan menghubungkannya nanti.
+            Masukkan nomor WhatsApp pribadi/pemilik agar Bot Admin Nova langsung
+            menyapa duluan. Kamu bisa melewati langkah ini dan menghubungkannya
+            nanti di Settings.
           </p>
 
           <div className="sec">Provider</div>
@@ -1223,7 +1232,7 @@ export function SetupWizard({
 
           <div className="field" style={{ marginTop: 18 }}>
             <label className="l" htmlFor="setup-wa-number">
-              <span>Nomor WhatsApp bisnis</span>
+              <span>Nomor WhatsApp pemilik / pribadi</span>
             </label>
             <input
               ref={waInputRef}

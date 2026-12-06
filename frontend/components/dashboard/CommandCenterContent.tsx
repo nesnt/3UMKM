@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   resolveOrchestratorAssetUrl,
   type MissionStepStatus,
@@ -40,9 +40,29 @@ function getStepBadgeMeta(status: MissionStepStatus): {
       return { label: "Selesai", tone: "done" };
     case "awaiting_approval":
       return { label: "Perlu Persetujuan", tone: "warn" };
+    case "needs_clarification":
+      return { label: "Perlu Kelengkapan", tone: "warn" };
+    case "rejected":
+      return { label: "Ditolak", tone: "fail" };
     case "failed":
       return { label: "Gagal", tone: "fail" };
   }
+}
+
+function humanizeAgentText(text: string): string {
+  return text
+    .replace(/\bcreate_product\b/gi, "tambah produk baru")
+    .replace(/\bupdate_product\b/gi, "ubah produk")
+    .replace(/\bdelete_product\b/gi, "hapus produk")
+    .replace(/\badjust_stock\b/gi, "penyesuaian stok")
+    .replace(/\bupdate_stock\b/gi, "perubahan stok")
+    .replace(/\bset_stock\b/gi, "atur ulang stok")
+    .replace(/\bINCOME\b/g, "pemasukan")
+    .replace(/\bEXPENSE\b/g, "pengeluaran")
+    .replace(/`?(?:analis_agent|gudang_agent|kasir_agent|akuntan_agent|promo_agent|copywriter_agent|balas_chat_agent)`?/gi, "agen terkait")
+    .replace(/\s*\(\/assets\/[^)]+\)/g, "")
+    .replace(/\s*\(Status:\s*(?:completed|awaiting_approval|needs_clarification)\)/gi, "")
+    .replace(/\b(?:awaiting_approval|needs_clarification)\b/gi, "menunggu konfirmasi");
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -163,6 +183,9 @@ export function CommandCenterContent() {
     missions,
     liveAgentKeys,
     orchestratorUrl,
+    chatSessions,
+    activeSessionId,
+    selectChatSession,
     submitCommand,
     decideApproval,
     resetAgentsToIdle,
@@ -172,24 +195,36 @@ export function CommandCenterContent() {
 
   const [messageInput, setMessageInput] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [histOpen, setHistOpen] = useState(false);
+  const [histSearch, setHistSearch] = useState("");
+  const feedRef = useRef<HTMLDivElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Order messages oldest -> newest like a standard chat conversation
   const chatTurns = useMemo(() => [...missions].reverse(), [missions]);
 
-  // Auto-scroll to newest message when messages, running state, or approvals change
-  useEffect(() => {
-    const endEl = feedEndRef.current;
-    if (!endEl) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endEl.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "end",
+  const scrollToBottom = useCallback(() => {
+    requestAnimationFrame(() => {
+      const feedEl = feedRef.current;
+      if (feedEl) {
+        const reduced =
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        feedEl.scrollTo({
+          top: feedEl.scrollHeight,
+          behavior: reduced ? "auto" : "smooth",
+        });
+        return;
+      }
+      feedEndRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
     });
-  }, [chatTurns.length, isRunning, pendingApprovals.length]);
+  }, []);
+
+  // Auto-scroll to newest message when messages, replies, running state, or approvals change
+  useEffect(() => {
+    scrollToBottom();
+  }, [chatTurns, isRunning, pendingApprovals.length, scrollToBottom]);
 
   const adjustTextareaHeight = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
@@ -204,8 +239,11 @@ export function CommandCenterContent() {
     setMessageInput("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
+      textareaRef.current.focus();
     }
+    scrollToBottom();
     await submitCommand(trimmed);
+    scrollToBottom();
   };
 
   const handleCopy = async (id: string, text: string) => {
@@ -279,6 +317,18 @@ export function CommandCenterContent() {
               Reset 3D
             </button>
           )}
+          <button
+            type="button"
+            className="cc-btn"
+            aria-haspopup="dialog"
+            onClick={() => setHistOpen(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10 6V10L12.8 11.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Riwayat</span>
+          </button>
           <Link href="/dashboard" className="cc-btn">
             <svg
               width="16"
@@ -306,6 +356,7 @@ export function CommandCenterContent() {
 
       {/* Scrollable Chat Thread */}
       <div
+        ref={feedRef}
         className="cc-chat-feed"
         role="log"
         aria-live="polite"
@@ -482,7 +533,7 @@ export function CommandCenterContent() {
                         </p>
                       ) : (
                         <>
-                          <ChatMarkdown content={turn.finalReply} />
+                          <ChatMarkdown content={humanizeAgentText(turn.finalReply)} />
                           {turn.errorMessage === "NO_ACTIVE_AGENT" && (
                             <div style={{ marginTop: "0.75rem" }}>
                               <Link
@@ -533,7 +584,7 @@ export function CommandCenterContent() {
                                         </span>
                                       </div>
                                       {(st.summary || st.instruction) && (
-                                        <p>{st.summary || st.instruction}</p>
+                                        <p>{humanizeAgentText(st.summary || st.instruction)}</p>
                                       )}
                                     </div>
                                   );
@@ -587,7 +638,7 @@ export function CommandCenterContent() {
                 <div key={item.task_id} className="cc-approval-item">
                   <div className="cc-approval-text">
                     <strong>{item.agent_name}</strong>
-                    <p>{item.summary}</p>
+                    <p>{humanizeAgentText(item.summary)}</p>
                   </div>
                   <div className="cc-approval-btns">
                     <button
@@ -675,6 +726,96 @@ export function CommandCenterContent() {
           </button>
         </div>
       </form>
+
+      {histOpen && (
+        <div
+          className="hist-scrim is-open"
+          onClick={() => setHistOpen(false)}
+        />
+      )}
+      <aside
+        className={`hist ${histOpen ? "is-open" : ""}`}
+        role="dialog"
+        aria-label="Riwayat chat 4 hari terakhir"
+        aria-hidden={!histOpen}
+      >
+        <div className="hist-head">
+          <h2>Riwayat chat (4 hari terakhir)</h2>
+          <button
+            type="button"
+            className="cc-btn"
+            aria-label="Tutup riwayat"
+            onClick={() => setHistOpen(false)}
+          >
+            Tutup
+          </button>
+        </div>
+        <div className="hist-tools">
+          <input
+            type="search"
+            className="hist-search"
+            placeholder="Cari percakapan…"
+            aria-label="Cari percakapan"
+            value={histSearch}
+            onChange={(e) => setHistSearch(e.target.value)}
+          />
+        </div>
+        <div className="hist-list">
+          {(() => {
+            const q = histSearch.trim().toLowerCase();
+            const filtered = q
+              ? chatSessions.filter(
+                  (s) =>
+                    s.title.toLowerCase().includes(q) ||
+                    s.turns.some(
+                      (t) =>
+                        t.command.toLowerCase().includes(q) ||
+                        t.finalReply.toLowerCase().includes(q)
+                    )
+                )
+              : chatSessions;
+
+            if (filtered.length === 0) {
+              return (
+                <p className="hist-empty">
+                  {q
+                    ? "Tidak ada percakapan yang cocok."
+                    : "Belum ada riwayat percakapan dalam 4 hari terakhir."}
+                </p>
+              );
+            }
+
+            return filtered.map((sess) => {
+              const dateLabel = new Date(sess.createdAt).toLocaleString(
+                "id-ID",
+                {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }
+              );
+              const isActive = sess.id === activeSessionId;
+              return (
+                <button
+                  key={sess.id}
+                  type="button"
+                  className={`hist-item ${isActive ? "is-active" : ""}`}
+                  onClick={() => {
+                    selectChatSession(sess.id);
+                    setHistOpen(false);
+                  }}
+                >
+                  <strong className="hist-item-title">{sess.title}</strong>
+                  <span className="hist-item-meta">
+                    {sess.channel === "whatsapp" ? "WhatsApp" : "Web"} · {dateLabel} · {sess.messageCount} pesan
+                  </span>
+                </button>
+              );
+            });
+          })()}
+        </div>
+      </aside>
     </div>
   );
 }

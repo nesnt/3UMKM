@@ -278,7 +278,12 @@ export async function POST(request: Request) {
       const waProvider = ALLOWED_PROVIDERS.has(payload.whatsapp.provider)
         ? payload.whatsapp.provider
         : "fonnte";
-      const waNumber = payload.whatsapp.phone_number?.replace(/\D/g, "") || "";
+      let waNumber = payload.whatsapp.phone_number?.replace(/\D/g, "") || "";
+      if (waNumber.startsWith("0")) {
+        waNumber = "62" + waNumber.slice(1);
+      } else if (waNumber.startsWith("8")) {
+        waNumber = "62" + waNumber;
+      }
       if (waNumber.length < 10 || waNumber.length > 15) {
         return NextResponse.json(
           { error: "Nomor WhatsApp bisnis harus 10–15 digit angka." },

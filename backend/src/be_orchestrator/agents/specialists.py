@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -30,6 +31,46 @@ from be_orchestrator.validators import (
 from be_orchestrator.ws.event_bus import event_bus
 
 ASSETS_DIR = Path("generated_assets")
+
+TONE_GUIDANCE: dict[str, str] = {
+    "friendly": "ramah, hangat, sopan, dan mudah dipahami",
+    "casual": "santai, akrab, dan ringan seperti rekan kerja harian",
+    "formal": "profesional, ringkas, sopan, dan baku",
+}
+
+INDONESIA_TZ_OFFSETS: dict[str, int] = {
+    "Asia/Jakarta": 7,
+    "Asia/Pontianak": 7,
+    "Asia/Makassar": 8,
+    "Asia/Ujung_Pandang": 8,
+    "Asia/Jayapura": 9,
+}
+
+
+def resolve_business_tz(timezone_name: str | None) -> tzinfo:
+    tz_key = (timezone_name or "Asia/Jakarta").strip() or "Asia/Jakarta"
+    try:
+        return ZoneInfo(tz_key)
+    except Exception:
+        hours = INDONESIA_TZ_OFFSETS.get(tz_key, 7)
+        return timezone(timedelta(hours=hours))
+
+
+def describe_agent_tone(tone: str | None) -> str:
+    return TONE_GUIDANCE.get((tone or "").strip().lower(), TONE_GUIDANCE["friendly"])
+
+
+def format_business_problems_text(problems: list[dict[str, Any]] | None) -> str:
+    if not problems:
+        return ""
+    lines = []
+    for p in problems:
+        label = str(p.get("label") or p.get("code") or "").strip()
+        if not label:
+            continue
+        note = str(p.get("note") or "").strip()
+        lines.append(f"- {label}" + (f" ({note})" if note else ""))
+    return "\n".join(lines)
 
 
 _ACTION_LABELS = {
@@ -409,7 +450,7 @@ async def run_akuntan_agent(
         [
             SystemMessage(
                 content=(
-                    f"Kamu adalah Agen Akuntan UMKM profesional dengan gaya bahasa '{tone}'. "
+                    f"Kamu adalah Agen Akuntan UMKM profesional dengan gaya bahasa {describe_agent_tone(tone)}. "
                     "Susun ringkasan laporan keuangan harian dan 7 hari terakhir secara akurat "
                     "berdasarkan angka nyata dari database berikut."
                 )
@@ -791,6 +832,7 @@ async def run_analis_agent(
     tone: str,
     origin_message_id: int | None,
     repo: BusinessRepository,
+    business_problems: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     agent_id = agent_meta["id"]
     room_node = agent_meta["room_node"]
@@ -828,21 +870,25 @@ async def run_analis_agent(
     stats = _format_transactions_summary(txns)
     products_txt = _format_products_for_prompt(products)
 
+    problems_txt = format_business_problems_text(business_problems)
+    problems_block = f"\n\nPrioritas Masalah UMKM Pemilik:\n{problems_txt}" if problems_txt else ""
+
     llm = get_chat_model(temperature=0.25)
     resp = await llm.ainvoke(
         [
             SystemMessage(
                 content=(
-                    f"Kamu adalah Agen Analis Bisnis UMKM '{business_name}' dengan gaya '{tone}'. "
+                    f"Kamu adalah Agen Analis Bisnis UMKM '{business_name}' dengan gaya bahasa {describe_agent_tone(tone)}. "
                     "Analisis: (1) Perbandingan omzet 7 hari terakhir vs minggu sebelumnya, "
                     "(2) Produk bermargin tinggi atau stok berlebih yang potensial didorong promo, "
-                    "(3) Risiko kehabisan stok yang menghambat penjualan, dan (4) 3 saran taktis konkret."
+                    "(3) Risiko kehabisan stok yang menghambat penjualan, dan (4) 3 saran taktis konkret "
+                    "yang selaras dengan prioritas masalah bisnis pemilik."
                 )
             ),
             HumanMessage(
                 content=(
                     f"Instruksi: {instruction}\nPertanyaan User: {user_message}\n"
-                    f"Konteks Agent Lain: {shared_context}\n\n"
+                    f"Konteks Agent Lain: {shared_context}{problems_block}\n\n"
                     f"Omzet 7 Hari Terakhir: {_fmt_rp(stats['income_7d'])} (Minggu sebelumnya: {_fmt_rp(stats['income_prev_7d'])})\n"
                     f"Pengeluaran 7 Hari Terakhir: {_fmt_rp(stats['expense_7d'])}\n"
                     f"Data Produk & Stok:\n{products_txt}\n\n"
@@ -1050,7 +1096,7 @@ async def run_copywriter_agent(
         [
             SystemMessage(
                 content=(
-                    f"Kamu adalah Agen Copywriter kreatif untuk UMKM '{business_name}' dengan tone '{tone}'. "
+                    f"Kamu adalah Agen Copywriter kreatif untuk UMKM '{business_name}' dengan gaya bahasa {describe_agent_tone(tone)}. "
                     "Buat caption Instagram menarik, pesan broadcast WhatsApp singkat, dan teks poster utama."
                 )
             ),
@@ -1138,6 +1184,7 @@ async def run_balas_chat_agent(
     tone: str,
     origin_message_id: int | None,
     repo: BusinessRepository,
+    work_hours_note: str = "",
 ) -> dict[str, Any]:
     agent_id = agent_meta["id"]
     room_node = agent_meta["room_node"]
@@ -1173,12 +1220,13 @@ async def run_balas_chat_agent(
     products = await asyncio.to_thread(repo.get_products, business_id)
     products_txt = _format_products_for_prompt(products)
 
+    work_note_clause = f"\nStatus Jam Operasional: {work_hours_note}" if work_hours_note else ""
     llm = get_chat_model(temperature=0.3)
     resp = await llm.ainvoke(
         [
             SystemMessage(
                 content=(
-                    f"Kamu adalah Agen Customer Service '{business_info.get('name')}' dengan gaya '{tone}'. "
+                    f"Kamu adalah Agen Customer Service '{business_info.get('name')}' dengan gaya bahasa {describe_agent_tone(tone)}. "
                     "Jawab pertanyaan pelanggan secara ramah, jujur berdasarkan stok nyata (jika stok 0 katakan sedang habis "
                     "dan tawarkan alternatif yang tersedia). Jangan mengarang harga."
                 )
@@ -1186,7 +1234,7 @@ async def run_balas_chat_agent(
             HumanMessage(
                 content=(
                     f"Profil Toko: Alamat={business_info.get('address') or '-'}, Kota={business_info.get('city') or '-'}, "
-                    f"Telp={business_info.get('phone') or '-'}\n"
+                    f"Telp={business_info.get('phone') or '-'}{work_note_clause}\n"
                     f"Instruksi: {instruction}\nChat Masuk: {user_message}\n"
                     f"Konteks Tambahan: {shared_context}\n\nDaftar Produk & Ketersediaan:\n{products_txt}"
                 )

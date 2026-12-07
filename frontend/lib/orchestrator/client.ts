@@ -328,3 +328,22 @@ export async function updateReportSchedule(
   }
   return res.json();
 }
+
+export async function triggerDailyReportRun(
+  businessId: string
+): Promise<{ business_id: string; title: string; date: string }> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/reports/daily/run`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}

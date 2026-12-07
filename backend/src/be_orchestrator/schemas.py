@@ -292,3 +292,8 @@ class WhatsAppTestRequest(BaseModel):
 class ReportScheduleRequest(BaseModel):
     is_active: bool
     send_time: str | None = None
+
+
+class UpdateProblemsRequest(BaseModel):
+    problems: list[str] = Field(min_length=1)
+    other_note: str | None = None

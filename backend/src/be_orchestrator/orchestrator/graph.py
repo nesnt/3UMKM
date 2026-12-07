@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
@@ -15,6 +16,9 @@ from be_orchestrator.agents.llm import (
     get_structured_chat_model,
 )
 from be_orchestrator.agents.specialists import (
+    describe_agent_tone,
+    format_business_problems_text,
+    resolve_business_tz,
     run_akuntan_agent,
     run_analis_agent,
     run_balas_chat_agent,
@@ -45,6 +49,25 @@ def _get_repo(config: RunnableConfig) -> BusinessRepository:
     if repo is None:
         raise RuntimeError("BusinessRepository tidak ditemukan pada RunnableConfig.")
     return repo
+
+
+def _compute_work_hours_note(preferences: dict[str, Any], timezone_name: str | None) -> str:
+    work_start = str(preferences.get("work_start") or "")[:5]
+    work_end = str(preferences.get("work_end") or "")[:5]
+    if not work_start or not work_end:
+        return ""
+    now_hhmm = datetime.now(resolve_business_tz(timezone_name)).strftime("%H:%M")
+    if work_start <= work_end:
+        in_hours = work_start <= now_hhmm <= work_end
+    else:
+        in_hours = now_hhmm >= work_start or now_hhmm <= work_end
+
+    if in_hours:
+        return f"Saat ini dalam jam kerja operasional ({work_start}–{work_end})."
+    return (
+        f"Saat ini di luar jam kerja operasional ({work_start}–{work_end}, sekarang {now_hhmm}). "
+        "Berikan balasan sopan dan infokan tindak lanjut pada jam operasional bila relevan."
+    )
 
 
 def _build_shared_context(step_results: list[dict[str, Any]]) -> str:
@@ -114,8 +137,10 @@ async def manager_planner_node(
         "9. Jika `Riwayat Percakapan Sesi Ini` sudah ada, JANGAN menyapa ulang dari awal pada `direct_reply_if_no_agent`."
     )
     history_block = state.get("chat_history") or "(Belum ada riwayat percakapan sebelumnya)"
+    problems_txt = format_business_problems_text(state.get("business_problems"))
+    problems_line = f"\nFokus Prioritas Masalah Usaha:\n{problems_txt}" if problems_txt else ""
     user_prompt = (
-        f"Usaha: {state['business_info'].get('name')}\n"
+        f"Usaha: {state['business_info'].get('name')}{problems_line}\n"
         f"Lampiran Foto Nota: {'ADA (wajib libatkan kasir_agent bila aktif)' if has_image else 'TIDAK ADA'}\n\n"
         f"Riwayat Percakapan Sesi Ini:\n{history_block}\n\n"
         f"Pesan Terbaru User: {state['user_message']}"
@@ -293,6 +318,7 @@ def _make_specialist_node(agent_code: str):
                 tone=tone,
                 origin_message_id=state.get("origin_message_id"),
                 repo=repo,
+                business_problems=state.get("business_problems"),
             )
         elif agent_code == "promo_agent":
             res = await run_promo_agent(
@@ -331,6 +357,7 @@ def _make_specialist_node(agent_code: str):
                 tone=tone,
                 origin_message_id=state.get("origin_message_id"),
                 repo=repo,
+                work_hours_note=state.get("work_hours_note", ""),
             )
 
         step_record = {
@@ -396,12 +423,21 @@ async def synthesizer_node(
     else:
         shared_ctx = _build_shared_context(results)
         history_block = state.get("chat_history") or "(Percakapan baru)"
+        work_note = state.get("work_hours_note", "")
+        problems_txt = format_business_problems_text(state.get("business_problems"))
+        extra_context = ""
+        if problems_txt:
+            extra_context += f"\n\nPrioritas Masalah UMKM:\n{problems_txt}"
+        if work_note:
+            extra_context += f"\n{work_note}"
+
         llm = get_chat_model(temperature=0.25)
         resp = await llm.ainvoke(
             [
                 SystemMessage(
                     content=(
-                        f"Kamu adalah Bima, Manager AI untuk usaha '{state['business_info'].get('name')}' dengan gaya bahasa '{tone}'. "
+                        f"Kamu adalah Bima, Manager AI untuk usaha '{state['business_info'].get('name')}' "
+                        f"dengan gaya bahasa {describe_agent_tone(tone)}. "
                         "Rangkum hasil kerja tim agent di bawah ini secara AKURAT sesuai fakta `Status` dan `Ringkasan` tiap langkah:\n"
                         "- Jika Status langkah adalah `completed`, sampaikan bahwa perubahan/pencatatan SUDAH berhasil disimpan ke sistem.\n"
                         "- Jika Status langkah adalah `awaiting_approval`, JANGAN mengklaim data sudah tersimpan; jelaskan bahwa draf sudah siap dan menunggu pemilik menekan tombol Setujui.\n"
@@ -416,7 +452,7 @@ async def synthesizer_node(
                 ),
                 HumanMessage(
                     content=(
-                        f"Riwayat Percakapan Sebelumnya:\n{history_block}\n\n"
+                        f"Riwayat Percakapan Sebelumnya:\n{history_block}{extra_context}\n\n"
                         f"Pesan Terbaru User: {state['user_message']}\n\n"
                         f"Hasil Kerja Tim Agent:\n{shared_ctx}"
                     )
@@ -514,13 +550,20 @@ async def run_orchestration(
     )
 
     active_map = {a["code"]: a for a in ctx["active_agents"]}
+    preferences = ctx.get("preferences") or {}
+    biz_problems = ctx.get("problems") or []
+    work_hours_note = _compute_work_hours_note(
+        preferences, ctx["business"].get("timezone")
+    )
 
     initial_state: OrchestratorState = {
         "run_id": run_id,
         "business_id": business_id,
         "session_id": ensured_session_id,
         "business_info": ctx["business"],
-        "preferences": ctx["preferences"],
+        "preferences": preferences,
+        "business_problems": biz_problems,
+        "work_hours_note": work_hours_note,
         "active_agents": active_map,
         "user_message": message,
         "chat_history": chat_history_str,

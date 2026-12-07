@@ -1,0 +1,460 @@
+/* Arsip Module Styles — Nova Obsidian Glass */
+.arsip-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.arsip-toolbar-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.arsip-segmented-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.arsip-date-sort-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.arsip-date-input {
+  height: 36px;
+  width: auto;
+  min-width: 150px;
+  padding: 0 0.75rem;
+  color-scheme: dark;
+}
+
+.arsip-sort-select {
+  height: 36px;
+  width: auto;
+  min-width: 155px;
+  padding: 0 0.75rem;
+}
+
+.arsip-clear-date-btn {
+  height: 36px;
+  padding: 0 0.72rem;
+}
+
+.arsip-title-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 240px;
+  max-width: 440px;
+}
+
+.arsip-type-glyph {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-glass);
+  background-color: var(--glass-control);
+  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.arsip-title-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.arsip-item-title {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.arsip-item-snippet {
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.arsip-agent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.arsip-agent-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.arsip-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.arsip-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.arsip-icon-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.row-action-btn.is-danger {
+  color: var(--status-fail-ink);
+  border-color: var(--status-fail-border);
+  background-color: var(--status-fail-bg);
+}
+
+.row-action-btn.is-danger:hover {
+  background-color: var(--status-fail-bg-hover);
+}
+
+/* Mobile List View (replaces wide horizontal table on narrow viewports) */
+.arsip-mobile-list {
+  display: none;
+  flex-direction: column;
+  border-top: 1px solid var(--border-rule);
+}
+
+.arsip-mobile-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--border-rule);
+}
+
+.arsip-mobile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.arsip-mobile-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.arsip-mobile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.arsip-mobile-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0 0.8rem;
+}
+
+/* Empty & Error States */
+.arsip-empty {
+  padding: 2.4rem 1.3rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.arsip-empty-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.arsip-empty-desc {
+  max-width: 460px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* Preview Drawer */
+.arsip-drawer-panel {
+  width: min(560px, 100vw);
+  background-color: rgba(15, 17, 24, 0.96);
+  color-scheme: dark;
+}
+
+.arsip-drawer-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.95rem;
+  border-bottom: 1px solid var(--border-rule);
+}
+
+.arsip-drawer-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.arsip-drawer-meta-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.arsip-drawer-meta-val {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.arsip-preview-image-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.arsip-preview-img {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--border-rule);
+  background-color: rgba(8, 10, 14, 0.8);
+}
+
+.arsip-preview-fallback {
+  padding: 1.25rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--border-glass);
+  text-align: center;
+  font-size: 0.81rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.arsip-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.arsip-prose-h1 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-top: 0.25rem;
+}
+
+.arsip-prose-h2 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-top: 0.35rem;
+}
+
+.arsip-prose-bullet {
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--border-glass-strong);
+}
+
+.arsip-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.4rem 1.25rem;
+  border-top: 1px solid var(--border-rule);
+  background-color: rgba(15, 17, 24, 0.98);
+}
+
+.arsip-drawer-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .arsip-table-desktop {
+    display: none;
+  }
+
+  .arsip-mobile-list {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .arsip-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .arsip-stat-strip .stat-cell {
+    padding: 0.85rem 0.9rem;
+    gap: 0.25rem;
+  }
+
+  .arsip-stat-strip .stat-cell + .stat-cell {
+    border-top: none;
+    border-left: 1px solid var(--border-rule);
+  }
+
+  .arsip-stat-strip .stat-cell:nth-child(3) {
+    border-left: none;
+  }
+
+  .arsip-stat-strip .stat-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--border-rule);
+  }
+
+  .arsip-stat-strip .stat-value {
+    font-size: 1.2rem;
+  }
+
+  .arsip-stat-strip .stat-qualifier {
+    font-size: 0.72rem;
+  }
+
+  .arsip-segmented-wrap {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .arsip-segmented-wrap .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 14px;
+    gap: 0.25rem;
+    padding: 0.28rem;
+  }
+
+  .arsip-segmented-wrap .seg-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.76rem;
+  }
+
+  .arsip-date-sort-group {
+    width: 100%;
+  }
+
+  .arsip-date-input,
+  .arsip-sort-select {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+
+  .arsip-page .panel-header {
+    padding: 0.95rem 1rem 0.8rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .arsip-page .table-toolbar {
+    gap: 0.65rem;
+  }
+
+  .arsip-page .search-field {
+    order: -1;
+  }
+
+  .arsip-page .table-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .arsip-page .filter-pill {
+    height: 30px;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  .arsip-page .table-pagination {
+    padding: 0.8rem 1rem;
+    gap: 0.6rem 0.4rem;
+  }
+
+  .arsip-page .table-page-summary,
+  .arsip-page .table-page-size {
+    font-size: 0.73rem;
+    white-space: nowrap;
+  }
+
+  .arsip-page .table-page-size {
+    gap: 0.35rem;
+  }
+
+  .arsip-page .table-page-size-select {
+    height: 30px;
+    min-width: 52px;
+    padding: 0 0.45rem;
+    font-size: 0.73rem;
+  }
+
+  .arsip-drawer-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arsip-drawer-footer {
+    padding: 0.9rem 1rem 1rem;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .arsip-drawer-footer-right {
+    width: 100%;
+  }
+
+  .arsip-drawer-footer-right .btn,
+  .arsip-drawer-footer > .btn {
+    flex: 1 1 auto;
+  }
+}

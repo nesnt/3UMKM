@@ -20,14 +20,54 @@ export type NavSectionKey =
   | "testimoni"
   | "faq";
 
-const NAV_ITEMS: { key: NavSectionKey; label: string; href: string }[] = [
-  { key: "beranda", label: "Beranda", href: "#beranda" },
-  { key: "fitur", label: "Fitur", href: "#fitur" },
-  { key: "tim-agent", label: "Tim Agent", href: "#tim-agent" },
-  { key: "workspace", label: "Workspace", href: "#workspace" },
-  { key: "cara-kerja", label: "Cara Kerja", href: "#cara-kerja" },
-  { key: "testimoni", label: "Testimoni", href: "#testimoni" },
-  { key: "faq", label: "FAQ", href: "#faq" },
+const NAV_ITEMS: {
+  key: NavSectionKey;
+  label: string;
+  desc: string;
+  href: string;
+}[] = [
+  {
+    key: "beranda",
+    label: "Beranda",
+    desc: "Kantor 3D untuk UMKM",
+    href: "#beranda",
+  },
+  {
+    key: "fitur",
+    label: "Fitur",
+    desc: "Keuangan, stok, dan tugas",
+    href: "#fitur",
+  },
+  {
+    key: "tim-agent",
+    label: "Tim Agent",
+    desc: "Pegawai AI yang siap kamu beri tugas",
+    href: "#tim-agent",
+  },
+  {
+    key: "workspace",
+    label: "Ruang Kerja",
+    desc: "Jelajahi modul kerja satu per satu",
+    href: "#workspace",
+  },
+  {
+    key: "cara-kerja",
+    label: "Cara Kerja",
+    desc: "Dari daftar sampai kantor jalan",
+    href: "#cara-kerja",
+  },
+  {
+    key: "testimoni",
+    label: "Testimoni",
+    desc: "Cerita dari pemilik usaha",
+    href: "#testimoni",
+  },
+  {
+    key: "faq",
+    label: "FAQ",
+    desc: "Jawaban sebelum kamu bertanya",
+    href: "#faq",
+  },
 ];
 
 export function Navbar() {
@@ -192,11 +232,32 @@ export function Navbar() {
     }
   };
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 760) setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [mobileOpen]);
+
   return (
     <>
       <header
-        className={`nl-navbar${isScrolled ? " is-scrolled" : ""}`}
-        id="beranda"
+        className={`nl-navbar${isScrolled ? " is-scrolled" : ""}${mobileOpen ? " is-menu-open" : ""}`}
       >
         <div className="nl-container nl-navbar-inner">
           <a href="#beranda" className="nl-brand" aria-label="Nova Beranda">
@@ -227,17 +288,105 @@ export function Navbar() {
                     href={item.href}
                     className={`nl-nav-link${activeNav === item.key ? " is-active" : ""}`}
                     aria-current={activeNav === item.key ? "page" : undefined}
-                    onClick={() => {
+                    onClick={(e) => {
                       clickLockUntilRef.current = Date.now() + 650;
                       setActiveNav(item.key);
-                      setMobileOpen(false);
+                      if (mobileOpen) {
+                        e.preventDefault();
+                        setMobileOpen(false);
+                        requestAnimationFrame(() => {
+                          requestAnimationFrame(() => {
+                            if (item.key === "beranda") {
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            } else {
+                              document
+                                .getElementById(item.key)
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }
+                          });
+                        });
+                      }
                     }}
                   >
-                    {item.label}
+                    <span className="nl-nav-link-body">
+                      <span className="nl-nav-link-text">{item.label}</span>
+                      <span className="nl-nav-link-desc">{item.desc}</span>
+                    </span>
                   </a>
                 </li>
               ))}
-              <span
+              <li className="nl-nav-mobile-only">
+                <div className="nl-nav-mobile-actions">
+                  {userSummary ? (
+                    <>
+                      <Link
+                        href="/dashboard/profile"
+                        className="nl-btn nl-btn-ghost-mobile nl-nav-mobile-link"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        Profil
+                      </Link>
+                      <Link
+                        href="/dashboard"
+                        className="nl-btn nl-btn-primary nl-nav-mobile-link"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <span>Dashboard</span>
+                        <svg
+                          className="nl-arrow-right"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M4 10H16M16 10L11 5M16 10L11 15"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        className="nl-btn nl-btn-ghost-mobile nl-nav-mobile-link"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        Masuk
+                      </Link>
+                      <Link
+                        href="/login"
+                        className="nl-btn nl-btn-primary nl-nav-mobile-link"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        <span>Mulai Gratis</span>
+                        <svg
+                          className="nl-arrow-right"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M4 10H16M16 10L11 5M16 10L11 15"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </li>
+              <li
                 className="nl-nav-indicator"
                 aria-hidden="true"
                 style={{
@@ -350,23 +499,24 @@ export function Navbar() {
             <button
               type="button"
               className="nl-nav-toggle"
-              aria-label="Buka menu navigasi"
+              aria-controls="navLinks"
+              aria-label={
+                mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
+              }
               aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen((prev) => !prev)}
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setMobileOpen((prev) => !prev);
+              }}
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <line x1="4" y1="7" x2="20" y2="7" />
-                <line x1="4" y1="12" x2="20" y2="12" />
-                <line x1="4" y1="17" x2="20" y2="17" />
-              </svg>
+              <span className="nl-nav-toggle-label" aria-hidden="true">
+                <span>Menu</span>
+                <span>Tutup</span>
+              </span>
+              <span className="nl-nav-toggle-lines" aria-hidden="true">
+                <span />
+                <span />
+              </span>
             </button>
           </div>
         </div>

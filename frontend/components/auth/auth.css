@@ -2016,18 +2016,23 @@
     display: contents;
   }
 
-  .nova-auth-root .foot .btn-ghost {
-    min-height: 52px;
-    padding: 13px 20px;
-    font-size: 0.9rem;
-    flex-shrink: 0;
+  .nova-auth-root .foot .btn-ghost,
+  .nova-auth-root .foot .btn-primary {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 50px;
+    min-height: 50px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: clamp(0.78rem, 3.4vw, 0.9rem);
+    white-space: nowrap;
   }
 
-  .nova-auth-root .foot .btn-primary {
-    flex: 1;
-    min-height: 52px;
-    padding: 14px 22px;
-    font-size: 0.96rem;
+  .nova-auth-root .foot .btn-ghost .arrow,
+  .nova-auth-root .foot .btn-primary .arrow {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
 
   .nova-auth-root .skip {

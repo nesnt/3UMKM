@@ -439,6 +439,8 @@ export function AgentSpotlight3D({
     targetColor: THREE.Color;
     enterProgress: number;
     enterSpinOffset: number;
+    resetToFront: boolean;
+    lastEnterTime: number;
   }>({
     turntable: null,
     pedestalRing: null,
@@ -447,8 +449,10 @@ export function AgentSpotlight3D({
     agentKey,
     disposables: [],
     targetColor: new THREE.Color(color || "#10b981"),
-    enterProgress: 1,
-    enterSpinOffset: 0,
+    enterProgress: 0,
+    enterSpinOffset: 0.85,
+    resetToFront: true,
+    lastEnterTime: 0,
   });
 
   // Rebuild 3D character mesh + role props cleanly inside 1 WebGL context
@@ -490,7 +494,8 @@ export function AgentSpotlight3D({
     state.agentKey = agentKey;
     state.targetColor.set(resolvedColor);
     state.enterProgress = 0;
-    state.enterSpinOffset = 0.6;
+    state.enterSpinOffset = 0.85;
+    state.resetToFront = true;
   }, [agentKey, color, tampilan]);
 
   useEffect(() => {
@@ -596,7 +601,7 @@ export function AgentSpotlight3D({
     scene.add(pedestalRing);
 
     const turntable = new THREE.Group();
-    const REST_YAW = -0.18;
+    const REST_YAW = 0;
     turntable.rotation.y = REST_YAW;
     scene.add(turntable);
 
@@ -724,9 +729,19 @@ export function AgentSpotlight3D({
       const t = clock.getElapsedTime();
       const now = performance.now();
 
-      if (!dragging && !reduceMotion && now - lastInteractionTime > 2600) {
-        targetYaw += 0.004;
+      if (stateRef.resetToFront) {
+        targetYaw = REST_YAW;
+        currentYaw = REST_YAW;
+        stateRef.lastEnterTime = now;
+        stateRef.resetToFront = false;
       }
+
+      // Keep character facing front with a gentle showcase sway when idle;
+      // user can drag anytime for full 360° inspection.
+      const idleSway =
+        !dragging && !reduceMotion && now - lastInteractionTime > 2600 && now - stateRef.lastEnterTime > 1200
+          ? Math.sin((now - stateRef.lastEnterTime - 1200) * 0.0012) * 0.14
+          : 0;
 
       // Smoothly transition camera angle: dramatic low-angle throne framing for Bima vs studio framing for specialists
       const wantPos =
@@ -752,7 +767,7 @@ export function AgentSpotlight3D({
       turntable.scale.setScalar(scale);
       turntable.position.y = reduceMotion ? 0 : -0.12 * (1 - ease);
 
-      currentYaw += (targetYaw - currentYaw) * 0.14;
+      currentYaw += (targetYaw + idleSway - currentYaw) * 0.14;
       turntable.rotation.y =
         currentYaw + (reduceMotion ? 0 : stateRef.enterSpinOffset);
 
@@ -792,7 +807,14 @@ export function AgentSpotlight3D({
 
     const io = new IntersectionObserver(
       (entries) => {
-        visible = entries[0]?.isIntersecting ?? false;
+        const nextVisible = entries[0]?.isIntersecting ?? false;
+        const becameVisible = !visible && nextVisible;
+        visible = nextVisible;
+        if (becameVisible) {
+          stateRef.resetToFront = true;
+          stateRef.enterProgress = 0;
+          stateRef.enterSpinOffset = 0.85;
+        }
         cancelAnimationFrame(rafId);
         if (visible && !reduceMotion) {
           loop();

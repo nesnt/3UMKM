@@ -2218,54 +2218,125 @@ dialog.glass-dialog::backdrop {
 
 .welcome-agents {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .welcome-agent {
-  padding: 14px;
+  padding: 12px 13px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background-color: #15161a;
   background: rgba(21, 22, 26, 0.72);
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 12px;
   text-align: left;
+  min-width: 0;
+}
+
+.welcome-agent-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(155deg, var(--c1, #3b82f6), var(--c2, #1e3a8a));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.welcome-agent-avatar > img,
+.welcome-agent-avatar > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.welcome-agent-avatar .ka-avatar-skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: welcomeAvatarShimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes welcomeAvatarShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.welcome-agent-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .welcome-agent-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
+.welcome-agent-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  min-width: 0;
+}
+
+.welcome-agent-title b {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
 .welcome-agent-role {
-  font-size: 0.73rem;
-  color: #b0b4c0;
-  font-weight: 600;
+  font-size: 0.72rem;
+  color: #a6abb9;
+  font-weight: 500;
 }
 
 .welcome-agent-live {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.73rem;
+  font-size: 0.71rem;
   font-weight: 700;
   color: var(--status-live-ink);
+  flex-shrink: 0;
+  padding-top: 2px;
 }
 
 .welcome-agent-live .dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--status-live-ink);
 }
 
-.welcome-agent b {
-  font-size: 0.9rem;
-  color: var(--ink-primary);
+.welcome-agent-task {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
 }
 
 .welcome-kv {
@@ -2365,22 +2436,16 @@ dialog.glass-dialog::backdrop {
 
   .welcome-agents {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 9px;
   }
 
   .welcome-agent {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 13px 15px;
+    padding: 12px 13px;
   }
 
-  .welcome-agent-top {
-    order: 2;
-  }
-
-  .welcome-agent-role {
-    display: none;
+  .welcome-agent-avatar {
+    width: 46px;
+    height: 46px;
   }
 
   .welcome-modal-foot {

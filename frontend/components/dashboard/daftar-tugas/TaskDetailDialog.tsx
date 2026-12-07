@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AgentAvatar } from "../katalog-agent/AgentAvatar";
 import type { CatalogAgentDefinition } from "../katalog-agent/types";
 import {
@@ -18,6 +18,158 @@ interface TaskDetailDialogProps {
   onDecide: (taskId: string, decision: "approve" | "reject") => void;
 }
 
+const HIDDEN_SUMMARY_KEYS = new Set([
+  "intent",
+  "execution_result",
+  "tool_calls",
+  "raw_response",
+  "run_id",
+  "task_id",
+  "agent_id",
+  "agent_code",
+  "business_id",
+  "session_id",
+]);
+
+const PAYLOAD_KEY_LABELS: Record<string, string> = {
+  type: "Jenis",
+  txn_type: "Jenis Transaksi",
+  amount: "Nominal",
+  total: "Total",
+  price: "Harga",
+  unit_price: "Harga Satuan",
+  sell_price: "Harga Jual",
+  cost_price: "Harga Modal",
+  category: "Kategori",
+  category_name: "Kategori",
+  description: "Keterangan",
+  summary: "Ringkasan",
+  note: "Catatan",
+  notes: "Catatan",
+  reason: "Alasan",
+  title: "Judul",
+  name: "Nama",
+  product_name: "Nama Produk",
+  item_name: "Nama Barang",
+  sku: "Kode Barang",
+  quantity: "Jumlah",
+  qty: "Jumlah",
+  stock: "Stok",
+  min_stock: "Batas Minimum Stok",
+  unit: "Satuan",
+  transaction_date: "Tanggal Transaksi",
+  date: "Tanggal",
+  due_date: "Jatuh Tempo",
+  customer_name: "Pelanggan",
+  supplier_name: "Pemasok",
+  platform: "Platform",
+  channel: "Saluran",
+  caption: "Teks Konten",
+  message: "Pesan",
+  reply: "Balasan",
+  items: "Daftar Barang",
+  mutations: "Perubahan Data",
+  stock_mutations: "Perubahan Stok",
+  created: "Ditambahkan",
+  updated: "Diperbarui",
+  deleted: "Dihapus",
+  skipped: "Dilewati",
+  needs_restock: "Perlu Tambah Stok",
+  restock_items: "Barang Perlu Restok",
+  status: "Status",
+};
+
+const VALUE_TRANSLATIONS: Record<string, string> = {
+  income: "Pemasukan",
+  expense: "Pengeluaran",
+  goods: "Produk (Barang)",
+  service: "Jasa (Layanan)",
+  direct_mutation: "Pembaruan Data Langsung",
+  query: "Pemeriksaan Data",
+  analysis: "Analisis Bisnis",
+  approval: "Menunggu Persetujuan",
+  create: "Tambah Data",
+  update: "Ubah Data",
+  delete: "Hapus Data",
+  completed: "Selesai",
+  failed: "Gagal",
+  pending: "Menunggu",
+};
+
+const CURRENCY_KEYS = new Set([
+  "amount",
+  "total",
+  "price",
+  "unit_price",
+  "sell_price",
+  "cost_price",
+  "subtotal",
+]);
+
+function formatPayloadLabel(key: string): string {
+  if (PAYLOAD_KEY_LABELS[key]) return PAYLOAD_KEY_LABELS[key];
+  return key
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatRupiah(value: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function isEmptyValue(value: unknown): boolean {
+  if (value === null || value === undefined || value === "") return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).every(isEmptyValue);
+  }
+  return false;
+}
+
+function formatPayloadValue(key: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Ya" : "Tidak";
+  if (typeof value === "number") {
+    if (CURRENCY_KEYS.has(key)) return formatRupiah(value);
+    return new Intl.NumberFormat("id-ID").format(value);
+  }
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return VALUE_TRANSLATIONS[normalized] ?? value;
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "Tidak ada";
+    return value
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const rec = item as Record<string, unknown>;
+          const label = rec.name ?? rec.product_name ?? rec.title ?? "Barang";
+          const qty = rec.qty ?? rec.quantity;
+          const unit = rec.unit ? ` ${String(rec.unit)}` : "";
+          return qty !== undefined
+            ? `${String(label)} (${String(qty)}${unit})`
+            : String(label);
+        }
+        return String(item);
+      })
+      .join(", ");
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).filter(
+      ([, v]) => !isEmptyValue(v)
+    );
+    if (entries.length === 0) return "Tidak ada";
+    return entries
+      .map(([k, v]) => `${formatPayloadLabel(k)}: ${formatPayloadValue(k, v)}`)
+      .join(" · ");
+  }
+  return String(value);
+}
+
 export function TaskDetailDialog({
   task,
   agentDef,
@@ -26,6 +178,7 @@ export function TaskDetailDialog({
   onDecide,
 }: TaskDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const [showRawJson, setShowRawJson] = useState(false);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -61,6 +214,17 @@ export function TaskDetailDialog({
     };
   }, [task]);
 
+  const payloadEntries = useMemo(() => {
+    if (!task?.payload) return [];
+    return Object.entries(task.payload).filter(
+      ([k, v]) => !HIDDEN_SUMMARY_KEYS.has(k) && !isEmptyValue(v)
+    );
+  }, [task]);
+
+  const hasRawPayload = Boolean(
+    task?.payload && Object.keys(task.payload).length > 0
+  );
+
   const colors: [string, string] = agentDef?.warna ?? ["#3b82f6", "#1e3a8a"];
 
   return (
@@ -70,10 +234,14 @@ export function TaskDetailDialog({
       aria-labelledby="dt-dialog-title"
       onCancel={(e) => {
         e.preventDefault();
+        setShowRawJson(false);
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === dialogRef.current) {
+          setShowRawJson(false);
+          onClose();
+        }
       }}
     >
       {task && (
@@ -113,7 +281,10 @@ export function TaskDetailDialog({
               type="button"
               className="dt-dialog-close"
               aria-label="Tutup detail tugas"
-              onClick={onClose}
+              onClick={() => {
+                setShowRawJson(false);
+                onClose();
+              }}
             >
               <svg
                 width="16"
@@ -163,17 +334,44 @@ export function TaskDetailDialog({
 
           {task.errorMessage && (
             <div className="dt-dialog-section">
-              <h3>Catatan Error</h3>
+              <h3>Catatan Kendala</h3>
               <p className="dt-task-error">{task.errorMessage}</p>
             </div>
           )}
 
-          {task.payload && Object.keys(task.payload).length > 0 && (
+          {(payloadEntries.length > 0 || hasRawPayload) && (
             <div className="dt-dialog-section">
-              <h3>Detail Parameter Tugas</h3>
-              <pre className="dt-dialog-pre">
-                {JSON.stringify(task.payload, null, 2)}
-              </pre>
+              <div className="dt-dialog-section-head">
+                <h3>Rincian Data Tugas</h3>
+                {hasRawPayload && (
+                  <button
+                    type="button"
+                    className="dt-tech-toggle"
+                    onClick={() => setShowRawJson((prev) => !prev)}
+                  >
+                    {showRawJson ? "Tampilan ringkas" : "Lihat detail teknis"}
+                  </button>
+                )}
+              </div>
+
+              {showRawJson ? (
+                <pre className="dt-dialog-pre">
+                  {JSON.stringify(task.payload, null, 2)}
+                </pre>
+              ) : payloadEntries.length > 0 ? (
+                <dl className="dt-payload-list">
+                  {payloadEntries.map(([key, value]) => (
+                    <div key={key} className="dt-payload-row">
+                      <dt>{formatPayloadLabel(key)}</dt>
+                      <dd>{formatPayloadValue(key, value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}>
+                  Tidak ada rincian tambahan.
+                </p>
+              )}
             </div>
           )}
 
@@ -198,7 +396,14 @@ export function TaskDetailDialog({
                 </button>
               </>
             )}
-            <button type="button" className="btn btn-glass" onClick={onClose}>
+            <button
+              type="button"
+              className="btn btn-glass"
+              onClick={() => {
+                setShowRawJson(false);
+                onClose();
+              }}
+            >
               Tutup
             </button>
           </div>

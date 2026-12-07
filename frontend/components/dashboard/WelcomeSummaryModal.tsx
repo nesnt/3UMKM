@@ -13,6 +13,7 @@ import {
   CATALOG_AGENTS,
   getInitialActiveCodesForProblems,
 } from "./katalog-agent/agentCatalog";
+import { AgentAvatar } from "./katalog-agent/AgentAvatar";
 
 const TZ_LABELS: Record<string, string> = {
   "Asia/Jakarta": "WIB",
@@ -230,16 +231,33 @@ export function WelcomeSummaryModal() {
               <div className="welcome-agents">
                 {activeAgents.map((agent) => (
                   <div key={agent.id} className="welcome-agent">
-                    <div className="welcome-agent-top">
-                      <span className="welcome-agent-role">
-                        {agent.kategori}
-                      </span>
-                      <span className="welcome-agent-live">
-                        <i className="dot" />
-                        Aktif
-                      </span>
+                    <div
+                      className="welcome-agent-avatar"
+                      style={
+                        {
+                          "--c1": agent.warna[0],
+                          "--c2": agent.warna[1],
+                        } as React.CSSProperties
+                      }
+                    >
+                      <AgentAvatar spec={agent.avatar} agentId={agent.id} />
                     </div>
-                    <b>{agent.nama}</b>
+
+                    <div className="welcome-agent-info">
+                      <div className="welcome-agent-top">
+                        <div className="welcome-agent-title">
+                          <b>{agent.nama}</b>
+                          <span className="welcome-agent-role">
+                            {agent.kategori}
+                          </span>
+                        </div>
+                        <span className="welcome-agent-live">
+                          <i className="dot" />
+                          Aktif
+                        </span>
+                      </div>
+                      <p className="welcome-agent-task">{agent.ringkas}</p>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -65,16 +65,16 @@ const TIM_AGENT_GROUPS: {
     agents: [
       {
         id: "pemimpin",
-        badgeCode: "CMD-00",
+        badgeCode: "CMD 00",
         category: "pimpinan",
         divisionLabel: "Agent Pemimpin",
         roomLabel: "Ruang Eksekutif",
-        name: "Bima (Agent Manager)",
+        name: "Bima (Manajer AI)",
         roleTitle: "Kepala Kantor & Orkestrator Tim",
         color: KATALOG_TAMPILAN.pemimpin.warna,
         task: "Menerima perintahmu di Command Center, memecahnya menjadi rencana kerja, dan mengerahkan agent yang tepat secara aman.",
         samplePrompt: "Catat penjualan 5 kopi hari ini, lalu cek stok yang menipis.",
-        skills: ["Orkestrasi AI", "Kontrol Akses", "Persetujuan Owner"],
+        skills: ["Orkestrasi AI", "Kontrol Akses", "Persetujuan Pemilik"],
       },
     ],
   },
@@ -85,7 +85,7 @@ const TIM_AGENT_GROUPS: {
     agents: [
       {
         id: "kasir",
-        badgeCode: "FIN-01",
+        badgeCode: "FIN 01",
         category: "keuangan",
         divisionLabel: "Divisi Keuangan",
         roomLabel: "Ruang Keuangan",
@@ -98,7 +98,7 @@ const TIM_AGENT_GROUPS: {
       },
       {
         id: "akuntan",
-        badgeCode: "FIN-02",
+        badgeCode: "FIN 02",
         category: "keuangan",
         divisionLabel: "Divisi Keuangan",
         roomLabel: "Ruang Keuangan",
@@ -118,7 +118,7 @@ const TIM_AGENT_GROUPS: {
     agents: [
       {
         id: "copywriter",
-        badgeCode: "MKT-01",
+        badgeCode: "MKT 01",
         category: "pemasaran",
         divisionLabel: "Divisi Pemasaran",
         roomLabel: "Ruang Pemasaran",
@@ -131,7 +131,7 @@ const TIM_AGENT_GROUPS: {
       },
       {
         id: "promo",
-        badgeCode: "MKT-02",
+        badgeCode: "MKT 02",
         category: "pemasaran",
         divisionLabel: "Divisi Pemasaran",
         roomLabel: "Ruang Pemasaran",
@@ -144,7 +144,7 @@ const TIM_AGENT_GROUPS: {
       },
       {
         id: "balas_chat",
-        badgeCode: "SRV-01",
+        badgeCode: "SRV 01",
         category: "pemasaran",
         divisionLabel: "Divisi Pemasaran",
         roomLabel: "Ruang Layanan",
@@ -152,7 +152,7 @@ const TIM_AGENT_GROUPS: {
         roleTitle: "Asisten Layanan Pelanggan",
         color: KATALOG_TAMPILAN.balas_chat.warna,
         task: "Menyusun balasan sopan dan akurat untuk pertanyaan pelanggan berdasarkan harga dan ketersediaan stok nyata.",
-        samplePrompt: "Buatkan balasan chat pelanggan yang nanya harga & stok ready.",
+        samplePrompt: "Buatkan balasan chat pelanggan yang nanya harga & stok tersedia.",
         skills: ["Cek Harga", "Cek Stok", "Balasan Ramah"],
       },
     ],
@@ -164,7 +164,7 @@ const TIM_AGENT_GROUPS: {
     agents: [
       {
         id: "gudang",
-        badgeCode: "OPS-01",
+        badgeCode: "OPS 01",
         category: "operasional",
         divisionLabel: "Divisi Operasional",
         roomLabel: "Ruang Operasional",
@@ -177,7 +177,7 @@ const TIM_AGENT_GROUPS: {
       },
       {
         id: "analis",
-        badgeCode: "ANL-01",
+        badgeCode: "ANL 01",
         category: "operasional",
         divisionLabel: "Divisi Analisis",
         roomLabel: "Ruang Analisis",
@@ -220,7 +220,7 @@ const WORKSPACE_MODULES: Record<
     tabLabel: "Kantor 3D",
     titleLine1: "Kendali Penuh Bisnis",
     titleLine2: "dalam Satu Layar 3D",
-    desc: "Pantau seluruh divisi usahamu secara visual tanpa berpindah-pindah banyak aplikasi. Setiap meja di kantor 3D terhubung langsung dengan modul kerja dan agent AI yang sedang bertugas.",
+    desc: "Pantau seluruh divisi usahamu secara visual tanpa harus berpindah banyak aplikasi. Setiap meja di kantor 3D terhubung langsung dengan modul kerja dan agent AI yang sedang bertugas.",
     checks: [
       "Ringan dibuka langsung di browser laptop maupun HP",
       "Navigasi cepat antar modul keuangan, stok, dan tugas",
@@ -233,7 +233,7 @@ const WORKSPACE_MODULES: Record<
     tabLabel: "AI Agent",
     titleLine1: "Delegasikan Tugas Harian",
     titleLine2: "ke Tim Agent AI",
-    desc: "Pilih asisten AI dari katalog sesuai kebutuhan usahamu — mulai dari bantu rekap transaksi, susun materi promosi, hingga pantau stok harian tanpa menambah beban tim.",
+    desc: "Pilih asisten AI dari katalog sesuai kebutuhan usahamu, mulai dari bantu rekap transaksi, susun materi promosi, hingga pantau stok harian tanpa menambah beban tim.",
     checks: [
       "Katalog agent siap pakai untuk berbagai divisi operasional UMKM",
       "Terhubung langsung dengan Command Center & persetujuan Anda",
@@ -279,66 +279,108 @@ interface Testimonial {
 
 const TESTIMONIALS_ROW_1: Testimonial[] = [
   {
-    id: "andi",
-    name: "Andi Pratama",
-    handle: "@kedaikopisenja",
+    id: "rian",
+    name: "Rian Setiawan",
+    handle: "@rianstw",
     quote:
-      "Dulu catatan kas sama stok bahan sering selisih. Di Nova, pencatatan harian dan tugas operasional langsung beres di satu tempat.",
+      "Dulu tiap malam habis tutup toko wajib lembur cek stok secara manual. Sekarang tinggal duduk tenang, Nova langsung kasih sinyal sebelum barang benar benar habis.",
     avatarVariant: 1,
   },
   {
-    id: "siti",
-    name: "Siti Nurhaliza",
-    handle: "@studionl.id",
+    id: "dwi",
+    name: "Dwi Anggraini",
+    handle: "@dwianggrn",
     quote:
-      "Pas pakai untuk bisnis jasa, kolom stok tinggal dikosongkan dan ruang kerjanya tetap rapi. Jadi fokus ke proyek dan laporan keuangan.",
+      "Awalnya kepincut sama kantor 3D, eh ternyata isinya kepakai banget! Kerasa kayak punya tim kantor lengkap untuk beresin kerjaan harian.",
     avatarVariant: 2,
   },
   {
-    id: "budi",
-    name: "Budi Santoso",
-    handle: "@lokalfashion.id",
+    id: "aldi",
+    name: "Aldi Firmansyah",
+    handle: "@aldifm_",
     quote:
-      "Kantor 3D-nya bikin mantau agent AI jadi seru dan gampang dipahami. Setiap keputusan penting selalu menunggu persetujuan saya dulu.",
+      "Pencatatan keuangannya beneran penyelamat. Nggak ada lagi drama buku kas hilang atau catatan pemasukan yang tercecer di berbagai tempat.",
     avatarVariant: 3,
+  },
+  {
+    id: "nisa",
+    name: "Nisa Rahmawati",
+    handle: "@nisarahma",
+    quote:
+      "Cukup ketik satu perintah di chat, Bima langsung gercep bagi tugas ke agent yang tepat. Nggak perlu mikir dua kali harus mulai dari mana.",
+    avatarVariant: 2,
+  },
+  {
+    id: "daffa",
+    name: "Daffa Ramadhan",
+    handle: "@daffaramd",
+    quote:
+      "Yang paling bikin tenang itu semua tugas transparan di Daftar Tugas. AI kerja cepat, tapi keputusan akhir tetap mutlak di tangan saya.",
+    avatarVariant: 1,
   },
 ];
 
 const TESTIMONIALS_ROW_2: Testimonial[] = [
   {
-    id: "rina",
-    name: "Rina Wijaya",
-    handle: "@dapursari.umkm",
+    id: "ardi",
+    name: "Ardi Saputra",
+    handle: "@ardisptr",
     quote:
-      "Tinggal foto struk belanja bahan di chat, agent Kasir langsung rapikan pemasukan dan pengeluaran tanpa harus buka spreadsheet.",
-    avatarVariant: 2,
-  },
-  {
-    id: "hendra",
-    name: "Hendra Kusuma",
-    handle: "@bengkeljaya.motor",
-    quote:
-      "Peringatan stok menipis dari Gudang membantu sekali waktu ramai servis. Sparepart cepat terpantau sebelum benar-benar habis.",
+      "Fitur kirim foto struknya gila sih, memangkas waktu rekap puluhan transaksi jadi tinggal hitungan detik saja!",
     avatarVariant: 1,
   },
   {
-    id: "maya",
-    name: "Maya Putri",
-    handle: "@cantikskincare.co",
+    id: "intan",
+    name: "Intan Permata",
+    handle: "@intanpermtaa",
     quote:
-      "Caption promo buatan Copywriter langsung tersimpan di Arsip, tinggal salin dan pakai saat jadwal posting toko tiba.",
+      "Sering buntu ide pas mau bikin konten promo produk. Sekarang agent Copywriter dan Promo langsung siapkan konsepnya, tinggal poles dikit langsung tayang.",
+    avatarVariant: 2,
+  },
+  {
+    id: "citra",
+    name: "Citra Lestari",
+    handle: "@citralstr",
+    quote:
+      "Kantor 3D bukan cuma pajangan keren, sekali lirik langsung kelihatan agent mana yang lagi kerja dan mana yang nunggu persetujuan.",
     avatarVariant: 3,
+  },
+  {
+    id: "reza",
+    name: "Reza Kurniawan",
+    handle: "@rezakurnia",
+    quote:
+      "Satu platform langsung beresin stok, keuangan, sampai promosi sekaligus. Akhirnya nggak perlu pusing buka lima aplikasi berbeda tiap hari!",
+    avatarVariant: 1,
+  },
+  {
+    id: "wulan",
+    name: "Wulan Puspita",
+    handle: "@wulanpuspita",
+    quote:
+      "Fitur Arsipnya rapi banget. Semua caption dan dokumen hasil kerja AI ngumpul di satu tempat, tinggal salin dan pakai kapan pun butuh.",
+    avatarVariant: 2,
   },
 ];
 
 const FAQ_ITEMS = [
+  {
+    question: "Nova ini website untuk apa, sih?",
+    answer:
+      "Nova adalah ruang kerja digital berbasis AI dan kantor virtual 3D yang membantu pelaku UMKM mengelola operasional harian, mulai dari mencatat keuangan, memantau stok barang, menyusun materi promosi, hingga melayani pelanggan, cukup dari satu tempat.",
+  },
+  {
+    question: "Apakah menggunakan Nova itu gratis?",
+    answer:
+      "Ya, Nova gratis untuk digunakan! Anda bisa langsung mendaftar atau mencoba akun demo tanpa biaya untuk mengaktifkan tim agent AI dan mengelola usaha lewat kantor virtual 3D.",
+  },
   {
     question: "Apakah Nova cocok untuk usaha jasa tanpa stok barang?",
     answer:
       "Ya, sangat cocok. Pada modul Produk & Stok, kolom stok boleh dikosongkan untuk usaha jasa sehingga ruang kerja tetap ringkas untuk layanan, keuangan, dan agent AI.",
   },
   {
-    question: "Apakah tampilan 3D-nya berat di laptop standar atau HP?",
+    question: "Apakah tampilan 3D berat di laptop standar atau HP?",
     answer:
       "Tidak. Kantor 3D Nova dirancang ringan berbasis web modern tanpa perlu memasang aplikasi tambahan, dan tetap nyaman dipakai dari laptop standar maupun smartphone.",
   },
@@ -419,6 +461,54 @@ function TestimonialAvatar({ variant }: { variant: 1 | 2 | 3 }) {
   );
 }
 
+function FaqAccordion() {
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  return (
+    <div className="nl-faq-list">
+      {FAQ_ITEMS.map((item, idx) => {
+        const isOpen = openFaqIndex === idx;
+        return (
+          <div
+            key={item.question}
+            className={`nl-faq-item${isOpen ? " is-open" : ""}`}
+          >
+            <button
+              type="button"
+              className="nl-faq-trigger"
+              aria-expanded={isOpen}
+              onClick={() =>
+                setOpenFaqIndex((cur) => (cur === idx ? null : idx))
+              }
+            >
+              <span>{item.question}</span>
+              <span className="nl-faq-plus" aria-hidden="true">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <line x1="10" y1="4" x2="10" y2="16" />
+                  <line x1="4" y1="10" x2="16" y2="10" />
+                </svg>
+              </span>
+            </button>
+            <div className="nl-faq-panel">
+              <div className="nl-faq-panel-inner">
+                <p className="nl-faq-answer">{item.answer}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LandingPage() {
   // Section 2B: Interactive Tim Agent Scroll-Pinned 3D ID Card State
   const [selectedAgentCategory, setSelectedAgentCategory] =
@@ -440,8 +530,6 @@ export function LandingPage() {
   const [focusPoint, setFocusPoint] = useState<FocusPoint | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
-  // Section 6: FAQ State
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const landingRootRef = useRef<HTMLDivElement | null>(null);
   const featuresGridRef = useRef<HTMLDivElement | null>(null);
   const spotRafRef = useRef<number>(0);
@@ -452,7 +540,7 @@ export function LandingPage() {
 
     const targets = Array.from(
       root.querySelectorAll<HTMLElement>(
-        ".nl-hero-content, .nl-hero-stage, .nl-section-head, .nl-feature-card, .nl-agents-layout, .nl-viewport-frame, .nl-explore-content, .nl-step-item, .nl-marquee-shell, .nl-faq-intro, .nl-faq-list, .nl-cta-layout, .nl-footer"
+        ".nl-hero-content, .nl-hero-stage, .nl-section-head, .nl-feature-card, .nl-agents-layout, .nl-viewport-frame, .nl-explore-content, .nl-step-item, .nl-compare-card, .nl-marquee-shell, .nl-faq-intro, .nl-faq-list, .nl-cta-layout, .nl-footer"
       )
     );
 
@@ -524,9 +612,10 @@ export function LandingPage() {
 
     const syncPinnedAgents = () => {
       raf = 0;
+      if (window.innerWidth <= 1024) return;
       if (agentClickLockedRef.current) return;
       const track = agentSectionTrackRef.current;
-      if (!track || window.innerWidth <= 1024) return;
+      if (!track) return;
 
       const rect = track.getBoundingClientRect();
       const totalScrollable = Math.max(
@@ -589,8 +678,9 @@ export function LandingPage() {
   };
 
   const scrollToAgentIndex = (agentIndex: number) => {
+    if (window.innerWidth <= 1024) return;
     const track = agentSectionTrackRef.current;
-    if (!track || window.innerWidth <= 1024) return;
+    if (!track) return;
     const trackTop = window.scrollY + track.getBoundingClientRect().top;
     const totalScrollable = Math.max(
       1,
@@ -692,7 +782,7 @@ export function LandingPage() {
   const activeWorkspace = WORKSPACE_MODULES[activeModule];
 
   return (
-    <div className="nova-landing" ref={landingRootRef}>
+    <div className="nova-landing" id="beranda" ref={landingRootRef}>
       {/* ============================================================
           SCULPTED LIQUID-CHROME & OBSIDIAN SILK WAVES (100% CODE)
           ============================================================ */}
@@ -861,7 +951,7 @@ export function LandingPage() {
 
               <p className="nl-hero-desc">
                 Pantau keuangan, stok, daftar tugas, dan delegasikan pekerjaan
-                harian ke tim agent AI — semua dalam satu ruang kerja 3D yang
+                harian ke tim agent AI, semua dalam satu ruang kerja 3D yang
                 ringan, rapi, dan mudah digunakan.
               </p>
 
@@ -884,12 +974,12 @@ export function LandingPage() {
                 <span>Cocok untuk usaha dagang &amp; jasa · Siap dipakai langsung di browser</span>
               </div>
 
-              <div>
+              <div className="nl-scroll-cue-desktop">
                 <a href="#fitur" className="nl-scroll-cue">
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M10 4v12M10 16l-4-4M10 16l4-4" />
                   </svg>
-                  <span>Scroll untuk menjelajahi</span>
+                  <span>Gulir untuk menjelajahi</span>
                 </a>
               </div>
             </div>
@@ -897,8 +987,24 @@ export function LandingPage() {
             {/* Right Hero Stage — Live 3D Nova Office Model */}
             <div className="nl-hero-stage">
               <div className="nl-hero-office-wrap" aria-label="Pratinjau Kantor 3D Nova">
-                <LandingOfficePreview mode="hero" />
+                <div className="nl-hero-office-canvas">
+                  <LandingOfficePreview mode="hero" />
+                </div>
+                <div className="nl-hero-3d-hint" aria-hidden="true">
+                  <span>Geser 360°</span>
+                  <span className="nl-hero-3d-sep" />
+                  <span>Cubit untuk zoom</span>
+                </div>
               </div>
+            </div>
+
+            <div className="nl-scroll-cue-mobile">
+              <a href="#fitur" className="nl-scroll-cue">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 4v12M10 16l-4-4M10 16l4-4" />
+                </svg>
+                <span>Gulir untuk menjelajahi</span>
+              </a>
             </div>
           </div>
         </section>
@@ -912,7 +1018,7 @@ export function LandingPage() {
               <div className="nl-eyebrow-lines">Fitur Unggulan</div>
               <h2 className="nl-section-title">Satu Kantor untuk Seluruh Operasional</h2>
               <p className="nl-section-sub">
-                Dirancang khusus untuk kebutuhan nyata pemilik UMKM — dari pembukuan harian hingga otomasi tugas agent AI.
+                Dirancang khusus untuk kebutuhan nyata pemilik UMKM, dari pembukuan harian hingga otomasi tugas agent AI.
               </p>
             </div>
 
@@ -1104,7 +1210,6 @@ export function LandingPage() {
                     className="nl-agents-tabs"
                     role="tablist"
                     aria-label="Kategori Tim Agent"
-                    aria-orientation="vertical"
                   >
                     <button
                       ref={(el) => {
@@ -1239,17 +1344,6 @@ export function LandingPage() {
                   >
                     <div className="nl-id-lanyard-slot" aria-hidden="true">
                       <span className="nl-id-slot-hole" />
-                    </div>
-
-                    <div key={`${activeAgent.id}-top`} className="nl-id-card-top nl-id-fade">
-                      <div className="nl-id-card-brand">
-                        <span className="nl-agent-badge nl-agent-badge--active">
-                          <span className="nl-agent-badge-dot" aria-hidden="true" />
-                          Aktif
-                        </span>
-                        <span className="nl-id-code">{activeAgent.badgeCode}</span>
-                      </div>
-                      <span className="nl-id-room-tag">{activeAgent.roomLabel}</span>
                     </div>
 
                     <div className="nl-id-stage-frame">
@@ -1460,7 +1554,7 @@ export function LandingPage() {
             </div>
 
             <div className="nl-explore-content">
-              <span className="nl-kicker">Explore Workspace</span>
+              <span className="nl-kicker">Jelajahi Ruang Kerja</span>
 
               <div
                 className="nl-explore-tabs"
@@ -1697,6 +1791,144 @@ export function LandingPage() {
         </section>
 
         {/* ============================================================
+            SECTION 4B: PERBANDINGAN SEBELUM VS SESUDAH
+            ============================================================ */}
+        <section className="nl-compare-section" id="perbandingan">
+          <div className="nl-compare-bg" aria-hidden="true">
+            <div className="nl-compare-bg-grid" />
+            <svg className="nl-wave-compare" viewBox="0 0 780 680" fill="none">
+              <defs>
+                <linearGradient id="nlCmpRibbon" x1="700" y1="120" x2="160" y2="560" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#9ca4b8" stopOpacity="0.46" />
+                  <stop offset="38%" stopColor="#484e60" stopOpacity="0.48" />
+                  <stop offset="74%" stopColor="#191b22" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="nlCmpCore" x1="720" y1="210" x2="290" y2="540" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#090a0c" stopOpacity="0.92" />
+                  <stop offset="65%" stopColor="#13151c" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#090a0c" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="nlCmpRim" x1="730" y1="130" x2="240" y2="480" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.3" />
+                  <stop offset="52%" stopColor="#cfd5e4" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                </linearGradient>
+                <radialGradient id="nlCmpMaskGrad" cx="78%" cy="46%" r="64%">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                  <stop offset="58%" stopColor="#ffffff" stopOpacity="0.86" />
+                  <stop offset="88%" stopColor="#ffffff" stopOpacity="0.14" />
+                  <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                </radialGradient>
+                <mask id="nlCmpMask">
+                  <rect x="0" y="0" width="780" height="680" fill="url(#nlCmpMaskGrad)" />
+                </mask>
+                <filter id="nlCmpBlur" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="16" />
+                </filter>
+                <filter id="nlCmpRimBlur" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="4" />
+                </filter>
+              </defs>
+              <g mask="url(#nlCmpMask)">
+                <path
+                  d="M 820 110 C 570 130, 370 245, 245 470 C 210 545, 395 605, 560 535 C 690 480, 790 380, 840 250 Z"
+                  fill="url(#nlCmpRibbon)"
+                  filter="url(#nlCmpBlur)"
+                />
+                <path
+                  d="M 820 205 C 615 225, 445 320, 345 495 C 390 565, 555 565, 675 490 C 770 430, 815 330, 840 240 Z"
+                  fill="url(#nlCmpCore)"
+                />
+                <path
+                  d="M 800 140 C 585 168, 408 275, 300 462"
+                  stroke="url(#nlCmpRim)"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  filter="url(#nlCmpRimBlur)"
+                />
+              </g>
+            </svg>
+          </div>
+
+          <div className="nl-container">
+            <div className="nl-section-head">
+              <div className="nl-eyebrow-lines">Perbandingan</div>
+              <h2 className="nl-section-title">Sebelum vs Sesudah Pakai Nova</h2>
+              <p className="nl-section-sub">
+                Perubahan alur kerja harian UMKM dari catatan terpisah menjadi satu ruang kerja terkoordinasi.
+              </p>
+            </div>
+
+            <div className="nl-compare-board nl-compare-card">
+              <div className="nl-compare-board-head">
+                <div className="nl-compare-col-topic">Aktivitas</div>
+                <div className="nl-compare-col-before">Alur Manual</div>
+                <div className="nl-compare-col-after">Dengan Nova</div>
+              </div>
+
+              <div className="nl-compare-rows">
+                <div className="nl-compare-row">
+                  <div className="nl-compare-topic">
+                    <span>01</span>
+                    <strong>Pencatatan Kas &amp; Nota</strong>
+                  </div>
+                  <div className="nl-compare-before">
+                    Nota tercecer di buku tulis dan chat WhatsApp, rawan selisih saat tutup toko.
+                  </div>
+                  <div className="nl-compare-after">
+                    <span className="nl-compare-arrow" aria-hidden="true">→</span>
+                    <span>Foto struk atau ketik pesan; Kasir &amp; Akuntan merapikan kas dan laba otomatis.</span>
+                  </div>
+                </div>
+
+                <div className="nl-compare-row">
+                  <div className="nl-compare-topic">
+                    <span>02</span>
+                    <strong>Kontrol Stok Gudang</strong>
+                  </div>
+                  <div className="nl-compare-before">
+                    Hitung barang satu per satu di rak dan sering terlambat sadar saat bahan habis.
+                  </div>
+                  <div className="nl-compare-after">
+                    <span className="nl-compare-arrow" aria-hidden="true">→</span>
+                    <span>Stok terpotong otomatis tiap penjualan dan Gudang memberi tanda saat stok menipis.</span>
+                  </div>
+                </div>
+
+                <div className="nl-compare-row">
+                  <div className="nl-compare-topic">
+                    <span>03</span>
+                    <strong>Promosi &amp; Chat Pelanggan</strong>
+                  </div>
+                  <div className="nl-compare-before">
+                    Menulis caption, ide promo, dan membalas pertanyaan berulang menyita jam kerja.
+                  </div>
+                  <div className="nl-compare-after">
+                    <span className="nl-compare-arrow" aria-hidden="true">→</span>
+                    <span>Copywriter, Promo, dan Balas Chat menyiapkan draf konten serta balasan siap kirim.</span>
+                  </div>
+                </div>
+
+                <div className="nl-compare-row">
+                  <div className="nl-compare-topic">
+                    <span>04</span>
+                    <strong>Laporan &amp; Pengawasan</strong>
+                  </div>
+                  <div className="nl-compare-before">
+                    Performa usaha baru terlihat di akhir bulan setelah semua catatan direkap ulang.
+                  </div>
+                  <div className="nl-compare-after">
+                    <span className="nl-compare-arrow" aria-hidden="true">→</span>
+                    <span>Pantau aktivitas tim di Kantor 3D dan setujui setiap aksi penting lewat Daftar Tugas.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
             SECTION 5: TESTIMONIALS
             ============================================================ */}
         <section className="nl-testimonials-section" id="testimoni">
@@ -1760,7 +1992,7 @@ export function LandingPage() {
                     key={`r1-g-${copyIdx}`}
                     aria-hidden={copyIdx === 1 || undefined}
                   >
-                    {[...TESTIMONIALS_ROW_1, ...TESTIMONIALS_ROW_2].map((t) => (
+                    {TESTIMONIALS_ROW_1.map((t) => (
                       <article className="nl-marquee-card" key={`${t.id}-r1-${copyIdx}`}>
                         <div className="nl-author-wrap">
                           <div className="nl-avatar-circle" aria-hidden="true">
@@ -1787,7 +2019,7 @@ export function LandingPage() {
                     key={`r2-g-${copyIdx}`}
                     aria-hidden={copyIdx === 1 || undefined}
                   >
-                    {[...TESTIMONIALS_ROW_2, ...TESTIMONIALS_ROW_1].map((t) => (
+                    {TESTIMONIALS_ROW_2.map((t) => (
                       <article className="nl-marquee-card" key={`${t.id}-r2-${copyIdx}`}>
                         <div className="nl-author-wrap">
                           <div className="nl-avatar-circle" aria-hidden="true">
@@ -1817,45 +2049,13 @@ export function LandingPage() {
               <span className="nl-kicker">FAQ</span>
               <h2 className="nl-section-title">Pertanyaan yang Sering Diajukan</h2>
               <p className="nl-faq-intro-desc">
-                Jawaban singkat untuk hal-hal yang paling sering ditanyakan pemilik usaha sebelum mulai memakai Nova.
+                Jawaban singkat untuk pertanyaan yang paling sering ditanyakan pemilik usaha sebelum mulai memakai Nova.
               </p>
 
               <FaqHelpDesk3D />
             </div>
 
-            <div className="nl-faq-list">
-              {FAQ_ITEMS.map((item, idx) => {
-                const isOpen = openFaqIndex === idx;
-                return (
-                  <div
-                    key={item.question}
-                    className={`nl-faq-item${isOpen ? " is-open" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      className="nl-faq-trigger"
-                      aria-expanded={isOpen}
-                      onClick={() =>
-                        setOpenFaqIndex((cur) => (cur === idx ? null : idx))
-                      }
-                    >
-                      <span>{item.question}</span>
-                      <span className="nl-faq-plus" aria-hidden="true">
-                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                          <line x1="10" y1="4" x2="10" y2="16" />
-                          <line x1="4" y1="10" x2="16" y2="10" />
-                        </svg>
-                      </span>
-                    </button>
-                    <div className="nl-faq-panel">
-                      <div className="nl-faq-panel-inner">
-                        <p className="nl-faq-answer">{item.answer}</p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <FaqAccordion />
           </div>
         </section>
 
@@ -1935,7 +2135,7 @@ export function LandingPage() {
               <li><a href="#beranda">Beranda</a></li>
               <li><a href="#fitur">Fitur</a></li>
               <li><a href="#tim-agent">Tim Agent</a></li>
-              <li><a href="#workspace">Workspace</a></li>
+              <li><a href="#workspace">Ruang Kerja</a></li>
               <li><a href="#cara-kerja">Cara Kerja</a></li>
               <li><a href="#faq">FAQ</a></li>
             </ul>
@@ -1967,7 +2167,7 @@ export function LandingPage() {
           </div>
 
           <div className="nl-footer-bottom">
-            <span>&copy; 2025 Nova. All rights reserved.</span>
+            <span>&copy; 2026 Nova. All rights reserved.</span>
             <div className="nl-footer-legal">
               <a href="#faq">Kebijakan Privasi</a>
               <span className="nl-footer-sep">|</span>

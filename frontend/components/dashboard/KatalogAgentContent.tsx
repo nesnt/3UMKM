@@ -49,6 +49,41 @@ export function KatalogAgentContent() {
   >({});
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const catRowRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    moved: boolean;
+  }>({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const [catScroll, setCatScroll] = useState({ left: false, right: false });
+
+  const syncCatScroll = useCallback(() => {
+    const el = catRowRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft > 4;
+    const right = maxScroll > 4 && el.scrollLeft < maxScroll - 4;
+    setCatScroll((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = catRowRef.current;
+    const frame = requestAnimationFrame(syncCatScroll);
+    window.addEventListener("resize", syncCatScroll);
+    let ro: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(syncCatScroll);
+      ro.observe(el);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", syncCatScroll);
+      ro?.disconnect();
+    };
+  }, [syncCatScroll]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -352,24 +387,74 @@ export function KatalogAgentContent() {
         </div>
 
         <div className="ka-toolbar-cats">
-          <div className="ka-category-row" role="group" aria-label="Filter kategori">
-            {CATEGORIES.map((cat) => {
-              const count = categoryCounts[cat];
-              const pressed = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  className="ka-filter-pill"
-                  aria-pressed={pressed}
-                  data-empty={count === 0 ? "true" : undefined}
-                  onClick={() => setCategory(cat)}
-                >
-                  <span>{cat}</span>
-                  <span className="ka-pill-count">{count}</span>
-                </button>
-              );
-            })}
+          <div
+            className={`ka-category-wrap${catScroll.left ? " can-left" : ""}${catScroll.right ? " can-right" : ""}`}
+          >
+            <div
+              ref={catRowRef}
+              className="ka-category-row"
+              role="group"
+              aria-label="Filter kategori"
+              onScroll={syncCatScroll}
+              onWheel={(e) => {
+                const el = catRowRef.current;
+                if (!el || el.scrollWidth <= el.clientWidth) return;
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                  e.preventDefault();
+                  el.scrollLeft += e.deltaY;
+                }
+              }}
+              onMouseDown={(e) => {
+                const el = catRowRef.current;
+                if (!el || el.scrollWidth <= el.clientWidth) return;
+                dragStateRef.current = {
+                  active: true,
+                  startX: e.clientX,
+                  startScrollLeft: el.scrollLeft,
+                  moved: false,
+                };
+              }}
+              onMouseMove={(e) => {
+                const st = dragStateRef.current;
+                const el = catRowRef.current;
+                if (!st.active || !el) return;
+                const dx = e.clientX - st.startX;
+                if (Math.abs(dx) > 5) st.moved = true;
+                if (st.moved) {
+                  el.scrollLeft = st.startScrollLeft - dx;
+                }
+              }}
+              onMouseUp={() => {
+                dragStateRef.current.active = false;
+              }}
+              onMouseLeave={() => {
+                dragStateRef.current.active = false;
+              }}
+            >
+              {CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat];
+                const pressed = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className="ka-filter-pill"
+                    aria-pressed={pressed}
+                    data-empty={count === 0 ? "true" : undefined}
+                    onClick={() => {
+                      if (dragStateRef.current.moved) {
+                        dragStateRef.current.moved = false;
+                        return;
+                      }
+                      setCategory(cat);
+                    }}
+                  >
+                    <span>{cat}</span>
+                    <span className="ka-pill-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {hasFilter && (

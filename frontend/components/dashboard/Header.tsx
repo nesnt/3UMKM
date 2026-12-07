@@ -76,7 +76,7 @@ export function Header() {
           type="button"
           className="cmd-trigger"
           id="open-cmd-btn"
-          aria-label="Open command menu"
+          aria-label="Buka menu perintah"
           onClick={openCmdDialog}
         >
           <svg
@@ -100,7 +100,7 @@ export function Header() {
               strokeLinecap="round"
             />
           </svg>
-          <span className="cmd-label">Search commands…</span>
+          <span className="cmd-label">Cari menu atau perintah…</span>
           <span className="kbd">Ctrl K</span>
         </button>
 
@@ -108,8 +108,8 @@ export function Header() {
           type="button"
           className="btn btn-glass btn-icon"
           id="refresh-btn"
-          aria-label="Reload dashboard data"
-          title="Refresh data (R)"
+          aria-label="Muat ulang data dashboard"
+          title="Segarkan data (R)"
           onClick={triggerRefresh}
         >
           <svg

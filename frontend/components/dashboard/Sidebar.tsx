@@ -213,7 +213,6 @@ export function Sidebar() {
             </svg>
             <span className="brand-name">Nova</span>
           </Link>
-          <span className="brand-env">Admin</span>
         </div>
 
         <div

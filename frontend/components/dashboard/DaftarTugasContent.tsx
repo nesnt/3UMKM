@@ -489,46 +489,58 @@ export function DaftarTugasContent() {
               <li
                 key={task.id}
                 className={`glass-panel dt-task-card${isAwaiting ? " is-awaiting" : ""}`}
+                style={
+                  {
+                    "--c1": colors[0],
+                    "--c2": colors[1],
+                  } as React.CSSProperties
+                }
               >
-                <div className="dt-task-main">
-                  <div
-                    className="dt-task-avatar"
-                    style={
-                      {
-                        "--c1": colors[0],
-                        "--c2": colors[1],
-                      } as React.CSSProperties
-                    }
-                  >
-                    {def && <AgentAvatar spec={def.avatar} agentId={def.id} />}
-                  </div>
-
-                  <div className="dt-task-body">
-                    <div className="dt-task-meta-row">
+                <div className="dt-card-top">
+                  <div className="dt-card-agent">
+                    <div className="dt-task-avatar">
+                      {def && <AgentAvatar spec={def.avatar} agentId={def.id} />}
+                    </div>
+                    <div className="dt-card-agent-info">
                       <span className="dt-agent-tag">{task.agentName}</span>
                       <span className="dt-action-tag">
                         {TASK_ACTION_LABELS[task.action]}
                       </span>
-                      <span className="dt-time-tag">
-                        {formatTaskDateTime(task.createdAt)}
-                      </span>
                     </div>
-
-                    <h3 className="dt-task-title">{task.title}</h3>
-
-                    {task.resultSummary && (
-                      <p className="dt-task-summary">{task.resultSummary}</p>
-                    )}
-
-                    {task.errorMessage && (
-                      <p className="dt-task-error">{task.errorMessage}</p>
-                    )}
                   </div>
-                </div>
 
-                <div className="dt-task-side">
                   <span className={`dt-status-badge dt-status-${task.status}`}>
                     {TASK_STATUS_LABELS[task.status]}
+                  </span>
+                </div>
+
+                <div className="dt-card-content">
+                  <h3 className="dt-task-title">{task.title}</h3>
+                  {task.resultSummary && (
+                    <p className="dt-task-summary">{task.resultSummary}</p>
+                  )}
+                  {task.errorMessage && (
+                    <p className="dt-task-error">{task.errorMessage}</p>
+                  )}
+                </div>
+
+                <div className="dt-card-footer">
+                  <span className="dt-time-tag">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    {formatTaskDateTime(task.createdAt)}
                   </span>
 
                   <div className="dt-task-actions">

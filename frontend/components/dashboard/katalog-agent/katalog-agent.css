@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ka-root .btn,
@@ -77,6 +79,10 @@
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
   flex-wrap: wrap;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .ka-search-field {
@@ -144,6 +150,7 @@
 .ka-toolbar-cats {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -151,10 +158,29 @@
   flex-wrap: wrap;
 }
 
+.ka-category-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  flex: 1 1 0%;
+}
+
 .ka-category-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ka-cat-arrow,
+.ka-cat-swipe-hint {
+  display: none;
 }
 
 .ka-filter-pill {
@@ -757,17 +783,66 @@ body:has(.ka-dialog[open]) {
   }
 
   .ka-toolbar-cats {
+    flex: none;
+    width: 100%;
     flex-direction: column;
     align-items: stretch;
     gap: 0.5rem;
   }
 
+  .ka-category-wrap {
+    flex: none;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ka-category-wrap.can-right .ka-category-row {
+    padding-right: 1.25rem;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 38px), transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - 38px),
+      transparent 100%
+    );
+  }
+
+  .ka-category-wrap.can-left .ka-category-row {
+    padding-left: 1.25rem;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 38px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38px);
+  }
+
+  .ka-category-wrap.can-left.can-right .ka-category-row {
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 38px,
+      #000 calc(100% - 38px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 38px,
+      #000 calc(100% - 38px),
+      transparent 100%
+    );
+  }
+
   .ka-category-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    cursor: grab;
     scrollbar-width: none;
     -ms-overflow-style: none;
     padding-bottom: 0.15rem;
+  }
+
+  .ka-category-row:active {
+    cursor: grabbing;
   }
 
   .ka-category-row::-webkit-scrollbar {

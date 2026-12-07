@@ -703,3 +703,13 @@ def test_whatsapp_connect_test_disconnect_and_webhook_flow() -> None:
     assert res_disc.json()["connection"]["status"] == "disconnected"
 
     app.dependency_overrides.clear()
+
+
+def test_generate_auto_sku_format_and_uniqueness() -> None:
+    from be_orchestrator.db.supabase_client import generate_auto_sku
+
+    assert generate_auto_sku("Kopi Susu Aren", []) == "KSA-001"
+    assert generate_auto_sku("Es Matcha", []) == "EMA-001"
+    assert generate_auto_sku("Es Matcha", ["EMA-001"]) == "EMA-002"
+    assert generate_auto_sku("Gula", ["GUL-001", "gul-002"]) == "GUL-003"
+

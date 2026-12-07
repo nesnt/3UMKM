@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ClarificationFormPayload } from "@/lib/orchestrator/types";
 import { useOrchestrator } from "./OrchestratorContext";
 import "./clarification-modal.css";
 
@@ -34,69 +35,95 @@ export function ClarificationModal() {
     isRunning,
   } = useOrchestrator();
 
-  const form = clarificationPrompt?.form ?? null;
+  if (!clarificationPrompt?.form) return null;
+
+  const modalKey = `${clarificationPrompt.missionId}-${clarificationPrompt.form.kind}-${clarificationPrompt.form.action}-${JSON.stringify(clarificationPrompt.form.prefill ?? {})}`;
+
+  return (
+    <ClarificationModalBody
+      key={modalKey}
+      form={clarificationPrompt.form}
+      closeClarificationModal={closeClarificationModal}
+      submitCommand={submitCommand}
+      isRunning={isRunning}
+    />
+  );
+}
+
+function ClarificationModalBody({
+  form,
+  closeClarificationModal,
+  submitCommand,
+  isRunning,
+}: {
+  form: ClarificationFormPayload;
+  closeClarificationModal: () => void;
+  submitCommand: (command: string) => Promise<unknown>;
+  isRunning: boolean;
+}) {
+  const p = form.prefill || {};
 
   // Stok fields
-  const [productName, setProductName] = useState("");
-  const [newName, setNewName] = useState("");
-  const [price, setPrice] = useState("");
-  const [costPrice, setCostPrice] = useState("");
-  const [stockQty, setStockQty] = useState("");
-  const [minStock, setMinStock] = useState("");
-  const [quantityDelta, setQuantityDelta] = useState("");
-  const [unit, setUnit] = useState("pcs");
+  const [productName, setProductName] = useState(() =>
+    form.kind === "stok" ? String(p.product_name ?? "") : ""
+  );
+  const [newName, setNewName] = useState(() =>
+    form.kind === "stok" ? String(p.new_name ?? "") : ""
+  );
+  const [price, setPrice] = useState(() =>
+    form.kind === "stok" && p.price != null && Number(p.price) > 0
+      ? String(p.price)
+      : ""
+  );
+  const [costPrice, setCostPrice] = useState(() =>
+    form.kind === "stok" && p.cost_price != null && Number(p.cost_price) >= 0
+      ? String(p.cost_price)
+      : ""
+  );
+  const [stockQty, setStockQty] = useState(() =>
+    form.kind === "stok" && p.stock_qty != null && Number(p.stock_qty) >= 0
+      ? String(p.stock_qty)
+      : ""
+  );
+  const [minStock, setMinStock] = useState(() =>
+    form.kind === "stok" && p.min_stock != null && Number(p.min_stock) >= 0
+      ? String(p.min_stock)
+      : ""
+  );
+  const [quantityDelta, setQuantityDelta] = useState(() =>
+    form.kind === "stok" &&
+    p.quantity_delta != null &&
+    Number(p.quantity_delta) > 0
+      ? String(p.quantity_delta)
+      : ""
+  );
+  const [unit, setUnit] = useState(() =>
+    form.kind === "stok" ? String(p.unit || "pcs") : "pcs"
+  );
 
   // Keuangan fields
-  const [txnType, setTxnType] = useState<"income" | "expense">("expense");
-  const [totalAmount, setTotalAmount] = useState("");
-  const [description, setDescription] = useState("");
-  const [transactionDate, setTransactionDate] = useState("");
+  const [txnType, setTxnType] = useState<"income" | "expense">(() =>
+    form.kind !== "stok" && p.transaction_type === "income"
+      ? "income"
+      : "expense"
+  );
+  const [totalAmount, setTotalAmount] = useState(() =>
+    form.kind !== "stok" &&
+    p.total_amount != null &&
+    Number(p.total_amount) > 0
+      ? String(p.total_amount)
+      : ""
+  );
+  const [description, setDescription] = useState(() =>
+    form.kind !== "stok" ? String(p.description ?? "") : ""
+  );
+  const [transactionDate, setTransactionDate] = useState(() =>
+    form.kind !== "stok" ? String(p.transaction_date || todayIso()) : todayIso()
+  );
 
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!form) return;
-    const p = form.prefill || {};
-    setFormError(null);
-    if (form.kind === "stok") {
-      setProductName(String(p.product_name ?? ""));
-      setNewName(String(p.new_name ?? ""));
-      setPrice(p.price != null && Number(p.price) > 0 ? String(p.price) : "");
-      setCostPrice(
-        p.cost_price != null && Number(p.cost_price) >= 0
-          ? String(p.cost_price)
-          : ""
-      );
-      setStockQty(
-        p.stock_qty != null && Number(p.stock_qty) >= 0
-          ? String(p.stock_qty)
-          : ""
-      );
-      setMinStock(
-        p.min_stock != null && Number(p.min_stock) >= 0
-          ? String(p.min_stock)
-          : ""
-      );
-      setQuantityDelta(
-        p.quantity_delta != null && Number(p.quantity_delta) > 0
-          ? String(p.quantity_delta)
-          : ""
-      );
-      setUnit(String(p.unit || "pcs"));
-    } else {
-      setTxnType(p.transaction_type === "income" ? "income" : "expense");
-      setTotalAmount(
-        p.total_amount != null && Number(p.total_amount) > 0
-          ? String(p.total_amount)
-          : ""
-      );
-      setDescription(String(p.description ?? ""));
-      setTransactionDate(String(p.transaction_date || todayIso()));
-    }
-  }, [form]);
-
-  useEffect(() => {
-    if (!form) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !isRunning) {
         closeClarificationModal();
@@ -104,9 +131,7 @@ export function ClarificationModal() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [form, isRunning, closeClarificationModal]);
-
-  if (!form) return null;
+  }, [isRunning, closeClarificationModal]);
 
   const isStok = form.kind === "stok";
   const action = form.action;

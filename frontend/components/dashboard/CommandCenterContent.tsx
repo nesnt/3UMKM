@@ -6,6 +6,7 @@ import {
   resolveOrchestratorAssetUrl,
   type MissionStepStatus,
 } from "@/lib/orchestrator";
+import type { ClarificationFormPayload } from "@/lib/orchestrator/types";
 import { useDashboard } from "./DashboardContext";
 import { useOrchestrator } from "./OrchestratorContext";
 import "./command-center/command-center.css";
@@ -188,6 +189,7 @@ export function CommandCenterContent() {
     selectChatSession,
     submitCommand,
     decideApproval,
+    openClarificationModal,
     resetAgentsToIdle,
     clearMissionHistory,
     retryConnection,
@@ -533,33 +535,11 @@ export function CommandCenterContent() {
                         </p>
                       ) : (
                         <>
-                          <ChatMarkdown content={humanizeAgentText(turn.finalReply)} />
-                          {turn.errorMessage === "NO_ACTIVE_AGENT" && (
-                            <div style={{ marginTop: "0.75rem" }}>
-                              <Link
-                                href="/dashboard/katalog-agent"
-                                className="cc-btn"
-                              >
-                                Buka Katalog Agent
-                              </Link>
-                            </div>
-                          )}
-
-                          {posterUrls.map((url) => (
-                            <div key={url} className="cc-chat-poster">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={url}
-                                alt="Desain poster promosi hasil kerja Agen Copywriter"
-                                width={320}
-                                height={320}
-                                loading="lazy"
-                              />
-                            </div>
-                          ))}
-
                           {turn.steps.length > 0 && (
-                            <details className="cc-trace-disclosure">
+                            <details
+                              className="cc-trace-disclosure"
+                              style={{ marginTop: 0, marginBottom: "0.75rem" }}
+                            >
                               <summary>
                                 Dikerjakan bersama {turn.steps.length} agen (
                                 {stepAgentNames})
@@ -592,6 +572,58 @@ export function CommandCenterContent() {
                               </div>
                             </details>
                           )}
+
+                          <ChatMarkdown content={humanizeAgentText(turn.finalReply)} />
+                          {(() => {
+                            const clarStep = turn.steps.find(
+                              (st) =>
+                                st.status === "needs_clarification" &&
+                                st.data &&
+                                typeof st.data === "object" &&
+                                "clarification_form" in st.data
+                            );
+                            const clarForm = clarStep?.data
+                              ?.clarification_form as
+                              | ClarificationFormPayload
+                              | undefined;
+                            if (!clarForm) return null;
+                            return (
+                              <div style={{ marginTop: "0.75rem" }}>
+                                <button
+                                  type="button"
+                                  className="cc-btn cc-btn-primary"
+                                  onClick={() =>
+                                    openClarificationModal(turn.id, clarForm)
+                                  }
+                                >
+                                  Lengkapi Data via Form
+                                </button>
+                              </div>
+                            );
+                          })()}
+                          {turn.errorMessage === "NO_ACTIVE_AGENT" && (
+                            <div style={{ marginTop: "0.75rem" }}>
+                              <Link
+                                href="/dashboard/katalog-agent"
+                                className="cc-btn"
+                              >
+                                Buka Katalog Agent
+                              </Link>
+                            </div>
+                          )}
+
+                          {posterUrls.map((url) => (
+                            <div key={url} className="cc-chat-poster">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt="Desain poster promosi hasil kerja Agen Copywriter"
+                                width={320}
+                                height={320}
+                                loading="lazy"
+                              />
+                            </div>
+                          ))}
                         </>
                       )}
                     </div>

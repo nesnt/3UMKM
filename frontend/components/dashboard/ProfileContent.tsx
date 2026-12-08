@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
+import { CitySelect, JAVA_CITIES } from "@/components/shared/CitySelect";
 import {
   getBusinessTypeByTemplateId,
   updateAccountEmail,
@@ -188,8 +189,12 @@ export function ProfileContent() {
       setProfileError("Deskripsi usaha wajib diisi.");
       return;
     }
-    if (!formValues.city.trim()) {
-      setProfileError("Kota / lokasi usaha wajib diisi.");
+    const trimmedCity = formValues.city.trim();
+    const isAllowedCity =
+      JAVA_CITIES.includes(trimmedCity) ||
+      (Boolean(baseForm.city.trim()) && trimmedCity === baseForm.city.trim());
+    if (!trimmedCity || !isAllowedCity) {
+      setProfileError("Kota / lokasi usaha wajib dipilih dari daftar.");
       return;
     }
     const phoneDigits = formValues.phone.replace(/\D/g, "");
@@ -457,15 +462,11 @@ export function ProfileContent() {
               <div className="profile-row-2">
                 <div className="field">
                   <label htmlFor="profile-business-city">Kota / Lokasi</label>
-                  <input
+                  <CitySelect
                     id="profile-business-city"
-                    type="text"
-                    className="text-input"
                     value={formValues.city}
-                    onChange={(e) => updateField("city", e.target.value)}
-                    placeholder="Mis. Bandung"
-                    maxLength={80}
-                    required
+                    legacyCity={baseForm.city}
+                    onChange={(cityName) => updateField("city", cityName)}
                   />
                 </div>
 

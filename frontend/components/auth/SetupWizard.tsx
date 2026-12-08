@@ -8,6 +8,7 @@ import {
   type TouchEvent,
 } from "react";
 import { connectWhatsAppBot } from "@/lib/orchestrator/client";
+import { CitySelect } from "@/components/shared/CitySelect";
 import {
   loadSetupContextAndDraft,
   saveBusinessSetupStepCheckpoint,
@@ -121,54 +122,6 @@ const WA_PROVIDERS: { value: WaProvider; title: string; desc: string }[] = [
   { value: "twilio", title: "Twilio", desc: "Platform komunikasi global" },
 ];
 
-const JAVA_CITIES: string[] = [
-  "Bandung",
-  "Banjar",
-  "Bantul",
-  "Banyuwangi",
-  "Batu",
-  "Bekasi",
-  "Blitar",
-  "Bogor",
-  "Cilegon",
-  "Cimahi",
-  "Cirebon",
-  "Depok",
-  "Garut",
-  "Gresik",
-  "Jakarta Barat",
-  "Jakarta Pusat",
-  "Jakarta Selatan",
-  "Jakarta Timur",
-  "Jakarta Utara",
-  "Jember",
-  "Karawang",
-  "Kediri",
-  "Kudus",
-  "Madiun",
-  "Magelang",
-  "Malang",
-  "Mojokerto",
-  "Pasuruan",
-  "Pekalongan",
-  "Probolinggo",
-  "Purwakarta",
-  "Purwokerto",
-  "Salatiga",
-  "Semarang",
-  "Serang",
-  "Sidoarjo",
-  "Sleman",
-  "Sukabumi",
-  "Surabaya",
-  "Surakarta (Solo)",
-  "Tangerang",
-  "Tangerang Selatan",
-  "Tasikmalaya",
-  "Tegal",
-  "Yogyakarta",
-];
-
 const TEMPLATE_META: Record<
   BusinessTypeKind,
   { title: string; kindLabel: string; desc: string }
@@ -220,7 +173,6 @@ export function SetupWizard({
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const descInputRef = useRef<HTMLTextAreaElement | null>(null);
   const citySelectRef = useRef<HTMLButtonElement | null>(null);
-  const cityWrapRef = useRef<HTMLDivElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
   const addressInputRef = useRef<HTMLInputElement | null>(null);
   const otherNoteRef = useRef<HTMLTextAreaElement | null>(null);
@@ -238,8 +190,6 @@ export function SetupWizard({
   const [descInvalid, setDescInvalid] = useState(false);
   const [city, setCity] = useState("");
   const [cityInvalid, setCityInvalid] = useState(false);
-  const [cityOpen, setCityOpen] = useState(false);
-  const [cityQuery, setCityQuery] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [address, setAddress] = useState("");
@@ -450,24 +400,6 @@ export function SetupWizard({
   useEffect(() => {
     onStepChange?.(step);
   }, [step, onStepChange]);
-
-  useEffect(() => {
-    if (!cityOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (cityWrapRef.current && !cityWrapRef.current.contains(e.target as Node)) {
-        setCityOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCityOpen(false);
-    };
-    window.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [cityOpen]);
 
   const scrollTop = () => {
     if (scrollContainerRef?.current) {
@@ -823,77 +755,16 @@ export function SetupWizard({
                   Kota / lokasi <em>*</em>
                 </span>
               </label>
-              <div className="city-select-wrap" ref={cityWrapRef}>
-                <button
-                  ref={citySelectRef}
-                  id="setup-biz-city"
-                  type="button"
-                  className={`city-select-trigger${cityInvalid ? " invalid" : ""}${!city ? " is-placeholder" : ""}`}
-                  aria-haspopup="listbox"
-                  aria-expanded={cityOpen}
-                  onClick={() => {
-                    setCityOpen((prev) => !prev);
-                    setCityQuery("");
-                  }}
-                >
-                  <span>{city || "Pilih Kota"}</span>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M5.5 7.75L10 12.25L14.5 7.75"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-
-                {cityOpen && (
-                  <div className="city-select-menu" role="listbox" aria-label="Pilih Kota">
-                    <div className="city-select-search">
-                      <input
-                        type="text"
-                        aria-label="Cari kota"
-                        placeholder="Cari kota di Pulau Jawa..."
-                        value={cityQuery}
-                        autoFocus
-                        onChange={(e) => setCityQuery(e.target.value)}
-                      />
-                    </div>
-                    <div className="city-select-options">
-                      {(city && !JAVA_CITIES.includes(city)
-                        ? [city, ...JAVA_CITIES]
-                        : JAVA_CITIES
-                      )
-                        .filter((c) =>
-                          c.toLowerCase().includes(cityQuery.trim().toLowerCase())
-                        )
-                        .map((cityName) => (
-                          <button
-                            key={cityName}
-                            type="button"
-                            role="option"
-                            aria-selected={city === cityName}
-                            className={`city-select-option${city === cityName ? " is-selected" : ""}`}
-                            onClick={() => {
-                              setCity(cityName);
-                              setCityInvalid(false);
-                              setCityOpen(false);
-                            }}
-                          >
-                            {cityName}
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <CitySelect
+                id="setup-biz-city"
+                value={city}
+                invalid={cityInvalid}
+                triggerRef={citySelectRef}
+                onChange={(cityName) => {
+                  setCity(cityName);
+                  setCityInvalid(false);
+                }}
+              />
             </div>
             <div className="field">
               <label className="l" htmlFor="setup-biz-phone">

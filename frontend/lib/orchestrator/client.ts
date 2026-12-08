@@ -159,6 +159,41 @@ export async function sendOrchestrateCommand(params: {
   return (await res.json()) as OrchestrateResponse;
 }
 
+export async function toggleBusinessAgent(
+  businessId: string,
+  agentCode: string,
+  isActive: boolean
+): Promise<{
+  id: number;
+  code: string;
+  name: string;
+  room_node: string;
+  is_active: boolean;
+}> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/agents/${encodeURIComponent(agentCode)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return (await res.json()) as {
+    id: number;
+    code: string;
+    name: string;
+    room_node: string;
+    is_active: boolean;
+  };
+}
+
 export async function decideOrchestratorTask(params: {
   taskId: string;
   decision: "approve" | "reject";

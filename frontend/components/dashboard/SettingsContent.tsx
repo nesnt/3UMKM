@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase";
 import type { Database } from "@/lib/supabase/database.types";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useDashboard } from "./DashboardContext";
+import { useOrchestrator } from "./OrchestratorContext";
 import "./settings/settings.css";
 
 type AutonomyMode = Database["public"]["Enums"]["autonomy_mode"];
@@ -124,6 +125,7 @@ function formatTimestampId(iso: string | null | undefined): string {
 
 export function SettingsContent() {
   const { business, authLoading, showToast } = useDashboard();
+  const { refreshProblemCodes } = useOrchestrator();
   const businessId = business?.id ?? null;
   const tzShort = TIMEZONE_LABELS[business?.timezone || "Asia/Jakarta"] || "WIB";
 
@@ -600,6 +602,7 @@ export function SettingsContent() {
         return;
       }
 
+      await refreshProblemCodes();
       showToast("Prioritas masalah UMKM berhasil diperbarui");
     } catch {
       setProblemsError("Terjadi kesalahan saat menyimpan prioritas masalah.");

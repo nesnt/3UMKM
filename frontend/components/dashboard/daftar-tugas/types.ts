@@ -49,6 +49,34 @@ export const TASK_STATUS_LABELS: Record<DbTaskStatus, string> = {
   failed: "Gagal",
 };
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidTaskUuid(id: string | null | undefined): boolean {
+  return Boolean(id && UUID_REGEX.test(id));
+}
+
+export function isClarificationTask(
+  task: Pick<AgentTaskItem, "payload">
+): boolean {
+  return Boolean(task.payload && task.payload.needs_clarification === true);
+}
+
+export function getTaskStatusDisplay(
+  task: Pick<AgentTaskItem, "status" | "payload">
+): { label: string; className: string } {
+  if (isClarificationTask(task)) {
+    return {
+      label: "Perlu Kelengkapan Data",
+      className: "dt-status-clarification",
+    };
+  }
+  return {
+    label: TASK_STATUS_LABELS[task.status],
+    className: `dt-status-${task.status}`,
+  };
+}
+
 export function formatTaskDateTime(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);

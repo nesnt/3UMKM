@@ -19,6 +19,7 @@ import {
   ORCHESTRATOR_BASE_URL,
   resetOrchestratorAgentsIdle,
   sendOrchestrateCommand,
+  toggleBusinessAgent,
   type CatalogAgentMeta,
   type ClarificationFormPayload,
   type DbAgentState,
@@ -80,10 +81,12 @@ interface OrchestratorContextValue {
   closeClarificationModal: () => void;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
+  refreshProblemCodes: () => Promise<void>;
   toggleAgentActive: (backendCode: string, nextActive: boolean) => Promise<void>;
   decideApproval: (
     taskId: string,
-    decision: "approve" | "reject"
+    decision: "approve" | "reject",
+    note?: string
   ) => Promise<void>;
   resetAgentsToIdle: () => Promise<void>;
   clearMissionHistory: () => void;
@@ -140,6 +143,7 @@ export function OrchestratorProvider({
   const [pendingApprovals, setPendingApprovals] = useState<
     PendingApprovalItem[]
   >([]);
+  const [pendingTaskTotalCount, setPendingTaskTotalCount] = useState<number>(0);
   const [missions, setMissions] = useState<MissionRunItem[]>([]);
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(
     null
@@ -157,6 +161,10 @@ export function OrchestratorProvider({
   );
   const activeLocalMissionIdRef = useRef<string | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const realtimeTaskSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const lastLocalDecisionAtRef = useRef<number>(0);
 
   const persistMissions = useCallback(
     (bizId: string | null, next: MissionRunItem[]) => {
@@ -187,13 +195,15 @@ export function OrchestratorProvider({
   const loadPendingTasksFromSupabase = useCallback(
     async (targetBusinessId: string) => {
       const supabase = createClient();
-      const { data: tasks } = await supabase
+      const { data: tasks, count } = await supabase
         .from("agent_tasks")
-        .select("id, agent_id, title, result_summary, payload, status")
+        .select("id, agent_id, title, result_summary, payload, status", {
+          count: "exact",
+        })
         .eq("business_id", targetBusinessId)
         .eq("status", "awaiting_approval")
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(50);
 
       if (!tasks) return;
       const mapped: PendingApprovalItem[] = tasks.map((row) => {
@@ -210,9 +220,39 @@ export function OrchestratorProvider({
         };
       });
       setPendingApprovals(mapped);
+      setPendingTaskTotalCount(
+        typeof count === "number" ? count : mapped.length
+      );
     },
     []
   );
+
+  const refreshProblemCodesForBusiness = useCallback(
+    async (targetBusinessId: string) => {
+      const supabase = createClient();
+      const [bizProblemsRes, problemOptionsRes] = await Promise.all([
+        supabase
+          .from("business_problems")
+          .select("problem_id")
+          .eq("business_id", targetBusinessId),
+        supabase.from("problem_options").select("id, code"),
+      ]);
+      if (bizProblemsRes.error || problemOptionsRes.error) return;
+      const problemOptionCodeById = new Map<number, string>(
+        (problemOptionsRes.data ?? []).map((p) => [p.id, p.code])
+      );
+      const resolvedProblemCodes = (bizProblemsRes.data ?? [])
+        .map((row) => problemOptionCodeById.get(row.problem_id))
+        .filter((code): code is string => Boolean(code));
+      setProblemCodes(resolvedProblemCodes);
+    },
+    []
+  );
+
+  const refreshProblemCodes = useCallback(async () => {
+    if (!businessId) return;
+    await refreshProblemCodesForBusiness(businessId);
+  }, [businessId, refreshProblemCodesForBusiness]);
 
   const hydrateInitialState = useCallback(
     async (targetBusinessId: string) => {
@@ -488,20 +528,93 @@ export function OrchestratorProvider({
         {
           event: "*",
           schema: "public",
+          table: "business_agents",
+          filter: `business_id=eq.${businessId}`,
+        },
+        (payload) => {
+          const row = payload.new as
+            | { agent_id?: number; is_active?: boolean }
+            | undefined;
+          if (
+            row &&
+            typeof row.agent_id === "number" &&
+            typeof row.is_active === "boolean"
+          ) {
+            setCatalogAgents((prev) =>
+              prev.map((a) =>
+                a.id === row.agent_id ? { ...a, is_active: row.is_active! } : a
+              )
+            );
+            return;
+          }
+          void (async () => {
+            const { data } = await supabase
+              .from("business_agents")
+              .select("agent_id, is_active")
+              .eq("business_id", businessId);
+            if (!data) return;
+            const map = new Map(data.map((r) => [r.agent_id, r.is_active]));
+            setCatalogAgents((prev) =>
+              prev.map((a) => ({
+                ...a,
+                is_active: map.has(a.id) ? Boolean(map.get(a.id)) : false,
+              }))
+            );
+          })();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "business_problems",
+          filter: `business_id=eq.${businessId}`,
+        },
+        () => {
+          void refreshProblemCodesForBusiness(businessId);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
           table: "agent_tasks",
           filter: `business_id=eq.${businessId}`,
         },
         () => {
-          void loadPendingTasksFromSupabase(businessId);
+          // Hindari fetch ganda segera setelah aksi decideApproval lokal selesai
+          if (Date.now() - lastLocalDecisionAtRef.current < 450) {
+            return;
+          }
+          if (realtimeTaskSyncTimerRef.current) {
+            clearTimeout(realtimeTaskSyncTimerRef.current);
+          }
+          realtimeTaskSyncTimerRef.current = setTimeout(() => {
+            realtimeTaskSyncTimerRef.current = null;
+            void loadPendingTasksFromSupabase(businessId);
+            bumpDataSync();
+          }, 150);
         }
       )
       .subscribe();
 
     return () => {
       cancelled = true;
+      if (realtimeTaskSyncTimerRef.current) {
+        clearTimeout(realtimeTaskSyncTimerRef.current);
+        realtimeTaskSyncTimerRef.current = null;
+      }
       void supabase.removeChannel(channel);
     };
-  }, [businessId, hydrateInitialState, loadPendingTasksFromSupabase]);
+  }, [
+    businessId,
+    bumpDataSync,
+    hydrateInitialState,
+    loadPendingTasksFromSupabase,
+    refreshProblemCodesForBusiness,
+  ]);
 
   // Handle incoming 3D WebSocket choreography events
   const handleWsEvent = useCallback(
@@ -615,16 +728,48 @@ export function OrchestratorProvider({
 
       if (evt.type === "agent.state_changed") {
         const officeKey = agentCodeToOfficeKey(evt.agent_code);
-        if (!officeKey) return;
+        const wsTaskId =
+          typeof evt.payload?.task_id === "string"
+            ? evt.payload.task_id
+            : undefined;
+        const needsClarification = Boolean(evt.payload?.needs_clarification);
 
-        if (evt.run_id === "catalog" && evt.state === "idle") {
-          setTransientOverrides((prev) => {
-            const next = { ...prev };
-            delete next[officeKey];
-            return next;
-          });
+        if (evt.run_id === "catalog") {
+          const isActive =
+            typeof evt.payload?.is_active === "boolean"
+              ? evt.payload.is_active
+              : evt.state === "idle";
+          setCatalogAgents((prev) =>
+            prev.map((a) =>
+              a.code === evt.agent_code ||
+              (evt.agent_id && a.id === evt.agent_id)
+                ? { ...a, is_active: isActive }
+                : a
+            )
+          );
+          if (evt.agent_id) {
+            const aid = evt.agent_id;
+            setDbLiveMap((prev) => ({
+              ...prev,
+              [aid]: {
+                agent_id: aid,
+                state: isActive ? "idle" : "resting",
+                status_text: isActive ? "Siap menerima tugas" : "Nonaktif",
+                current_task_id: null,
+              },
+            }));
+          }
+          if (officeKey) {
+            setTransientOverrides((prev) => {
+              const next = { ...prev };
+              delete next[officeKey];
+              return next;
+            });
+          }
           return;
         }
+
+        if (!officeKey) return;
 
         if (
           evt.state === "working" ||
@@ -644,7 +789,10 @@ export function OrchestratorProvider({
           }));
           updateMissions((prev) =>
             prev.map((m) => {
-              if (m.runId !== evt.run_id && m.id !== activeLocalMissionIdRef.current) {
+              if (
+                m.runId !== evt.run_id &&
+                m.id !== activeLocalMissionIdRef.current
+              ) {
                 return m;
               }
               return {
@@ -653,6 +801,7 @@ export function OrchestratorProvider({
                   s.agentCode === evt.agent_code
                     ? {
                         ...s,
+                        taskId: wsTaskId || s.taskId,
                         status: "working",
                         summary: evt.message || s.summary,
                       }
@@ -674,7 +823,10 @@ export function OrchestratorProvider({
           }));
           updateMissions((prev) =>
             prev.map((m) => {
-              if (m.runId !== evt.run_id && m.id !== activeLocalMissionIdRef.current) {
+              if (
+                m.runId !== evt.run_id &&
+                m.id !== activeLocalMissionIdRef.current
+              ) {
                 return m;
               }
               return {
@@ -683,6 +835,7 @@ export function OrchestratorProvider({
                   s.agentCode === evt.agent_code
                     ? {
                         ...s,
+                        taskId: wsTaskId || s.taskId,
                         status: "completed",
                         summary: evt.message || s.summary,
                       }
@@ -691,12 +844,84 @@ export function OrchestratorProvider({
               };
             })
           );
+        } else if (evt.state === "error") {
+          setTransientOverrides((prev) => ({
+            ...prev,
+            [officeKey]: {
+              activity: "kerja",
+              label: "terkendala saat memproses tugas",
+              bubble: evt.message || undefined,
+              visualState: "error",
+              isLive: true,
+            },
+          }));
+          updateMissions((prev) =>
+            prev.map((m) => {
+              if (
+                m.runId !== evt.run_id &&
+                m.id !== activeLocalMissionIdRef.current
+              ) {
+                return m;
+              }
+              return {
+                ...m,
+                steps: m.steps.map((s) =>
+                  s.agentCode === evt.agent_code
+                    ? {
+                        ...s,
+                        taskId: wsTaskId || s.taskId,
+                        status: "failed",
+                        requiresApproval: false,
+                        summary: evt.message || s.summary,
+                      }
+                    : s
+                ),
+              };
+            })
+          );
+        } else if (evt.state === "idle") {
+          setTransientOverrides((prev) => {
+            const next = { ...prev };
+            delete next[officeKey];
+            return next;
+          });
+          if (wsTaskId || needsClarification) {
+            updateMissions((prev) =>
+              prev.map((m) => {
+                if (
+                  m.runId !== evt.run_id &&
+                  m.id !== activeLocalMissionIdRef.current
+                ) {
+                  return m;
+                }
+                return {
+                  ...m,
+                  steps: m.steps.map((s) =>
+                    s.agentCode === evt.agent_code
+                      ? {
+                          ...s,
+                          taskId: wsTaskId || s.taskId,
+                          status: needsClarification
+                            ? "needs_clarification"
+                            : s.status,
+                          summary: evt.message || s.summary,
+                        }
+                      : s
+                  ),
+                };
+              })
+            );
+          }
         }
         return;
       }
 
       if (evt.type === "artifact.created") {
         const officeKey = agentCodeToOfficeKey(evt.agent_code);
+        const wsTaskId =
+          typeof evt.payload?.task_id === "string"
+            ? evt.payload.task_id
+            : undefined;
         if (officeKey) {
           setTransientOverrides((prev) => ({
             ...prev,
@@ -723,6 +948,7 @@ export function OrchestratorProvider({
                 s.agentCode === evt.agent_code
                   ? {
                       ...s,
+                      taskId: wsTaskId || s.taskId,
                       status: "completed",
                       summary: evt.message || s.summary,
                     }
@@ -738,6 +964,10 @@ export function OrchestratorProvider({
 
       if (evt.type === "approval.required") {
         const officeKey = agentCodeToOfficeKey(evt.agent_code);
+        const wsTaskId =
+          typeof evt.payload?.task_id === "string"
+            ? evt.payload.task_id
+            : undefined;
         if (officeKey) {
           setTransientOverrides((prev) => ({
             ...prev,
@@ -755,7 +985,10 @@ export function OrchestratorProvider({
         }
         updateMissions((prev) =>
           prev.map((m) => {
-            if (m.runId !== evt.run_id && m.id !== activeLocalMissionIdRef.current) {
+            if (
+              m.runId !== evt.run_id &&
+              m.id !== activeLocalMissionIdRef.current
+            ) {
               return m;
             }
             return {
@@ -764,6 +997,7 @@ export function OrchestratorProvider({
                 s.agentCode === evt.agent_code
                   ? {
                       ...s,
+                      taskId: wsTaskId || s.taskId,
                       status: "awaiting_approval",
                       requiresApproval: true,
                       summary: evt.message || s.summary,
@@ -817,6 +1051,31 @@ export function OrchestratorProvider({
 
       if (evt.type === "run.failed") {
         setTransientOverrides({});
+        updateMissions((prev) =>
+          prev.map((m) => {
+            if (
+              m.runId !== evt.run_id &&
+              m.id !== activeLocalMissionIdRef.current
+            ) {
+              return m;
+            }
+            return {
+              ...m,
+              status: "failed",
+              errorMessage: evt.message || m.errorMessage,
+              steps: m.steps.map((s) =>
+                s.status === "working" || s.status === "queued"
+                  ? {
+                      ...s,
+                      status: "failed",
+                      requiresApproval: false,
+                      summary: evt.message || s.summary,
+                    }
+                  : s
+              ),
+            };
+          })
+        );
       }
     },
     [
@@ -911,6 +1170,17 @@ export function OrchestratorProvider({
           a.code === backendCode ? { ...a, is_active: nextActive } : a
         )
       );
+      if (target) {
+        setDbLiveMap((prev) => ({
+          ...prev,
+          [target.id]: {
+            agent_id: target.id,
+            state: nextActive ? "idle" : "resting",
+            status_text: nextActive ? "Siap menerima tugas" : "Nonaktif",
+            current_task_id: null,
+          },
+        }));
+      }
 
       if (!nextActive) {
         const officeKey = agentCodeToOfficeKey(backendCode);
@@ -924,45 +1194,32 @@ export function OrchestratorProvider({
         }
       }
 
-      if (target) {
-        const supabase = createClient();
-        const { data: existingRow, error: checkErr } = await supabase
-          .from("business_agents")
-          .select("agent_id")
-          .eq("business_id", businessId)
-          .eq("agent_id", target.id)
-          .maybeSingle();
-
-        let persistErr = checkErr;
-        if (!persistErr) {
-          if (existingRow) {
-            const { error: updErr } = await supabase
-              .from("business_agents")
-              .update({ is_active: nextActive })
-              .eq("business_id", businessId)
-              .eq("agent_id", target.id);
-            persistErr = updErr;
-          } else {
-            const { error: insErr } = await supabase
-              .from("business_agents")
-              .insert({
-                business_id: businessId,
-                agent_id: target.id,
-                is_active: nextActive,
-              });
-            persistErr = insErr;
-          }
+      try {
+        await toggleBusinessAgent(businessId, backendCode, nextActive);
+        bumpDataSync();
+      } catch (err) {
+        setCatalogAgents((prev) =>
+          prev.map((a) =>
+            a.code === backendCode ? { ...a, is_active: !nextActive } : a
+          )
+        );
+        if (target) {
+          setDbLiveMap((prev) => ({
+            ...prev,
+            [target.id]: {
+              agent_id: target.id,
+              state: !nextActive ? "idle" : "resting",
+              status_text: !nextActive ? "Siap menerima tugas" : "Nonaktif",
+              current_task_id: null,
+            },
+          }));
         }
-
-        if (persistErr) {
-          setCatalogAgents((prev) =>
-            prev.map((a) =>
-              a.code === backendCode ? { ...a, is_active: !nextActive } : a
-            )
-          );
-          showToast(`Gagal mengubah status ${displayName}: ${persistErr.message}`);
-          return;
-        }
+        showToast(
+          `Gagal mengubah status ${displayName}: ${
+            err instanceof Error ? err.message : "Backend tidak merespons."
+          }`
+        );
+        return;
       }
 
       showToast(
@@ -971,7 +1228,7 @@ export function OrchestratorProvider({
           : `${displayName} dinonaktifkan dari Beranda.`
       );
     },
-    [businessId, catalogAgents, showToast]
+    [bumpDataSync, businessId, catalogAgents, showToast]
   );
 
   const submitCommand = useCallback(
@@ -1321,16 +1578,19 @@ export function OrchestratorProvider({
   );
 
   const decideApproval = useCallback(
-    async (taskId: string, decision: "approve" | "reject") => {
+    async (taskId: string, decision: "approve" | "reject", note?: string) => {
       if (!businessId || decidingTaskId) return;
       setDecidingTaskId(taskId);
       try {
-        await decideOrchestratorTask({ taskId, decision });
-        await Promise.all([
-          loadPendingTasksFromSupabase(businessId),
-          refreshStockCount(),
-        ]);
-        bumpDataSync();
+        lastLocalDecisionAtRef.current = Date.now();
+        if (realtimeTaskSyncTimerRef.current) {
+          clearTimeout(realtimeTaskSyncTimerRef.current);
+          realtimeTaskSyncTimerRef.current = null;
+        }
+        await decideOrchestratorTask({ taskId, decision, note });
+        lastLocalDecisionAtRef.current = Date.now();
+        setPendingApprovals((prev) => prev.filter((p) => p.task_id !== taskId));
+        setPendingTaskTotalCount((prev) => Math.max(0, prev - 1));
         updateMissions((prev) =>
           prev.map((m) => ({
             ...m,
@@ -1343,11 +1603,17 @@ export function OrchestratorProvider({
                     ...s,
                     requiresApproval: false,
                     status: decision === "approve" ? "completed" : "rejected",
+                    summary:
+                      decision === "reject" && note
+                        ? `Ditolak oleh pemilik bisnis: ${note}`
+                        : s.summary,
                   }
                 : s
             ),
           }))
         );
+        await refreshStockCount();
+        bumpDataSync();
         showToast(
           decision === "approve"
             ? "Tindakan agen disetujui dan dijalankan."
@@ -1367,7 +1633,6 @@ export function OrchestratorProvider({
       bumpDataSync,
       businessId,
       decidingTaskId,
-      loadPendingTasksFromSupabase,
       refreshStockCount,
       showToast,
       updateMissions,
@@ -1514,7 +1779,9 @@ export function OrchestratorProvider({
     [scopedCatalog]
   );
 
-  const pendingTaskCount = scopedPendingApprovals.length;
+  const pendingTaskCount = businessId
+    ? Math.max(pendingTaskTotalCount, scopedPendingApprovals.length)
+    : 0;
 
   const value = useMemo<OrchestratorContextValue>(
     () => ({
@@ -1544,6 +1811,7 @@ export function OrchestratorProvider({
       closeClarificationModal,
       selectMission: setSelectedMissionId,
       submitCommand,
+      refreshProblemCodes,
       toggleAgentActive,
       decideApproval,
       resetAgentsToIdle,
@@ -1568,6 +1836,7 @@ export function OrchestratorProvider({
       openClarificationModal,
       pendingTaskCount,
       problemCodes,
+      refreshProblemCodes,
       resetAgentsToIdle,
       retryConnection,
       scopedCatalog,

@@ -8,9 +8,13 @@ import { useDashboard } from "./DashboardContext";
 import { useOrchestrator } from "./OrchestratorContext";
 import { AgentAvatar } from "./katalog-agent/AgentAvatar";
 import { CATALOG_AGENTS } from "./katalog-agent/agentCatalog";
+import { TablePagination } from "./TablePagination";
 import { TaskDetailDialog } from "./daftar-tugas/TaskDetailDialog";
 import {
   formatTaskDateTime,
+  getTaskStatusDisplay,
+  isClarificationTask,
+  isValidTaskUuid,
   TASK_ACTION_LABELS,
   TASK_STATUS_LABELS,
   type AgentTaskItem,
@@ -37,7 +41,10 @@ function mapStepStatusToDb(status: string): DbTaskStatus {
       return "queued";
     case "completed":
       return "completed";
+    case "rejected":
+      return "rejected";
     case "failed":
+    case "needs_clarification":
       return "failed";
     default:
       return "queued";
@@ -60,7 +67,11 @@ export function DaftarTugasContent() {
   const [tab, setTab] = useState<TaskFilterTab>("all");
   const [agentFilter, setAgentFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<AgentTaskItem | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const businessId = business?.id ?? null;
@@ -111,7 +122,7 @@ export function DaftarTugasContent() {
         )
         .eq("business_id", businessId)
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(500);
 
       if (error) throw error;
 
@@ -164,7 +175,7 @@ export function DaftarTugasContent() {
       void loadTasks();
     });
     return () => cancelAnimationFrame(frame);
-  }, [authLoading, loadTasks, dataSyncTick, pendingApprovals.length, missions.length]);
+  }, [authLoading, loadTasks, dataSyncTick]);
 
   const mergedTasks = useMemo(() => {
     const byId = new Map<string, AgentTaskItem>();
@@ -174,16 +185,24 @@ export function DaftarTugasContent() {
 
     // Merge live mission steps from Command Center if not yet in dbTasks
     for (const mission of missions) {
+      const missionMs = new Date(mission.createdAt).getTime();
       for (const step of mission.steps) {
         const key = step.taskId || `${mission.id}_step_${step.stepNumber}`;
         const mappedStatus = mapStepStatusToDb(step.status);
         const existing = byId.get(key);
         if (existing) {
+          const isExistingFinal =
+            existing.status === "completed" ||
+            existing.status === "rejected" ||
+            existing.status === "failed";
           if (
+            !isExistingFinal &&
             existing.status !== mappedStatus &&
             (mappedStatus === "in_progress" ||
               mappedStatus === "awaiting_approval" ||
-              mappedStatus === "completed")
+              mappedStatus === "completed" ||
+              mappedStatus === "rejected" ||
+              mappedStatus === "failed")
           ) {
             byId.set(key, {
               ...existing,
@@ -193,6 +212,22 @@ export function DaftarTugasContent() {
           }
           continue;
         }
+
+        // Hindari duplikasi kartu sementara (cmd_..._step_N) jika tugas untuk agen & waktu yang sama sudah masuk DB
+        if (!step.taskId) {
+          const hasDbMatch = dbTasks.some((t) => {
+            if (t.agentCode !== step.agentCode) return false;
+            const dbMs = new Date(t.createdAt).getTime();
+            return Math.abs(dbMs - missionMs) <= 120_000;
+          });
+          if (hasDbMatch) continue;
+        }
+
+        const stepPayload: Record<string, unknown> | null =
+          step.status === "needs_clarification"
+            ? { ...(step.data ?? {}), needs_clarification: true }
+            : (step.data ?? null);
+
         byId.set(key, {
           id: key,
           agentId: null,
@@ -205,7 +240,7 @@ export function DaftarTugasContent() {
           requiresApproval: step.requiresApproval,
           resultSummary: step.summary || step.instruction,
           errorMessage: null,
-          payload: step.data ?? null,
+          payload: stepPayload,
           createdAt: mission.createdAt,
           startedAt: mission.createdAt,
           completedAt:
@@ -256,33 +291,39 @@ export function DaftarTugasContent() {
       failed: 0,
     };
     for (const t of mergedTasks) {
+      const clarification = isClarificationTask(t);
       if (t.status === "awaiting_approval") res.awaiting_approval += 1;
       else if (t.status === "in_progress" || t.status === "queued")
         res.active += 1;
-      else if (t.status === "completed") res.completed += 1;
-      else if (t.status === "rejected" || t.status === "failed")
+      else if (
+        clarification ||
+        t.status === "rejected" ||
+        t.status === "failed"
+      )
         res.failed += 1;
+      else if (t.status === "completed") res.completed += 1;
     }
     return res;
   }, [mergedTasks]);
 
   const agentOptions = useMemo(() => {
     const map = new Map<string, string>();
-    for (const t of mergedTasks) {
-      map.set(t.agentCode, t.agentName);
+    for (const ag of catalogAgents) {
+      map.set(ag.code, ag.name);
     }
-    for (const def of CATALOG_AGENTS) {
-      if (!map.has(def.backendCode)) {
-        map.set(def.backendCode, def.nama);
+    for (const t of mergedTasks) {
+      if (!map.has(t.agentCode)) {
+        map.set(t.agentCode, t.agentName);
       }
     }
     return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
-  }, [mergedTasks]);
+  }, [catalogAgents, mergedTasks]);
 
   const normalizedSearch = search.trim().toLowerCase();
 
   const filteredTasks = useMemo(() => {
     return mergedTasks.filter((t) => {
+      const clarification = isClarificationTask(t);
       if (tab === "awaiting_approval" && t.status !== "awaiting_approval")
         return false;
       if (
@@ -291,19 +332,27 @@ export function DaftarTugasContent() {
         t.status !== "queued"
       )
         return false;
-      if (tab === "completed" && t.status !== "completed") return false;
-      if (tab === "failed" && t.status !== "rejected" && t.status !== "failed")
+      if (tab === "completed" && (clarification || t.status !== "completed"))
+        return false;
+      if (
+        tab === "failed" &&
+        !clarification &&
+        t.status !== "rejected" &&
+        t.status !== "failed"
+      )
         return false;
 
       if (agentFilter !== "all" && t.agentCode !== agentFilter) return false;
 
       if (normalizedSearch) {
+        const statusDisplay = getTaskStatusDisplay(t);
         const haystack = [
           t.title,
           t.agentName,
           t.resultSummary ?? "",
           TASK_ACTION_LABELS[t.action],
           TASK_STATUS_LABELS[t.status],
+          statusDisplay.label,
         ]
           .join(" ")
           .toLowerCase();
@@ -312,6 +361,13 @@ export function DaftarTugasContent() {
       return true;
     });
   }, [agentFilter, mergedTasks, normalizedSearch, tab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedTasks = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredTasks.slice(start, start + pageSize);
+  }, [filteredTasks, pageSize, safePage]);
 
   const selectedTask = useMemo(
     () => mergedTasks.find((t) => t.id === selectedTaskId) ?? null,
@@ -324,11 +380,11 @@ export function DaftarTugasContent() {
   }, [catalogDefByOfficeKey, selectedTask]);
 
   const handleDecide = useCallback(
-    async (taskId: string, decision: "approve" | "reject") => {
-      await decideApproval(taskId, decision);
-      await loadTasks();
+    async (taskId: string, decision: "approve" | "reject", note?: string) => {
+      if (!isValidTaskUuid(taskId)) return;
+      await decideApproval(taskId, decision, note);
     },
-    [decideApproval, loadTasks]
+    [decideApproval]
   );
 
   return (
@@ -384,7 +440,10 @@ export function DaftarTugasContent() {
               className="dt-search-input"
               placeholder="Cari tugas atau nama agent..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               aria-label="Cari tugas atau nama agent"
             />
             <kbd className="dt-search-kbd">/</kbd>
@@ -394,7 +453,10 @@ export function DaftarTugasContent() {
             <select
               className="dt-agent-select"
               value={agentFilter}
-              onChange={(e) => setAgentFilter(e.target.value)}
+              onChange={(e) => {
+                setAgentFilter(e.target.value);
+                setPage(1);
+              }}
               aria-label="Filter berdasarkan agent"
             >
               <option value="all">Semua Agent</option>
@@ -414,7 +476,10 @@ export function DaftarTugasContent() {
               type="button"
               className="dt-filter-pill"
               aria-pressed={tab === item.id}
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id);
+                setPage(1);
+              }}
             >
               <span>{item.label}</span>
               <span className="dt-pill-count">{counts[item.id]}</span>
@@ -466,6 +531,7 @@ export function DaftarTugasContent() {
                 setTab("all");
                 setAgentFilter("all");
                 setSearch("");
+                setPage(1);
               }}
             >
               Reset Filter
@@ -473,110 +539,202 @@ export function DaftarTugasContent() {
           )}
         </div>
       ) : (
-        <ul className="dt-task-list">
-          {filteredTasks.map((task) => {
-            const def = task.officeKey
-              ? catalogDefByOfficeKey.get(task.officeKey)
-              : null;
-            const colors: [string, string] = def?.warna ?? [
-              "#3b82f6",
-              "#1e3a8a",
-            ];
-            const isDeciding = decidingTaskId === task.id;
-            const isAwaiting = task.status === "awaiting_approval";
+        <>
+          <ul className="dt-task-list">
+            {paginatedTasks.map((task) => {
+              const def = task.officeKey
+                ? catalogDefByOfficeKey.get(task.officeKey)
+                : null;
+              const colors: [string, string] = def?.warna ?? [
+                "#3b82f6",
+                "#1e3a8a",
+              ];
+              const isDeciding = decidingTaskId === task.id;
+              const isAwaiting = task.status === "awaiting_approval";
+              const canDecide = isAwaiting && isValidTaskUuid(task.id);
+              const statusDisplay = getTaskStatusDisplay(task);
 
-            return (
-              <li
-                key={task.id}
-                className={`glass-panel dt-task-card${isAwaiting ? " is-awaiting" : ""}`}
-                style={
-                  {
-                    "--c1": colors[0],
-                    "--c2": colors[1],
-                  } as React.CSSProperties
-                }
-              >
-                <div className="dt-card-top">
-                  <div className="dt-card-agent">
-                    <div className="dt-task-avatar">
-                      {def && <AgentAvatar spec={def.avatar} agentId={def.id} />}
+              return (
+                <li
+                  key={task.id}
+                  className={`glass-panel dt-task-card${isAwaiting ? " is-awaiting" : ""}`}
+                  style={
+                    {
+                      "--c1": colors[0],
+                      "--c2": colors[1],
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="dt-card-top">
+                    <div className="dt-card-agent">
+                      <div className="dt-task-avatar">
+                        {def && (
+                          <AgentAvatar spec={def.avatar} agentId={def.id} />
+                        )}
+                      </div>
+                      <div className="dt-card-agent-info">
+                        <span className="dt-agent-tag">{task.agentName}</span>
+                        <span className="dt-action-tag">
+                          {TASK_ACTION_LABELS[task.action]}
+                        </span>
+                      </div>
                     </div>
-                    <div className="dt-card-agent-info">
-                      <span className="dt-agent-tag">{task.agentName}</span>
-                      <span className="dt-action-tag">
-                        {TASK_ACTION_LABELS[task.action]}
-                      </span>
-                    </div>
+
+                    <span
+                      className={`dt-status-badge ${statusDisplay.className}`}
+                    >
+                      {statusDisplay.label}
+                    </span>
                   </div>
 
-                  <span className={`dt-status-badge dt-status-${task.status}`}>
-                    {TASK_STATUS_LABELS[task.status]}
-                  </span>
-                </div>
-
-                <div className="dt-card-content">
-                  <h3 className="dt-task-title">{task.title}</h3>
-                  {task.resultSummary && (
-                    <p className="dt-task-summary">{task.resultSummary}</p>
-                  )}
-                  {task.errorMessage && (
-                    <p className="dt-task-error">{task.errorMessage}</p>
-                  )}
-                </div>
-
-                <div className="dt-card-footer">
-                  <span className="dt-time-tag">
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                    {formatTaskDateTime(task.createdAt)}
-                  </span>
-
-                  <div className="dt-task-actions">
-                    {isAwaiting && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          disabled={isDeciding}
-                          onClick={() => void handleDecide(task.id, "approve")}
-                        >
-                          {isDeciding ? "Memproses..." : "Setujui"}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          disabled={isDeciding}
-                          onClick={() => void handleDecide(task.id, "reject")}
-                        >
-                          Tolak
-                        </button>
-                      </>
+                  <div className="dt-card-content">
+                    <h3 className="dt-task-title">{task.title}</h3>
+                    {task.resultSummary && (
+                      <p className="dt-task-summary">{task.resultSummary}</p>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn-glass"
-                      onClick={() => setSelectedTaskId(task.id)}
-                    >
-                      Detail
-                    </button>
+                    {task.errorMessage && (
+                      <p className="dt-task-error">{task.errorMessage}</p>
+                    )}
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+
+                  <div className="dt-card-footer">
+                    <span className="dt-time-tag">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg>
+                      {formatTaskDateTime(task.createdAt)}
+                    </span>
+
+                    <div className="dt-task-actions">
+                      {isAwaiting && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            disabled={isDeciding || !canDecide}
+                            onClick={() => void handleDecide(task.id, "approve")}
+                          >
+                            {isDeciding
+                              ? "Memproses..."
+                              : canDecide
+                                ? "Setujui"
+                                : "Sinkronisasi..."}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={isDeciding || !canDecide}
+                            onClick={() => {
+                              setRejectNote("");
+                              setRejectTarget(task);
+                            }}
+                          >
+                            Tolak
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-glass"
+                        onClick={() => setSelectedTaskId(task.id)}
+                      >
+                        Detail
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <TablePagination
+            totalItems={filteredTasks.length}
+            page={safePage}
+            pageSize={pageSize}
+            itemLabel="tugas"
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
+        </>
+      )}
+
+      {rejectTarget && (
+        <div
+          className="dt-reject-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dt-reject-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && decidingTaskId !== rejectTarget.id) {
+              setRejectTarget(null);
+              setRejectNote("");
+            }
+          }}
+        >
+          <div className="glass-panel dt-reject-modal">
+            <h2 id="dt-reject-modal-title" className="dt-reject-title">
+              Tolak Draf Tugas?
+            </h2>
+            <p className="dt-reject-subtitle">{rejectTarget.title}</p>
+            <div className="dt-reject-box">
+              <label htmlFor="dt-card-reject-note" className="dt-reject-label">
+                Alasan penolakan (opsional)
+              </label>
+              <textarea
+                id="dt-card-reject-note"
+                className="dt-reject-textarea"
+                rows={3}
+                placeholder="Misal: Nominal belum sesuai struk atau stok tidak jadi diubah."
+                value={rejectNote}
+                onChange={(e) => setRejectNote(e.target.value)}
+                disabled={decidingTaskId === rejectTarget.id}
+              />
+            </div>
+            <div className="dt-dialog-actions">
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={decidingTaskId === rejectTarget.id}
+                onClick={async () => {
+                  const targetId = rejectTarget.id;
+                  const note = rejectNote.trim() || undefined;
+                  setRejectTarget(null);
+                  setRejectNote("");
+                  await handleDecide(targetId, "reject", note);
+                }}
+              >
+                {decidingTaskId === rejectTarget.id
+                  ? "Memproses..."
+                  : "Konfirmasi Tolak"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-glass"
+                disabled={decidingTaskId === rejectTarget.id}
+                onClick={() => {
+                  setRejectTarget(null);
+                  setRejectNote("");
+                }}
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <TaskDetailDialog
@@ -584,7 +742,9 @@ export function DaftarTugasContent() {
         agentDef={selectedAgentDef}
         deciding={selectedTask !== null && decidingTaskId === selectedTask.id}
         onClose={() => setSelectedTaskId(null)}
-        onDecide={(taskId, decision) => void handleDecide(taskId, decision)}
+        onDecide={(taskId, decision, note) =>
+          void handleDecide(taskId, decision, note)
+        }
       />
     </div>
   );

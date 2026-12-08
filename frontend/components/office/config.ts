@@ -87,7 +87,7 @@ export const PEMIMPIN_AGEN: Agen = {
   },
 };
 
-/** Sembilan agen katalog aktif di 4 ruangan divisi lega sekeliling Central Social Hub. Pemimpin di Ruang Eksekutif belakang kiri. */
+/** Delapan agen katalog aktif di 4 ruangan divisi lega sekeliling Central Social Hub. Pemimpin di Ruang Eksekutif belakang kiri. */
 export const AGEN: Agen[] = [
   // Keuangan (x: -7.0 .. -0.8, z: -9.4 .. -4.2, pintu x = -3.9)
   {
@@ -113,18 +113,6 @@ export const AGEN: Agen[] = [
     rot: Math.PI,
     ikon: '🧮',
     tampilan: { gender: 'cewek', rambut: 'bob', warnaRambut: '#3b241d', warnaKulit: '#f0c09c', aksesoris: ['kacamata', 'lanyard'] },
-  },
-  {
-    key: 'penagih',
-    nama: 'Penagih',
-    tugas: 'Ingatkan piutang',
-    ruang: 'keuangan',
-    warna: '#3b5998',
-    x: -5.5,
-    z: -5.5,
-    rot: 0,
-    ikon: '📋',
-    tampilan: { gender: 'cowok', rambut: 'klimis', warnaRambut: '#1f1930', warnaKulit: '#d9a07b', aksesoris: ['dasi', 'kacamataKotak'] },
   },
   // Operasional (x: -0.8 .. +4.8, z: -9.4 .. -4.2, pintu x = +2.0)
   {
@@ -210,7 +198,7 @@ export const JADWAL: { agen: string[] | '*'; mulai: string; menit: number; hari:
   { agen: ['kasir', 'akuntan'], mulai: '07:32', menit: 25, hari: [1, 2, 3, 4, 5], aktivitas: 'kerja', label: 'mencatat nota & kas pagi…' },
   { agen: ['gudang', 'penjadwal'], mulai: '07:57', menit: 30, hari: [1, 2, 3, 4, 5], aktivitas: 'kerja', label: 'cek stok & jadwal pesanan…' },
   { agen: ['copywriter', 'promo', 'balas_chat'], mulai: '08:05', menit: 30, hari: [1, 2, 3, 4, 5], aktivitas: 'kerja', label: 'menyiapkan konten & balas chat…' },
-  { agen: ['penagih', 'analis'], mulai: '08:12', menit: 30, hari: [1, 2, 3, 4, 5], aktivitas: 'kerja', label: 'cek piutang & tren penjualan…' },
+  { agen: ['analis'], mulai: '08:12', menit: 30, hari: [1, 2, 3, 4, 5], aktivitas: 'kerja', label: 'cek tren penjualan & strategi…' },
   { agen: '*', mulai: '15:42', menit: 25, hari: [1, 2, 3, 4, 5], aktivitas: 'laporan', label: 'menulis laporan harian…' },
   { agen: '*', mulai: '18:30', menit: 30, hari: [1, 2, 3, 4, 5], aktivitas: 'belajar', label: 'evaluasi & belajar sore…' },
   { agen: ['analis'], mulai: '20:55', menit: 15, hari: [6], aktivitas: 'belajar', label: 'evaluasi & belajar mingguan…' },

@@ -364,10 +364,6 @@ export default function OfficeScene({
         box(0.24, 0.04, 0.3, mat('#e9a825', 'buku'), 0.45, 0.835, -0.08, ws);
         box(0.22, 0.04, 0.28, mat('#2a9d8f', 'buku'), 0.45, 0.875, -0.08, ws).rotation.y = 0.08;
         box(0.14, 0.025, 0.18, trimM, -0.45, 0.83, 0.1, ws);
-      } else if (roleKey === 'penagih') {
-        box(0.22, 0.025, 0.28, drawerM, 0.44, 0.83, 0.02, ws).rotation.y = -0.14;
-        box(0.18, 0.028, 0.22, mat('#ffffff', 'kertas'), 0.44, 0.835, 0.02, ws).rotation.y = -0.14;
-        box(0.16, 0.02, 0.1, mat('#f43f5e', 'catatan'), -0.44, 0.83, 0.12, ws);
       } else if (roleKey === 'gudang') {
         box(0.36, 0.32, 0.36, std({ color: '#c48f5a', roughness: 0.8 }), 0.92, 0.16, -0.08, ws);
         box(0.37, 0.04, 0.08, mat('#e8d5b7', 'kertas'), 0.92, 0.33, -0.08, ws);

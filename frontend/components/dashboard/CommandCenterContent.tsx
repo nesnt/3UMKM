@@ -60,7 +60,7 @@ function humanizeAgentText(text: string): string {
     .replace(/\bset_stock\b/gi, "atur ulang stok")
     .replace(/\bINCOME\b/g, "pemasukan")
     .replace(/\bEXPENSE\b/g, "pengeluaran")
-    .replace(/`?(?:analis_agent|gudang_agent|kasir_agent|akuntan_agent|promo_agent|copywriter_agent|balas_chat_agent)`?/gi, "agen terkait")
+    .replace(/`?(?:analis_agent|gudang_agent|penjadwal_agent|kasir_agent|akuntan_agent|promo_agent|copywriter_agent|balas_chat_agent)`?/gi, "agen terkait")
     .replace(/\s*\(\/assets\/[^)]+\)/g, "")
     .replace(/\s*\(Status:\s*(?:completed|awaiting_approval|needs_clarification)\)/gi, "")
     .replace(/\b(?:awaiting_approval|needs_clarification)\b/gi, "menunggu konfirmasi");

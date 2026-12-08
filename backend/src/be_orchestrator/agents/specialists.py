@@ -20,6 +20,7 @@ from be_orchestrator.schemas import (
     CopywriterOutput,
     Event3D,
     GudangOutput,
+    PenjadwalOutput,
     PromoOutput,
 )
 from be_orchestrator.validators import (
@@ -1274,6 +1275,233 @@ async def run_balas_chat_agent(
     }
 
 
+def _format_penjadwal_markdown(out: PenjadwalOutput, business_name: str) -> str:
+    lines = [f"# {out.title} — {business_name}\n", f"{out.summary}\n"]
+    if out.schedule_entries:
+        lines.append("## Rincian Jadwal & Antrean")
+        for idx, item in enumerate(out.schedule_entries, start=1):
+            when_parts = [p for p in (item.scheduled_date, item.scheduled_time) if p]
+            when_label = " · ".join(when_parts) if when_parts else "Waktu fleksibel"
+            svc = f" — {item.service_or_item}" if item.service_or_item else ""
+            note = f" ({item.notes})" if item.notes else ""
+            lines.append(f"{idx}. **{item.customer_or_topic}**{svc} | `{when_label}`{note}")
+    return "\n".join(lines).strip()
+
+
+# ============================================================================
+# 8. AGEN PENJADWAL (Operasional - Room_Stock)
+# ============================================================================
+async def run_penjadwal_agent(
+    *,
+    run_id: str,
+    business_id: str,
+    business_info: dict[str, Any],
+    preferences: dict[str, Any],
+    agent_meta: dict[str, Any],
+    instruction: str,
+    user_message: str,
+    shared_context: str,
+    autonomy_mode: str,
+    tone: str,
+    origin_message_id: int | None,
+    repo: BusinessRepository,
+) -> dict[str, Any]:
+    agent_id = agent_meta["id"]
+    room_node = agent_meta["room_node"]
+    business_name = str(business_info.get("name") or "UMKM")
+    tz_name = str(business_info.get("timezone") or "Asia/Jakarta")
+    local_now = datetime.now(resolve_business_tz(tz_name))
+    today_str = local_now.strftime("%Y-%m-%d (%A, %H:%M)")
+
+    task = await asyncio.to_thread(
+        repo.create_agent_task,
+        business_id,
+        agent_id,
+        "other",
+        "Mengatur jadwal booking, pesanan & pengingat operasional",
+        {"instruction": instruction},
+        "in_progress",
+        False,
+        origin_message_id,
+    )
+    task_id = task["id"]
+
+    await event_bus.emit(
+        Event3D(
+            run_id=run_id,
+            business_id=business_id,
+            type="agent.state_changed",
+            agent_code="penjadwal_agent",
+            agent_id=agent_id,
+            room_node=room_node,
+            state="working",
+            message="Menyusun jadwal booking, antrean pesanan & pengingat rutin...",
+            payload={"task_id": task_id},
+        ),
+        repo=repo,
+        current_task_id=task_id,
+    )
+
+    current_report_sched = await asyncio.to_thread(repo.get_report_schedule, business_id)
+    recent_tasks = await asyncio.to_thread(repo.list_business_tasks, business_id, None, 15)
+    schedule_history_lines: list[str] = []
+    for t in recent_tasks:
+        ag_code = (t.get("agents") or {}).get("code")
+        if ag_code == "penjadwal_agent" and t.get("id") != task_id:
+            schedule_history_lines.append(
+                f"- [{t.get('status')}] {t.get('title')}: {t.get('result_summary') or '-'}"
+            )
+    schedule_history_txt = (
+        "\n".join(schedule_history_lines[:8])
+        if schedule_history_lines
+        else "(Belum ada riwayat jadwal tersimpan)"
+    )
+
+    work_start_cur = str(preferences.get("work_start") or "08:00")[:5]
+    work_end_cur = str(preferences.get("work_end") or "17:00")[:5]
+    rep_status_txt = (
+        f"Aktif pukul {str(current_report_sched.get('send_time') or '20:00')[:5]}"
+        if current_report_sched and current_report_sched.get("is_active")
+        else "Nonaktif"
+    )
+
+    llm = get_structured_chat_model(PenjadwalOutput, temperature=0.2)
+    sched_out: PenjadwalOutput = await llm.ainvoke(
+        [
+            SystemMessage(
+                content=(
+                    f"Kamu adalah Agen Penjadwal Operasional untuk usaha '{business_name}' "
+                    f"dengan gaya bahasa {describe_agent_tone(tone)}.\n"
+                    "Tugasmu mengatur jadwal booking pelanggan, antrean pesanan, pengingat tugas rutin, "
+                    "jam kerja operasional, serta jadwal pengiriman laporan harian.\n"
+                    "Pilih `intent` yang paling tepat:\n"
+                    "1. `create_booking_or_schedule`: Jika user meminta mencatat/membuat jadwal booking pelanggan, "
+                    "antrean pesanan, jadwal produksi/pengiriman, shift, atau pengingat tugas rutin. "
+                    "Lengkapi `schedule_entries` dengan tanggal YYYY-MM-DD (hitung relatif dari waktu lokal saat ini bila user menyebut 'besok'/'lusa') dan jam HH:MM.\n"
+                    "2. `update_report_schedule`: Jika user meminta mengaktifkan, menonaktifkan, atau mengubah jam pengiriman laporan harian otomatis "
+                    "(isi `report_is_active` dan `report_send_time` format HH:MM).\n"
+                    "3. `update_work_hours`: Jika user meminta mengubah jam kerja/operasional kantor atau toko "
+                    "(isi `work_start` dan `work_end` format HH:MM).\n"
+                    "4. `info_only`: Jika user hanya bertanya jadwal yang ada, jam kerja saat ini, atau jadwal laporan harian tanpa mengubah data."
+                )
+            ),
+            HumanMessage(
+                content=(
+                    f"Waktu Lokal Saat Ini: {today_str} ({tz_name})\n"
+                    f"Jam Operasional Saat Ini: {work_start_cur} – {work_end_cur}\n"
+                    f"Jadwal Laporan Harian Saat Ini: {rep_status_txt}\n"
+                    f"Riwayat Jadwal/Booking Terakhir:\n{schedule_history_txt}\n\n"
+                    f"Instruksi Manager: {instruction}\n"
+                    f"Pesan User: {user_message}\n"
+                    f"Konteks Agent Lain: {shared_context}"
+                )
+            ),
+        ]
+    )
+
+    out_dict = sched_out.model_dump()
+    out_dict["penjadwal_operation"] = sched_out.intent
+
+    if sched_out.intent != "info_only" and autonomy_mode == "ask_first":
+        draft_summary = (
+            f"Draf penjadwalan '{sched_out.title}' sudah disiapkan ({sched_out.summary}). "
+            "Menunggu persetujuan Anda untuk diterapkan."
+        )
+        await asyncio.to_thread(
+            repo.update_agent_task,
+            task_id,
+            "awaiting_approval",
+            draft_summary,
+            None,
+            out_dict,
+        )
+        await event_bus.emit(
+            Event3D(
+                run_id=run_id,
+                business_id=business_id,
+                type="approval.required",
+                agent_code="penjadwal_agent",
+                agent_id=agent_id,
+                room_node=room_node,
+                state="waiting_approval",
+                message=draft_summary,
+                payload={"task_id": task_id, "action": "other", "draft": out_dict},
+            ),
+            repo=repo,
+            current_task_id=task_id,
+        )
+        return {
+            "task_id": task_id,
+            "status": "awaiting_approval",
+            "requires_approval": True,
+            "summary": draft_summary,
+            "data": out_dict,
+        }
+
+    exec_extra: dict[str, Any] = {}
+    summary = sched_out.summary
+
+    if sched_out.intent == "update_report_schedule":
+        next_active = True if sched_out.report_is_active is None else bool(sched_out.report_is_active)
+        next_time = (sched_out.report_send_time or "20:00").strip()[:5]
+        saved_sched = await asyncio.to_thread(
+            repo.upsert_report_schedule, business_id, next_active, next_time
+        )
+        exec_extra["report_schedule"] = saved_sched
+        summary = (
+            f"Jadwal laporan harian otomatis diatur menjadi aktif pukul {next_time}."
+            if next_active
+            else "Jadwal pengiriman laporan harian otomatis telah dinonaktifkan."
+        )
+    elif sched_out.intent == "update_work_hours" and sched_out.work_start and sched_out.work_end:
+        ws = sched_out.work_start.strip()[:5]
+        we = sched_out.work_end.strip()[:5]
+        saved_prefs = await asyncio.to_thread(
+            repo.update_preferences, business_id, None, None, ws, we
+        )
+        exec_extra["preferences"] = saved_prefs
+        summary = f"Jam kerja operasional berhasil diperbarui menjadi {ws}–{we}."
+    elif sched_out.intent == "create_booking_or_schedule":
+        doc_body = _format_penjadwal_markdown(sched_out, business_name)
+        saved_doc = await asyncio.to_thread(
+            repo.save_generated_content,
+            business_id,
+            agent_id,
+            task_id,
+            "document",
+            sched_out.title,
+            doc_body,
+        )
+        exec_extra["content_id"] = saved_doc["id"]
+
+    merged_out = {**out_dict, **exec_extra}
+    await asyncio.to_thread(
+        repo.update_agent_task, task_id, "completed", summary, None, merged_out
+    )
+    evt_type = "artifact.created" if "content_id" in exec_extra else "agent.state_changed"
+    await event_bus.emit(
+        Event3D(
+            run_id=run_id,
+            business_id=business_id,
+            type=evt_type,  # type: ignore[arg-type]
+            agent_code="penjadwal_agent",
+            agent_id=agent_id,
+            room_node=room_node,
+            state="done",
+            message=summary,
+            payload={"task_id": task_id, **exec_extra},
+        ),
+        repo=repo,
+    )
+    return {
+        "task_id": task_id,
+        "status": "completed",
+        "requires_approval": False,
+        "summary": summary,
+        "data": merged_out,
+    }
+
+
 # ============================================================================
 # HUMAN-IN-THE-LOOP (HITL) APPROVAL EXECUTOR
 # ============================================================================
@@ -1364,6 +1592,48 @@ async def resolve_task_approval(
             summary = (
                 f"Disetujui: Pesanan supplier diproses & stok {len(updated_stocks)} produk telah diperbarui."
             )
+    elif agent_code == "penjadwal_agent" or payload.get("penjadwal_operation"):
+        op = str(payload.get("penjadwal_operation") or payload.get("intent") or "")
+        if op == "update_report_schedule":
+            next_active = (
+                True
+                if payload.get("report_is_active") is None
+                else bool(payload.get("report_is_active"))
+            )
+            next_time = str(payload.get("report_send_time") or "20:00").strip()[:5]
+            saved_sched = await asyncio.to_thread(
+                repo.upsert_report_schedule, business_id, next_active, next_time
+            )
+            exec_result = {"report_schedule": saved_sched}
+            summary = (
+                f"Disetujui: Jadwal laporan harian aktif pukul {next_time}."
+                if next_active
+                else "Disetujui: Jadwal laporan harian otomatis dinonaktifkan."
+            )
+        elif op == "update_work_hours" and payload.get("work_start") and payload.get("work_end"):
+            ws = str(payload["work_start"]).strip()[:5]
+            we = str(payload["work_end"]).strip()[:5]
+            saved_prefs = await asyncio.to_thread(
+                repo.update_preferences, business_id, None, None, ws, we
+            )
+            exec_result = {"preferences": saved_prefs}
+            summary = f"Disetujui: Jam operasional diperbarui menjadi {ws}–{we}."
+        else:
+            parsed_out = PenjadwalOutput.model_validate(payload)
+            ctx = await asyncio.to_thread(repo.get_business_context, business_id)
+            biz_name = str((ctx.get("business") or {}).get("name") or "UMKM")
+            doc_body = _format_penjadwal_markdown(parsed_out, biz_name)
+            saved_doc = await asyncio.to_thread(
+                repo.save_generated_content,
+                business_id,
+                agent_id,
+                task_id,
+                "document",
+                parsed_out.title,
+                doc_body,
+            )
+            exec_result = {"content_id": saved_doc["id"]}
+            summary = f"Disetujui: {parsed_out.summary}"
     else:
         summary = f"Disetujui oleh pemilik bisnis{f': {note}' if note else '.'}"
 

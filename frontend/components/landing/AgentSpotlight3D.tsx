@@ -396,6 +396,16 @@ function attachRoleProps(
     addMesh(box, new THREE.BoxGeometry(0.1, 0.08, 0.01), mat("#f8fafc"), 0.07, 0.03, -0.132);
     rig.body.add(box);
     customProps.push(box);
+  } else if (agentKey === "penjadwal") {
+    const cal = new THREE.Group();
+    cal.position.set(0.02, -0.24, -0.07);
+    cal.rotation.set(-0.85, -0.18, 0);
+    addMesh(cal, new THREE.BoxGeometry(0.21, 0.024, 0.19), mat("#f8fafc"), 0, 0, 0);
+    addMesh(cal, new THREE.BoxGeometry(0.215, 0.03, 0.05), mat("#0ea5a4", { emissive: "#0d9488", emissiveIntensity: 0.45 }), 0, 0.004, -0.07);
+    addMesh(cal, new THREE.BoxGeometry(0.04, 0.028, 0.04), mat("#fbbf24"), -0.05, 0.005, 0.01);
+    addMesh(cal, new THREE.BoxGeometry(0.04, 0.028, 0.04), mat("#34d399"), 0.02, 0.005, 0.01);
+    rig.armL.add(cal);
+    customProps.push(cal);
   } else if (agentKey === "analis") {
     const board = new THREE.Group();
     board.position.set(0.02, -0.24, -0.07);

@@ -39,7 +39,7 @@ def create_app() -> FastAPI:
         title="UMKM 3D AI Agent Orchestrator (be_orchestrator)",
         description=(
             "Backend Orchestrator berbasis LangGraph + FastAPI + Supabase Realtime + WebSocket "
-            "untuk mengatur ekosistem 7 AI Agent UMKM dan menyinkronkannya ke dunia 3D."
+            "untuk mengatur ekosistem 8 AI Agent UMKM dan menyinkronkannya ke dunia 3D."
         ),
         version="0.1.0",
         lifespan=_app_lifespan,
@@ -69,7 +69,7 @@ def create_app() -> FastAPI:
             "supabase_service_key_configured": has_service_key,
             "gemini_api_key_configured": has_gemini_key,
             "gemini_model": s.effective_gemini_model,
-            "catalog_agents_count": 7,
+            "catalog_agents_count": 8,
         }
 
     @app.websocket("/ws/3d-events")

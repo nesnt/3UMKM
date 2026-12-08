@@ -73,7 +73,6 @@ export type PeranKatalog =
   | 'pemimpin'
   | 'kasir'
   | 'akuntan'
-  | 'penagih'
   | 'gudang'
   | 'penjadwal'
   | 'copywriter'
@@ -81,7 +80,7 @@ export type PeranKatalog =
   | 'balas_chat'
   | 'analis';
 
-/** Preset tampilan chibi modular untuk Pemimpin + 9 peran katalog agen. */
+/** Preset tampilan chibi modular untuk Pemimpin + 8 peran katalog agen. */
 export const KATALOG_TAMPILAN: Record<PeranKatalog, { warna: string; tampilan: TampilanAgen }> = {
   pemimpin: {
     warna: '#10b981',
@@ -94,10 +93,6 @@ export const KATALOG_TAMPILAN: Record<PeranKatalog, { warna: string; tampilan: T
   akuntan: {
     warna: '#e9a825',
     tampilan: { gender: 'cewek', rambut: 'bob', warnaRambut: '#3b241d', warnaKulit: '#f0c09c', aksesoris: ['kacamata', 'lanyard'] },
-  },
-  penagih: {
-    warna: '#3b5998',
-    tampilan: { gender: 'cowok', rambut: 'klimis', warnaRambut: '#1f1930', warnaKulit: '#d9a07b', aksesoris: ['dasi', 'kacamataKotak'] },
   },
   gudang: {
     warna: '#e4572e',
@@ -581,7 +576,7 @@ export function buildChibiCharacter({ key, index, shirtColor, tampilan, track }:
     const lensMat = track(new MeshBasicMaterial({ color: '#d8f1ff', transparent: true, opacity: 0.28 }));
     for (const side of [-1, 1] as const) {
       if (isSquare) {
-        // Kacamata kotak (untuk Penagih / Analis)
+        // Kacamata kotak (untuk Analis)
         add(new Mesh(geo(new BoxGeometry(0.125, 0.015, 0.015)), frameMat), side * 0.105, 0.035, -0.298, head);
         add(new Mesh(geo(new BoxGeometry(0.125, 0.015, 0.015)), frameMat), side * 0.105, -0.055, -0.298, head);
         add(new Mesh(geo(new BoxGeometry(0.015, 0.095, 0.015)), frameMat), side * 0.105 - 0.056, -0.01, -0.298, head);

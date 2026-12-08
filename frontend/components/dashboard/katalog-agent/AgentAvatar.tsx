@@ -12,7 +12,6 @@ const ALL_CATALOG_IDS = [
   "pemimpin",
   "kasir",
   "akuntan",
-  "penagih",
   "gudang",
   "penjadwal",
   "copywriter",

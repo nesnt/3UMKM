@@ -14,12 +14,6 @@
       "Tinjau ringkasan laporan mingguan"
     ]
   },
-  "penagih": {
-    "ringkasan": "3 tagihan mendekati jatuh tempo; draf pengingat sopan siap dikirim.",
-    "menunggu": [
-      "Setujui kirim 3 pesan pengingat piutang"
-    ]
-  },
   "gudang": {
     "ringkasan": "Inventaris gudang dan catatan stok barang siap dipantau.",
     "angka": [

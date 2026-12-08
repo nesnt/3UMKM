@@ -905,7 +905,7 @@ export function buildFuturisticOffice({ parent, enableLights, track }: BuildOffi
     add(new Mesh(geo(new PlaneGeometry(w, h)), track(new MeshBasicMaterial({ map: tex }))), x, y, z + 0.032, parent, false, false);
   };
 
-  // 1) DIVISI KEUANGAN (Kasir, Akuntan, Penagih — X: -7.0 .. -0.8, Z: -9.4 .. -4.2)
+  // 1) DIVISI KEUANGAN (Kasir, Akuntan — X: -7.0 .. -0.8, Z: -9.4 .. -4.2)
   // Papan LED Arus Kas & Rekap Nota di dinding belakang
   mountDivisionBoardZ('keuangan', -3.9, 1.68, -9.24, 1.85, 1.02);
   // Brankas Baja Keuangan (Safe Vault + Roda Kombinasi Emas + Lampu Status Hijau) di sudut kanan-depan

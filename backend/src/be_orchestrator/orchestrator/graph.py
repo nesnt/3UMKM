@@ -25,6 +25,7 @@ from be_orchestrator.agents.specialists import (
     run_copywriter_agent,
     run_gudang_agent,
     run_kasir_agent,
+    run_penjadwal_agent,
     run_promo_agent,
 )
 from be_orchestrator.db.supabase_client import BusinessRepository
@@ -36,6 +37,7 @@ SPECIALIST_NODES = (
     "kasir_agent",
     "akuntan_agent",
     "gudang_agent",
+    "penjadwal_agent",
     "analis_agent",
     "promo_agent",
     "copywriter_agent",
@@ -133,8 +135,9 @@ async def manager_planner_node(
         "6. Jika meminta ide diskon/bundling yang aman secara margin -> tugaskan `promo_agent`. "
         "Jika sekaligus minta materi konten/caption/poster, rangkai `promo_agent` -> `copywriter_agent`.\n"
         "7. Jika pesan jelas-jelas merupakan pertanyaan pelanggan eksternal yang ingin dibalas -> tugaskan `balas_chat_agent`.\n"
-        "8. JANGAN menugaskan agent yang tidak ada di daftar aktif! Maksimal 5 langkah yang benar-benar relevan.\n"
-        "9. Jika `Riwayat Percakapan Sesi Ini` sudah ada, JANGAN menyapa ulang dari awal pada `direct_reply_if_no_agent`."
+        "8. Jika user meminta mengatur jadwal booking pelanggan, antrean pesanan, pengingat tugas rutin, jam operasional/kerja, atau mengatur jadwal pengiriman laporan harian -> tugaskan `penjadwal_agent`.\n"
+        "9. JANGAN menugaskan agent yang tidak ada di daftar aktif! Maksimal 5 langkah yang benar-benar relevan.\n"
+        "10. Jika `Riwayat Percakapan Sesi Ini` sudah ada, JANGAN menyapa ulang dari awal pada `direct_reply_if_no_agent`."
     )
     history_block = state.get("chat_history") or "(Belum ada riwayat percakapan sebelumnya)"
     problems_txt = format_business_problems_text(state.get("business_problems"))
@@ -306,6 +309,21 @@ def _make_specialist_node(agent_code: str):
                 origin_message_id=state.get("origin_message_id"),
                 repo=repo,
             )
+        elif agent_code == "penjadwal_agent":
+            res = await run_penjadwal_agent(
+                run_id=state["run_id"],
+                business_id=state["business_id"],
+                business_info=state["business_info"],
+                preferences=prefs,
+                agent_meta=agent_meta,
+                instruction=step_info["instruction"],
+                user_message=state["user_message"],
+                shared_context=shared_ctx,
+                autonomy_mode=autonomy_mode,
+                tone=tone,
+                origin_message_id=state.get("origin_message_id"),
+                repo=repo,
+            )
         elif agent_code == "analis_agent":
             res = await run_analis_agent(
                 run_id=state["run_id"],
@@ -443,7 +461,7 @@ async def synthesizer_node(
                         "- Jika Status langkah adalah `awaiting_approval`, JANGAN mengklaim data sudah tersimpan; jelaskan bahwa draf sudah siap dan menunggu pemilik menekan tombol Setujui.\n"
                         "- Jika Status langkah adalah `needs_clarification`, JANGAN mengklaim data tersimpan atau menyiapkan draf; sampaikan data yang kurang atau tidak valid sesuai `Ringkasan` dan minta user melengkapinya terlebih dahulu.\n"
                         "- JANGAN mengarang angka atau mengklaim produk/transaksi berhasil ditambah jika tidak tercantum di `execution_result` / `Ringkasan`.\n"
-                        "- ATURAN PENULISAN NATURAL: DILARANG keras menulis nama kode internal (seperti `analis_agent`, `gudang_agent`, `kasir_agent`), "
+                        "- ATURAN PENULISAN NATURAL: DILARANG keras menulis nama kode internal (seperti `analis_agent`, `gudang_agent`, `kasir_agent`, `penjadwal_agent`), "
                         "nama fungsi/aksi (seperti `create_product`, `update_product`, `delete_product`), status kode (`completed`, `awaiting_approval`, `needs_clarification`), "
                         "atau path file (`/assets/...`) di dalam balasan. Gunakan bahasa Indonesia yang natural dan ramah untuk pelaku UMKM.\n"
                         "- FORMAT RUPIAH: Selalu format nominal uang dengan pemisah ribuan titik ala Indonesia, contoh `Rp 102.000` atau `Rp 6.727.000` (bukan koma).\n"

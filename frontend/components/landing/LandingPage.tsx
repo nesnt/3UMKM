@@ -36,6 +36,7 @@ type AgentId =
   | "promo"
   | "balas_chat"
   | "gudang"
+  | "penjadwal"
   | "analis";
 
 interface AgentCardItem {
@@ -174,6 +175,19 @@ const TIM_AGENT_GROUPS: {
         task: "Mendeteksi barang di bawah batas minimum, menambah menu/stok baru, dan menyiapkan draf PO restock ke supplier.",
         samplePrompt: "Audit stok barang yang menipis dan buatkan draf PO restock.",
         skills: ["Audit Stok", "Draf PO", "Peringatan Habis"],
+      },
+      {
+        id: "penjadwal",
+        badgeCode: "OPS 02",
+        category: "operasional",
+        divisionLabel: "Divisi Operasional",
+        roomLabel: "Ruang Operasional",
+        name: "Agen Penjadwal",
+        roleTitle: "Pengatur Booking & Jadwal Rutin",
+        color: KATALOG_TAMPILAN.penjadwal.warna,
+        task: "Mengatur jadwal booking pelanggan, antrean pesanan, jam operasional usaha, serta jadwal pengiriman laporan harian.",
+        samplePrompt: "Jadwalkan booking pesanan katering 30 porsi besok pukul 10:00.",
+        skills: ["Booking", "Antrean Pesanan", "Jadwal Laporan"],
       },
       {
         id: "analis",

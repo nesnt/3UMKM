@@ -1004,12 +1004,6 @@ export function OrchestratorProvider({
           }> = [
             {
               pattern:
-                /(tagih|piutang|hutang|invoice|faktur|jatuh tempo|cicilan|nunggak)/i,
-              codes: ["penagih_agent", "akuntan_agent", "kasir_agent"],
-              label: "Penagihan / Keuangan",
-            },
-            {
-              pattern:
                 /(kasir|nota|struk|transaksi|penjualan|omzet|bayar|\bpos\b|pembelian)/i,
               codes: ["kasir_agent", "akuntan_agent"],
               label: "Kasir / Transaksi",
@@ -1028,7 +1022,7 @@ export function OrchestratorProvider({
             },
             {
               pattern:
-                /(jadwal|kalender|reminder|pengingat|shift|meeting|rapat|agenda|deadline)/i,
+                /(jadwal|booking|antrean|kalender|reminder|pengingat|shift|meeting|rapat|agenda|deadline|jam kerja)/i,
               codes: ["penjadwal_agent"],
               label: "Penjadwal",
             },

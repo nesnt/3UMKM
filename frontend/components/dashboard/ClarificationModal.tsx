@@ -31,6 +31,7 @@ export function ClarificationModal() {
   const {
     clarificationPrompt,
     closeClarificationModal,
+    markClarificationSubmitted,
     submitCommand,
     isRunning,
   } = useOrchestrator();
@@ -42,8 +43,10 @@ export function ClarificationModal() {
   return (
     <ClarificationModalBody
       key={modalKey}
+      missionId={clarificationPrompt.missionId}
       form={clarificationPrompt.form}
       closeClarificationModal={closeClarificationModal}
+      markClarificationSubmitted={markClarificationSubmitted}
       submitCommand={submitCommand}
       isRunning={isRunning}
     />
@@ -51,14 +54,18 @@ export function ClarificationModal() {
 }
 
 function ClarificationModalBody({
+  missionId,
   form,
   closeClarificationModal,
+  markClarificationSubmitted,
   submitCommand,
   isRunning,
 }: {
+  missionId: string;
   form: ClarificationFormPayload;
   closeClarificationModal: () => void;
-  submitCommand: (command: string) => Promise<unknown>;
+  markClarificationSubmitted: (missionId: string) => void;
+  submitCommand: (command: string) => Promise<{ status?: string } | null>;
   isRunning: boolean;
 }) {
   const p = form.prefill || {};
@@ -248,7 +255,10 @@ function ClarificationModalBody({
     }
 
     closeClarificationModal();
-    await submitCommand(chatText);
+    const res = await submitCommand(chatText);
+    if (res && res.status !== "failed") {
+      markClarificationSubmitted(missionId);
+    }
   };
 
   return (

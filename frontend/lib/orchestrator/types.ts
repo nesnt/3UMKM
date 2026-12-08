@@ -142,6 +142,7 @@ export interface MissionRunItem {
   goalSummary: string;
   finalReply: string;
   errorMessage: string | null;
+  clarificationSubmitted?: boolean;
   steps: MissionStepView[];
   pendingApprovals: PendingApprovalItem[];
 }

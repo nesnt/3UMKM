@@ -439,11 +439,17 @@ export function CommandCenterContent() {
             </div>
           </>
         ) : (
-          chatTurns.map((turn) => {
+          chatTurns.map((turn, turnIndex) => {
             const isTurnInProgress =
               turn.status === "planning" ||
               turn.status === "delegating" ||
               turn.status === "synthesizing";
+            const hasFollowUpTurn = chatTurns
+              .slice(turnIndex + 1)
+              .some((nextTurn) => nextTurn.status !== "failed");
+            const isClarificationResolved = Boolean(
+              turn.clarificationSubmitted || hasFollowUpTurn
+            );
 
             const posterUrls = turn.steps
               .map((s) =>
@@ -587,11 +593,21 @@ export function CommandCenterContent() {
                               | ClarificationFormPayload
                               | undefined;
                             if (!clarForm) return null;
+                            if (isClarificationResolved) {
+                              return (
+                                <div style={{ marginTop: "0.75rem" }}>
+                                  <span className="cc-step-badge" data-tone="done">
+                                    Data sudah dilengkapi
+                                  </span>
+                                </div>
+                              );
+                            }
                             return (
                               <div style={{ marginTop: "0.75rem" }}>
                                 <button
                                   type="button"
                                   className="cc-btn cc-btn-primary"
+                                  disabled={isRunning}
                                   onClick={() =>
                                     openClarificationModal(turn.id, clarForm)
                                   }

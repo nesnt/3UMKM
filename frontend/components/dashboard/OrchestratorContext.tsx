@@ -79,6 +79,7 @@ interface OrchestratorContextValue {
     form: ClarificationFormPayload
   ) => void;
   closeClarificationModal: () => void;
+  markClarificationSubmitted: (missionId: string) => void;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
   refreshProblemCodes: () => Promise<void>;
@@ -190,6 +191,17 @@ export function OrchestratorProvider({
       });
     },
     [businessId, persistMissions]
+  );
+
+  const markClarificationSubmitted = useCallback(
+    (missionId: string) => {
+      updateMissions((prev) =>
+        prev.map((m) =>
+          m.id === missionId ? { ...m, clarificationSubmitted: true } : m
+        )
+      );
+    },
+    [updateMissions]
   );
 
   const loadPendingTasksFromSupabase = useCallback(
@@ -1803,6 +1815,7 @@ export function OrchestratorProvider({
       clarificationPrompt,
       openClarificationModal,
       closeClarificationModal,
+      markClarificationSubmitted,
       selectMission: setSelectedMissionId,
       submitCommand,
       refreshProblemCodes,
@@ -1826,6 +1839,7 @@ export function OrchestratorProvider({
       initialLoading,
       isRunning,
       liveAgentKeys,
+      markClarificationSubmitted,
       officeOverrides,
       openClarificationModal,
       pendingTaskCount,

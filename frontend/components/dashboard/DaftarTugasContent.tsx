@@ -58,6 +58,7 @@ export function DaftarTugasContent() {
     missions,
     pendingApprovals,
     decidingTaskId,
+    wsConnected,
     decideApproval,
   } = useOrchestrator();
 
@@ -70,10 +71,13 @@ export function DaftarTugasContent() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedTaskSnapshot, setSelectedTaskSnapshot] =
+    useState<AgentTaskItem | null>(null);
   const [rejectTarget, setRejectTarget] = useState<AgentTaskItem | null>(null);
   const [rejectNote, setRejectNote] = useState("");
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pollAttemptRef = useRef(0);
   const businessId = business?.id ?? null;
 
   useEffect(() => {
@@ -282,26 +286,39 @@ export function DaftarTugasContent() {
     );
   }, [dbTasks, missions, pendingApprovals]);
 
-  const hasUnsyncedLiveTask = useMemo(
+  const unsyncedLiveKey = useMemo(
     () =>
-      mergedTasks.some(
-        (t) =>
-          t.source === "live" &&
-          !isValidTaskUuid(t.id) &&
-          (t.status === "awaiting_approval" ||
-            t.status === "in_progress" ||
-            t.status === "queued")
-      ),
+      mergedTasks
+        .filter(
+          (t) =>
+            t.source === "live" &&
+            !isValidTaskUuid(t.id) &&
+            (t.status === "awaiting_approval" ||
+              t.status === "in_progress" ||
+              t.status === "queued")
+        )
+        .map((t) => t.id)
+        .sort()
+        .join("|"),
     [mergedTasks]
   );
 
   useEffect(() => {
-    if (authLoading || !businessId || !hasUnsyncedLiveTask) return;
+    pollAttemptRef.current = 0;
+  }, [unsyncedLiveKey, wsConnected]);
+
+  useEffect(() => {
+    if (authLoading || !businessId || !unsyncedLiveKey || errorMsg) return;
     const timer = setInterval(() => {
+      if (pollAttemptRef.current >= 6) {
+        clearInterval(timer);
+        return;
+      }
+      pollAttemptRef.current += 1;
       void loadTasks();
     }, 3500);
     return () => clearInterval(timer);
-  }, [authLoading, businessId, hasUnsyncedLiveTask, loadTasks]);
+  }, [authLoading, businessId, unsyncedLiveKey, errorMsg, wsConnected, loadTasks]);
 
   const counts = useMemo(() => {
     const res = {
@@ -390,10 +407,31 @@ export function DaftarTugasContent() {
     return filteredTasks.slice(start, start + pageSize);
   }, [filteredTasks, pageSize, safePage]);
 
-  const selectedTask = useMemo(
-    () => mergedTasks.find((t) => t.id === selectedTaskId) ?? null,
-    [mergedTasks, selectedTaskId]
-  );
+  const resolvedSelectedTaskId = useMemo(() => {
+    if (!selectedTaskId) return null;
+    if (!isValidTaskUuid(selectedTaskId)) {
+      for (const mission of missions) {
+        for (const step of mission.steps) {
+          if (
+            `${mission.id}_step_${step.stepNumber}` === selectedTaskId &&
+            step.taskId &&
+            isValidTaskUuid(step.taskId)
+          ) {
+            return step.taskId;
+          }
+        }
+      }
+    }
+    return selectedTaskId;
+  }, [missions, selectedTaskId]);
+
+  const selectedTask = useMemo(() => {
+    if (!resolvedSelectedTaskId) return null;
+    return (
+      mergedTasks.find((t) => t.id === resolvedSelectedTaskId) ??
+      selectedTaskSnapshot
+    );
+  }, [mergedTasks, resolvedSelectedTaskId, selectedTaskSnapshot]);
 
   const selectedAgentDef = useMemo(() => {
     if (!selectedTask?.officeKey) return null;
@@ -668,7 +706,10 @@ export function DaftarTugasContent() {
                       <button
                         type="button"
                         className="btn btn-glass"
-                        onClick={() => setSelectedTaskId(task.id)}
+                        onClick={() => {
+                          setSelectedTaskId(task.id);
+                          setSelectedTaskSnapshot(task);
+                        }}
                       >
                         Detail
                       </button>
@@ -762,7 +803,10 @@ export function DaftarTugasContent() {
         task={selectedTask}
         agentDef={selectedAgentDef}
         deciding={selectedTask !== null && decidingTaskId === selectedTask.id}
-        onClose={() => setSelectedTaskId(null)}
+        onClose={() => {
+          setSelectedTaskId(null);
+          setSelectedTaskSnapshot(null);
+        }}
         onDecide={(taskId, decision, note) =>
           void handleDecide(taskId, decision, note)
         }

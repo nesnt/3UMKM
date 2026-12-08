@@ -378,19 +378,21 @@ export async function POST(request: Request) {
       }
     }
 
-    // 7. Mark onboarding completed ONLY after all related records succeeded
-    const nowIso = new Date().toISOString();
-    const { error: finishErr } = await supabase
-      .from("businesses")
-      .update({
-        onboarding_completed_at: nowIso,
-        welcome_dismissed_at: null,
-      })
-      .eq("id", businessId)
-      .eq("owner_id", user.id);
+    // 7. Mark onboarding completed ONLY on initial setup (never reset on edit mode)
+    if (!isEditMode) {
+      const nowIso = new Date().toISOString();
+      const { error: finishErr } = await supabase
+        .from("businesses")
+        .update({
+          onboarding_completed_at: nowIso,
+          welcome_dismissed_at: null,
+        })
+        .eq("id", businessId)
+        .eq("owner_id", user.id);
 
-    if (finishErr) {
-      return NextResponse.json({ error: finishErr.message }, { status: 400 });
+      if (finishErr) {
+        return NextResponse.json({ error: finishErr.message }, { status: 400 });
+      }
     }
 
     return NextResponse.json({

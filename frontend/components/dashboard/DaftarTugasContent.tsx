@@ -282,6 +282,27 @@ export function DaftarTugasContent() {
     );
   }, [dbTasks, missions, pendingApprovals]);
 
+  const hasUnsyncedLiveTask = useMemo(
+    () =>
+      mergedTasks.some(
+        (t) =>
+          t.source === "live" &&
+          !isValidTaskUuid(t.id) &&
+          (t.status === "awaiting_approval" ||
+            t.status === "in_progress" ||
+            t.status === "queued")
+      ),
+    [mergedTasks]
+  );
+
+  useEffect(() => {
+    if (authLoading || !businessId || !hasUnsyncedLiveTask) return;
+    const timer = setInterval(() => {
+      void loadTasks();
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [authLoading, businessId, hasUnsyncedLiveTask, loadTasks]);
+
   const counts = useMemo(() => {
     const res = {
       all: mergedTasks.length,

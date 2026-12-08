@@ -163,7 +163,10 @@ export async function signUpWithEmail(
       .update({ full_name: fullName })
       .eq("id", data.user.id);
     if (profErr) {
-      throw new Error(profErr.message || "Gagal menyimpan nama profil.");
+      console.warn(
+        "[auth-service] Gagal menyinkronkan profiles.full_name setelah pendaftaran:",
+        profErr.message
+      );
     }
   }
 

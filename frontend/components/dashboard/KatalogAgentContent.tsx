@@ -231,22 +231,34 @@ export function KatalogAgentContent() {
   const handleToggleActive = useCallback(
     async (agent: ResolvedCatalogAgent, nextActive: boolean) => {
       setBusyCode(agent.backendCode);
+      const existsInDb = catalogAgents.some(
+        (item) => item.code === agent.backendCode
+      );
+      const prevFallback = localActiveFallback[agent.backendCode];
       try {
-        const existsInDb = catalogAgents.some(
-          (item) => item.code === agent.backendCode
-        );
         if (!existsInDb) {
           setLocalActiveFallback((prev) => ({
             ...prev,
             [agent.backendCode]: nextActive,
           }));
         }
-        await toggleAgentActive(agent.backendCode, nextActive);
+        const ok = await toggleAgentActive(agent.backendCode, nextActive);
+        if (!ok && !existsInDb) {
+          setLocalActiveFallback((prev) => {
+            const next = { ...prev };
+            if (prevFallback === undefined) {
+              delete next[agent.backendCode];
+            } else {
+              next[agent.backendCode] = prevFallback;
+            }
+            return next;
+          });
+        }
       } finally {
         setBusyCode(null);
       }
     },
-    [catalogAgents, toggleAgentActive]
+    [catalogAgents, localActiveFallback, toggleAgentActive]
   );
 
   const handleResetFilters = useCallback(() => {

@@ -209,7 +209,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3b. Sync initial business_agents activation from selected problems
+    // 3b. Sync business_agents & agent_live_status
+    const isEditMode = Boolean(existingBiz?.onboarding_completed_at);
     const recommendedAgentCodes = getInitialActiveCodesForProblems(
       problemsInput.map((p) => p.code)
     );
@@ -219,22 +220,93 @@ export async function POST(request: Request) {
       .returns<Array<{ id: number; code: string }>>();
 
     if (catalogAgentsData && catalogAgentsData.length > 0) {
-      await supabase
-        .from("business_agents")
-        .delete()
-        .eq("business_id", businessId);
+      if (isEditMode) {
+        const { data: existingBaRows } = await supabase
+          .from("business_agents")
+          .select("agent_id, is_active")
+          .eq("business_id", businessId)
+          .returns<Array<{ agent_id: number; is_active: boolean }>>();
 
-      const agentRows = catalogAgentsData.map((ag) => ({
-        business_id: businessId,
-        agent_id: ag.id,
-        is_active: recommendedAgentCodes.has(ag.code),
-      }));
+        const existingBaMap = new Map(
+          (existingBaRows ?? []).map((row) => [row.agent_id, row.is_active])
+        );
 
-      const { error: baErr } = await supabase
-        .from("business_agents")
-        .insert(agentRows);
-      if (baErr) {
-        return NextResponse.json({ error: baErr.message }, { status: 400 });
+        const missingAgentRows = catalogAgentsData
+          .filter((ag) => !existingBaMap.has(ag.id))
+          .map((ag) => ({
+            business_id: businessId,
+            agent_id: ag.id,
+            is_active: recommendedAgentCodes.has(ag.code),
+          }));
+
+        if (missingAgentRows.length > 0) {
+          const { error: baErr } = await supabase
+            .from("business_agents")
+            .insert(missingAgentRows);
+          if (baErr) {
+            return NextResponse.json({ error: baErr.message }, { status: 400 });
+          }
+        }
+
+        const activeAgentIds = new Set<number>();
+        for (const [agentId, isActive] of existingBaMap.entries()) {
+          if (isActive) activeAgentIds.add(agentId);
+        }
+        for (const row of missingAgentRows) {
+          if (row.is_active) activeAgentIds.add(row.agent_id);
+        }
+
+        if (activeAgentIds.size > 0) {
+          const { data: existingLiveRows } = await supabase
+            .from("agent_live_status")
+            .select("agent_id")
+            .eq("business_id", businessId)
+            .returns<Array<{ agent_id: number }>>();
+          const existingLiveIds = new Set(
+            (existingLiveRows ?? []).map((row) => row.agent_id)
+          );
+          const missingLiveRows = Array.from(activeAgentIds)
+            .filter((agentId) => !existingLiveIds.has(agentId))
+            .map((agentId) => ({
+              business_id: businessId,
+              agent_id: agentId,
+              state: "idle" as const,
+              status_text: "Siap menerima tugas",
+            }));
+          if (missingLiveRows.length > 0) {
+            await supabase
+              .from("agent_live_status")
+              .upsert(missingLiveRows, { onConflict: "business_id,agent_id" });
+          }
+        }
+      } else {
+        await supabase
+          .from("business_agents")
+          .delete()
+          .eq("business_id", businessId);
+
+        const agentRows = catalogAgentsData.map((ag) => ({
+          business_id: businessId,
+          agent_id: ag.id,
+          is_active: recommendedAgentCodes.has(ag.code),
+        }));
+
+        const { error: baErr } = await supabase
+          .from("business_agents")
+          .insert(agentRows);
+        if (baErr) {
+          return NextResponse.json({ error: baErr.message }, { status: 400 });
+        }
+
+        const liveRows = agentRows.map((row) => ({
+          business_id: businessId,
+          agent_id: row.agent_id,
+          state: row.is_active ? ("idle" as const) : ("resting" as const),
+          status_text: row.is_active ? "Siap menerima tugas" : "Nonaktif",
+        }));
+        await supabase
+          .from("agent_live_status")
+          .upsert(liveRows, { onConflict: "business_id,agent_id" });
       }
     }
 

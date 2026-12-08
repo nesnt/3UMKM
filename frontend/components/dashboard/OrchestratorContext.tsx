@@ -86,7 +86,10 @@ interface OrchestratorContextValue {
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
   refreshProblemCodes: () => Promise<void>;
-  toggleAgentActive: (backendCode: string, nextActive: boolean) => Promise<void>;
+  toggleAgentActive: (
+    backendCode: string,
+    nextActive: boolean
+  ) => Promise<boolean>;
   decideApproval: (
     taskId: string,
     decision: "approve" | "reject",
@@ -1127,6 +1130,7 @@ export function OrchestratorProvider({
     let ws: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let attempt = 0;
+    let hasConnectedOnce = false;
 
     const connect = () => {
       if (disposed) return;
@@ -1139,9 +1143,15 @@ export function OrchestratorProvider({
 
       ws.onopen = () => {
         if (disposed) return;
+        const isReconnect = hasConnectedOnce;
+        hasConnectedOnce = true;
         attempt = 0;
         setWsConnected(true);
         setBackendOnline(true);
+        if (isReconnect) {
+          void loadPendingTasksFromSupabase(businessId);
+          bumpDataSync();
+        }
       };
 
       ws.onmessage = (msg) => {
@@ -1188,10 +1198,10 @@ export function OrchestratorProvider({
   }, []);
 
   const toggleAgentActive = useCallback(
-    async (backendCode: string, nextActive: boolean): Promise<void> => {
+    async (backendCode: string, nextActive: boolean): Promise<boolean> => {
       if (!businessId) {
         showToast("Data bisnis belum siap. Tunggu sinkronisasi akun selesai.");
-        return;
+        return false;
       }
 
       const target = catalogAgents.find((a) => a.code === backendCode);
@@ -1248,10 +1258,12 @@ export function OrchestratorProvider({
         }
         showToast(
           `Gagal mengubah status ${displayName}: ${
-            err instanceof Error ? err.message : "Backend tidak merespons."
+            err instanceof Error && err.message.trim()
+              ? err.message
+              : "Backend tidak merespons."
           }`
         );
-        return;
+        return false;
       }
 
       showToast(
@@ -1259,6 +1271,7 @@ export function OrchestratorProvider({
           ? `${displayName} diaktifkan dan tampil di Beranda.`
           : `${displayName} dinonaktifkan dari Beranda.`
       );
+      return true;
     },
     [bumpDataSync, businessId, catalogAgents, showToast]
   );

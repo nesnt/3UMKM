@@ -417,6 +417,9 @@ export function ProfileContent() {
                       </svg>
                     </span>
                   </div>
+                  <span className="profile-field-hint">
+                    Jenis usaha ditentukan saat setup dan tidak dapat diubah.
+                  </span>
                 </div>
               </div>
 
@@ -470,11 +473,15 @@ export function ProfileContent() {
                   <input
                     id="profile-business-phone"
                     type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     className="text-input"
                     value={formValues.phone}
-                    onChange={(e) => updateField("phone", e.target.value)}
+                    onChange={(e) =>
+                      updateField("phone", e.target.value.replace(/\D/g, ""))
+                    }
                     placeholder="Mis. 081234567890"
-                    maxLength={30}
+                    maxLength={15}
                   />
                 </div>
 

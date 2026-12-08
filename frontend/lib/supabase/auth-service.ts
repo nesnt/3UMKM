@@ -993,7 +993,12 @@ export async function updateAccountEmail(
   );
 
   if (error) {
-    throw new Error(error.message || "Gagal mengajukan perubahan email.");
+    throw new Error(
+      formatAuthErrorMessage(
+        error.message,
+        "Gagal mengajukan perubahan email."
+      )
+    );
   }
 
   const pendingEmail =
@@ -1038,6 +1043,8 @@ export async function updateAccountPassword(
   });
 
   if (error) {
-    throw new Error(error.message || "Gagal memperbarui kata sandi.");
+    throw new Error(
+      formatAuthErrorMessage(error.message, "Gagal memperbarui kata sandi.")
+    );
   }
 }

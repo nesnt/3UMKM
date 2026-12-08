@@ -182,15 +182,29 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
     setupTimersRef.current.push(t1, t2);
   }, []);
 
+  const resolveSafeNextPath = useCallback((): string => {
+    if (typeof window === "undefined") return "/dashboard";
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    if (
+      nextParam &&
+      nextParam.startsWith("/") &&
+      !nextParam.startsWith("//") &&
+      !nextParam.startsWith("/\\")
+    ) {
+      return nextParam;
+    }
+    return "/dashboard";
+  }, []);
+
   const handleLoginSuccess = useCallback(
     (result: AuthActionResult) => {
       if (result.hasCompletedSetup) {
-        router.push("/dashboard");
+        router.push(resolveSafeNextPath());
       } else {
         expandIntoSetup();
       }
     },
-    [expandIntoSetup, router]
+    [expandIntoSetup, resolveSafeNextPath, router]
   );
 
   const handleRegisterSuccess = useCallback(
@@ -205,12 +219,12 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
     (result: AuthActionResult) => {
       setRecoveryMode(false);
       if (result.hasCompletedSetup) {
-        router.replace("/dashboard");
+        router.replace(resolveSafeNextPath());
       } else {
         expandIntoSetup();
       }
     },
-    [expandIntoSetup, router]
+    [expandIntoSetup, resolveSafeNextPath, router]
   );
 
   const handleSetupComplete = useCallback(() => {

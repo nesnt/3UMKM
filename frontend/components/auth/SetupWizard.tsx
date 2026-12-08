@@ -523,16 +523,25 @@ export function SetupWizard({
     try {
       const payload = buildPayload(waOverride);
       const setupRes = await saveBusinessSetupToDatabase(payload);
+      let waFailed = false;
       if (waOverride?.phone_number && setupRes?.businessId) {
-        void connectWhatsAppBot(
-          setupRes.businessId,
-          waOverride.phone_number,
-          waOverride.provider
-        ).catch(() => null);
+        try {
+          await connectWhatsAppBot(
+            setupRes.businessId,
+            waOverride.phone_number,
+            waOverride.provider
+          );
+        } catch {
+          waFailed = true;
+        }
       }
       setSavedWa(waOverride);
       clearLocalDraft(draftScopeRef.current);
-      onNotify("Setup selesai! Membuka dashboard...");
+      onNotify(
+        waFailed
+          ? "Setup selesai. WhatsApp belum terhubung, Anda bisa menyambungkannya di Pengaturan."
+          : "Setup selesai! Membuka dashboard..."
+      );
       onCompleteToDashboard();
     } catch (err) {
       const msg =

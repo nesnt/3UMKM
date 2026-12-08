@@ -1189,7 +1189,13 @@ export function OrchestratorProvider({
         ws.close();
       }
     };
-  }, [businessId, handleWsEvent, reconnectTick]);
+  }, [
+    bumpDataSync,
+    businessId,
+    handleWsEvent,
+    loadPendingTasksFromSupabase,
+    reconnectTick,
+  ]);
 
   useEffect(() => {
     return () => {

@@ -25,6 +25,7 @@ export function RegisterForm({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<AuthInlineFeedback | null>(null);
@@ -52,6 +53,13 @@ export function RegisterForm({
     if (password.length < 6) {
       setFeedback({
         message: "Kata sandi minimal 6 karakter.",
+        tone: "error",
+      });
+      return;
+    }
+    if (password !== confirmPassword) {
+      setFeedback({
+        message: "Konfirmasi kata sandi tidak cocok.",
         tone: "error",
       });
       return;
@@ -242,6 +250,22 @@ export function RegisterForm({
             </svg>
           )}
         </button>
+      </div>
+
+      <div className="input-group">
+        <input
+          type={showPassword ? "text" : "password"}
+          name="confirm_password"
+          placeholder="Ulangi kata sandi"
+          autoComplete="new-password"
+          minLength={6}
+          value={confirmPassword}
+          onChange={(e) => {
+            setFeedback(null);
+            setConfirmPassword(e.target.value);
+          }}
+          required
+        />
       </div>
 
       <button type="submit" className="btn-primary" disabled={isSubmitting}>

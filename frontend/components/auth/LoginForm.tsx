@@ -70,6 +70,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
   const [feedback, setFeedback] = useState<AuthInlineFeedback | null>(null);
 
   // Recovery state
@@ -138,6 +139,7 @@ export function LoginForm({
   };
 
   const handleForgotPassword = async () => {
+    if (isSubmitting || isSendingReset) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
       setFeedback({
@@ -147,6 +149,7 @@ export function LoginForm({
       });
       return;
     }
+    setIsSendingReset(true);
     try {
       setFeedback({ message: "Mengirim tautan reset...", tone: "info" });
       await sendPasswordResetEmail(trimmedEmail);
@@ -158,6 +161,8 @@ export function LoginForm({
       const msg =
         err instanceof Error ? err.message : "Gagal mengirim tautan reset.";
       setFeedback({ message: msg, tone: "error" });
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -355,9 +360,10 @@ export function LoginForm({
         <button
           type="button"
           className="forgot-link"
+          disabled={isSubmitting || isSendingReset}
           onClick={() => void handleForgotPassword()}
         >
-          Lupa kata sandi?
+          {isSendingReset ? "Mengirim..." : "Lupa kata sandi?"}
         </button>
       </div>
 

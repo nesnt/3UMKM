@@ -401,7 +401,17 @@
   }
 }
 
-/* Shared CitySelect dropdown styled for Profile form */
+/* Shared CitySelect & Select dropdown styled for Profile form */
+.profile-form .select-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5.5 7.75L10 12.25L14.5 7.75' stroke='%23e2e8f0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1.05rem center;
+  background-size: 16px 16px;
+}
+
 .profile-form .city-select-wrap {
   position: relative;
 }
@@ -413,7 +423,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  padding: 0 0.8rem;
+  padding: 0 1.05rem 0 0.8rem;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-glass);
   background-color: var(--glass-control);

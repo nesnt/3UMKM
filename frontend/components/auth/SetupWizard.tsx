@@ -859,6 +859,7 @@ export function SetupWizard({
                     <div className="city-select-search">
                       <input
                         type="text"
+                        aria-label="Cari kota"
                         placeholder="Cari kota di Pulau Jawa..."
                         value={cityQuery}
                         autoFocus
@@ -1213,7 +1214,7 @@ export function SetupWizard({
           <p className="sub">
             Masukkan nomor WhatsApp pribadi/pemilik agar Bot Admin Nova langsung
             menyapa duluan. Kamu bisa melewati langkah ini dan menghubungkannya
-            nanti di Settings.
+            nanti di Pengaturan.
           </p>
 
           <div className="sec">Provider</div>

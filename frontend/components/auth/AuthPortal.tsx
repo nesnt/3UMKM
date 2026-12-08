@@ -187,9 +187,9 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
     const nextParam = new URLSearchParams(window.location.search).get("next");
     if (
       nextParam &&
-      nextParam.startsWith("/") &&
-      !nextParam.startsWith("//") &&
-      !nextParam.startsWith("/\\")
+      (nextParam === "/dashboard" ||
+        nextParam.startsWith("/dashboard/") ||
+        nextParam.startsWith("/dashboard?"))
     ) {
       return nextParam;
     }

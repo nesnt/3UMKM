@@ -169,6 +169,7 @@ export function RegisterForm({
         <input
           type="text"
           name="full_name"
+          aria-label="Nama lengkap"
           placeholder="Nama lengkap"
           autoComplete="name"
           value={fullName}
@@ -184,6 +185,7 @@ export function RegisterForm({
         <input
           type="email"
           name="email"
+          aria-label="Email"
           placeholder="Email"
           autoComplete="email"
           value={email}
@@ -199,6 +201,7 @@ export function RegisterForm({
         <input
           type={showPassword ? "text" : "password"}
           name="password"
+          aria-label="Kata sandi"
           placeholder="Kata sandi (min. 6 karakter)"
           autoComplete="new-password"
           minLength={6}
@@ -256,6 +259,7 @@ export function RegisterForm({
         <input
           type={showPassword ? "text" : "password"}
           name="confirm_password"
+          aria-label="Ulangi kata sandi"
           placeholder="Ulangi kata sandi"
           autoComplete="new-password"
           minLength={6}

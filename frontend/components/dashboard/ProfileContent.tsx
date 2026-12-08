@@ -184,6 +184,23 @@ export function ProfileContent() {
       setProfileError("Nama usaha wajib diisi.");
       return;
     }
+    if (!formValues.description.trim()) {
+      setProfileError("Deskripsi usaha wajib diisi.");
+      return;
+    }
+    if (!formValues.city.trim()) {
+      setProfileError("Kota / lokasi usaha wajib diisi.");
+      return;
+    }
+    const phoneDigits = formValues.phone.replace(/\D/g, "");
+    if (!phoneDigits || phoneDigits.length < 8 || phoneDigits.length > 15) {
+      setProfileError("Nomor telepon usaha wajib diisi (8–15 digit angka).");
+      return;
+    }
+    if (!formValues.address.trim()) {
+      setProfileError("Alamat usaha wajib diisi.");
+      return;
+    }
 
     setSavingProfile(true);
     setProfileError(null);
@@ -301,7 +318,7 @@ export function ProfileContent() {
               {isDemoAccount ? (
                 <span className="profile-pill is-warn">Akun Demo</span>
               ) : (
-                <span className="profile-pill is-live">Owner Workspace</span>
+                <span className="profile-pill is-live">Pemilik Usaha</span>
               )}
             </div>
             <p className="profile-hero-sub">
@@ -433,6 +450,7 @@ export function ProfileContent() {
                   placeholder="Jelaskan produk/jasa utama, target pelanggan, dan gaya operasional usaha Anda..."
                   rows={3}
                   maxLength={800}
+                  required
                 />
               </div>
 
@@ -447,6 +465,7 @@ export function ProfileContent() {
                     onChange={(e) => updateField("city", e.target.value)}
                     placeholder="Mis. Bandung"
                     maxLength={80}
+                    required
                   />
                 </div>
 
@@ -482,6 +501,7 @@ export function ProfileContent() {
                     }
                     placeholder="Mis. 081234567890"
                     maxLength={15}
+                    required
                   />
                 </div>
 
@@ -495,6 +515,7 @@ export function ProfileContent() {
                     onChange={(e) => updateField("address", e.target.value)}
                     placeholder="Mis. Jl. Braga No. 18"
                     maxLength={200}
+                    required
                   />
                 </div>
               </div>

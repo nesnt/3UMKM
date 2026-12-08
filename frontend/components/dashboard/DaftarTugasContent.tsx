@@ -460,7 +460,7 @@ export function DaftarTugasContent() {
         <div className="glass-panel dt-kpi-card">
           <span className="dt-kpi-label">Sedang Dikerjakan</span>
           <strong className="dt-kpi-value">{counts.active}</strong>
-          <span className="dt-kpi-sub">Aktif & dalam antrean agen</span>
+          <span className="dt-kpi-sub">Aktif & dalam antrean agent</span>
         </div>
 
         <div className="glass-panel dt-kpi-card">
@@ -564,7 +564,7 @@ export function DaftarTugasContent() {
       {!errorMsg && loading && mergedTasks.length === 0 ? (
         <div className="glass-panel dt-empty-state">
           <h2>Memuat daftar tugas...</h2>
-          <p>Mengambil riwayat dan antrean tugas tim agen AI.</p>
+          <p>Mengambil riwayat dan antrean tugas tim agent AI.</p>
         </div>
       ) : !errorMsg && filteredTasks.length === 0 ? (
         <div className="glass-panel dt-empty-state">

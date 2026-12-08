@@ -244,6 +244,7 @@ export function LoginForm({
           <input
             type={showRecoveryPass ? "text" : "password"}
             name="new_password"
+            aria-label="Kata sandi baru"
             placeholder="Kata sandi baru (min. 6 karakter)"
             autoComplete="new-password"
             minLength={6}
@@ -271,6 +272,7 @@ export function LoginForm({
           <input
             type={showRecoveryPass ? "text" : "password"}
             name="confirm_password"
+            aria-label="Ulangi kata sandi baru"
             placeholder="Ulangi kata sandi baru"
             autoComplete="new-password"
             minLength={6}
@@ -311,6 +313,7 @@ export function LoginForm({
         <input
           type="email"
           name="email"
+          aria-label="Email"
           placeholder="Email"
           autoComplete="email"
           value={email}
@@ -326,6 +329,7 @@ export function LoginForm({
         <input
           type={showPassword ? "text" : "password"}
           name="password"
+          aria-label="Kata sandi"
           placeholder="Kata sandi"
           autoComplete="current-password"
           value={password}

@@ -12,9 +12,23 @@ import {
   KATALOG_TAMPILAN,
   type PeranKatalog,
 } from "@/components/office/character";
+import {
+  applyPemimpinSeatedPose,
+  applyPemimpinThroneRig,
+  applyWaitingSeatedRig,
+} from "@/components/office/pemimpinThrone";
 
 const thumbCache = new Map<string, string>();
-const STORAGE_KEY = "nova_agent_3d_thumbs_v1";
+const STORAGE_KEY = "nova_agent_3d_thumbs_v4";
+
+export interface AgentThumbTarget {
+  id: string;
+  inactive?: boolean;
+}
+
+function thumbKey(id: string, inactive = false): string {
+  return `${id}:${inactive ? "off" : "on"}`;
+}
 let batchPromise: Promise<void> | null = null;
 let storageHydrated = false;
 let webglFailed = false;
@@ -58,13 +72,26 @@ function isPeranKatalog(id: string): id is PeranKatalog {
  * temporary offscreen WebGLRenderer, then immediately dispose the context
  * so Katalog Agent has zero persistent WebGL overhead and zero lag.
  */
-export function ensureAgent3DThumbs(agentIds: string[]): Promise<void> {
+export function ensureAgent3DThumbs(
+  targets: Array<string | AgentThumbTarget>
+): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   hydrateFromSessionStorage();
 
-  const missing = agentIds.filter(
-    (id) => isPeranKatalog(id) && !thumbCache.has(id)
+  const normalized = targets.map((t) =>
+    typeof t === "string"
+      ? { id: t, inactive: false }
+      : { id: t.id, inactive: Boolean(t.inactive) }
   );
+
+  const seen = new Set<string>();
+  const missing = normalized.filter((t) => {
+    if (!isPeranKatalog(t.id)) return false;
+    const key = thumbKey(t.id, t.inactive);
+    if (seen.has(key) || thumbCache.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   if (missing.length === 0) return Promise.resolve();
   if (webglFailed) return Promise.resolve();
   if (batchPromise) return batchPromise;
@@ -103,9 +130,9 @@ export function ensureAgent3DThumbs(agentIds: string[]): Promise<void> {
         const ambient = new AmbientLight(0xffffff, 0.35);
         scene.add(ambient);
 
-        missing.forEach((id, idx) => {
-          if (!isPeranKatalog(id)) return;
-          const preset = KATALOG_TAMPILAN[id];
+        missing.forEach((target, idx) => {
+          if (!isPeranKatalog(target.id)) return;
+          const preset = KATALOG_TAMPILAN[target.id];
           const disposables: Array<{ dispose(): void }> = [];
           const track = <T extends { dispose(): void }>(item: T): T => {
             disposables.push(item);
@@ -113,22 +140,45 @@ export function ensureAgent3DThumbs(agentIds: string[]): Promise<void> {
           };
 
           const rig = buildChibiCharacter({
-            key: id,
+            key: target.id,
             index: idx,
             shirtColor: preset.warna,
             tampilan: preset.tampilan,
             track,
           });
 
-          // -Z is character front in character.ts; rotate PI so it faces +Z camera
-          rig.root.rotation.y = Math.PI - 0.28;
-          rig.armL.rotation.z = 0.08;
-          rig.armR.rotation.z = -0.08;
-          rig.head.rotation.y = 0.08;
+          if (target.inactive) {
+            // Pose menunggu giliran: duduk di kursi tunggu, kaki bersilang, tangan tertangkup di depan dagu
+            applyWaitingSeatedRig(rig, preset.warna, track);
+            rig.root.rotation.y = Math.PI - 0.12;
+
+            camera.position.set(0, 1.08, 3.35);
+            camera.lookAt(0, 0.88, 0);
+          } else if (target.id === "pemimpin") {
+            // Bima duduk santai di Singgasana Eksekutif
+            applyPemimpinThroneRig(rig, preset.warna, track);
+            applyPemimpinSeatedPose(rig, 0, 0);
+            rig.root.rotation.y = Math.PI - 0.24;
+
+            camera.position.set(0, 1.18, 3.72);
+            camera.lookAt(0, 0.94, 0);
+          } else {
+            // -Z is character front in character.ts; rotate PI so it faces +Z camera
+            rig.root.rotation.y = Math.PI - 0.28;
+            rig.armL.rotation.z = 0.08;
+            rig.armR.rotation.z = -0.08;
+            rig.head.rotation.y = 0.08;
+
+            camera.position.set(0, 1.06, 3.0);
+            camera.lookAt(0, 0.88, 0);
+          }
 
           scene.add(rig.root);
           renderer.render(scene, camera);
-          thumbCache.set(id, renderer.domElement.toDataURL("image/png"));
+          thumbCache.set(
+            thumbKey(target.id, target.inactive),
+            renderer.domElement.toDataURL("image/png")
+          );
           scene.remove(rig.root);
 
           for (const item of disposables) {
@@ -156,9 +206,12 @@ export function ensureAgent3DThumbs(agentIds: string[]): Promise<void> {
   return batchPromise;
 }
 
-export function getCachedAgent3DThumb(agentId: string): string | null {
+export function getCachedAgent3DThumb(
+  agentId: string,
+  inactive = false
+): string | null {
   hydrateFromSessionStorage();
-  return thumbCache.get(agentId) ?? null;
+  return thumbCache.get(thumbKey(agentId, inactive)) ?? null;
 }
 
 export function isAgent3DUnavailable(): boolean {

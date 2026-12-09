@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { deleteArchiveItem } from "@/lib/orchestrator/client";
 import { createClient } from "@/lib/supabase";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useDashboard } from "./DashboardContext";
@@ -44,7 +45,11 @@ function getPreviewSnippet(item: ArchiveItemRecord): string {
     return item.file?.original_name || "Poster promosi siap lihat & unduh";
   }
   const clean = (item.body || "")
-    .replace(/^#{1,3}\s+/gm, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/\*\*([\s\S]+?)\*\*/g, "$1")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
   if (!clean) return "Tidak ada ringkasan teks.";
@@ -88,7 +93,7 @@ function renderTypeGlyph(type: ArchiveContentType) {
 }
 
 export function ArsipContent() {
-  const { business, authLoading, showToast, dataSyncTick } = useDashboard();
+  const { business, authLoading, showToast, dataSyncTick, bumpDataSync } = useDashboard();
   const businessId = business?.id ?? null;
 
   const [items, setItems] = useState<ArchiveItemRecord[]>([]);
@@ -123,6 +128,31 @@ export function ArsipContent() {
 
   useEffect(() => {
     if (!businessId) return;
+    const supabase = createClient();
+    const channelName = `arsip-live-${businessId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "generated_content",
+          filter: `business_id=eq.${businessId}`,
+        },
+        () => {
+          bumpDataSync();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [businessId, bumpDataSync]);
+
+  useEffect(() => {
+    if (!businessId) return;
     let active = true;
     const targetKey = `${businessId}:${dataSyncTick}`;
 
@@ -136,6 +166,7 @@ export function ArsipContent() {
               .select("id, business_id, agent_id, task_id, type, title, body, file_id, created_at")
               .eq("business_id", businessId!)
               .order("created_at", { ascending: false })
+              .limit(100)
               .returns<
                 Array<{
                   id: string;
@@ -393,16 +424,20 @@ export function ArsipContent() {
     if (!businessId || !deleteTarget || deleting) return;
     setDeleting(true);
     try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("generated_content")
-        .delete()
-        .eq("id", deleteTarget.id)
-        .eq("business_id", businessId);
+      try {
+        await deleteArchiveItem(businessId, deleteTarget.id);
+      } catch {
+        const supabase = createClient();
+        const { error } = await supabase
+          .from("generated_content")
+          .delete()
+          .eq("id", deleteTarget.id)
+          .eq("business_id", businessId);
 
-      if (error) {
-        showToast(error.message || "Gagal menghapus item arsip");
-        return;
+        if (error) {
+          showToast(error.message || "Gagal menghapus item arsip");
+          return;
+        }
       }
 
       setItems((prev) => prev.filter((row) => row.id !== deleteTarget.id));

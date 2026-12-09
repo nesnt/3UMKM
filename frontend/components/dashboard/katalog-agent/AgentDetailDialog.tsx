@@ -118,7 +118,11 @@ export function AgentDetailDialog({
             }
           >
             <div className="ka-dialog-avatar">
-              <AgentAvatar spec={agent.avatar} agentId={agent.id} />
+              <AgentAvatar
+                spec={agent.avatar}
+                agentId={agent.id}
+                inactive={!agent.aktif}
+              />
             </div>
             <div className="ka-card-title-group">
               <h2 className="ka-agent-name" id="ka-dialog-title">

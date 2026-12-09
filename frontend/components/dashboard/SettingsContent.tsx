@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   connectWhatsAppBot,
   disconnectWhatsAppBot,
-  fetchBusinessOrchestratorContext,
+  fetchBusinessSettings,
   testWhatsAppBot,
   triggerDailyReportRun,
+  updateBusinessProblems,
   updateOrchestratorPreferences,
   updateReportSchedule,
   type WhatsAppConnectionInfo,
@@ -124,8 +126,8 @@ function formatTimestampId(iso: string | null | undefined): string {
 }
 
 export function SettingsContent() {
-  const { business, authLoading, showToast } = useDashboard();
-  const { refreshProblemCodes } = useOrchestrator();
+  const { business, authLoading, showToast, bumpDataSync } = useDashboard();
+  const { refreshProblemCodes, setProblemCodes, setWorkHours, catalogAgents } = useOrchestrator();
   const businessId = business?.id ?? null;
   const tzShort = TIMEZONE_LABELS[business?.timezone || "Asia/Jakarta"] || "WIB";
 
@@ -135,6 +137,8 @@ export function SettingsContent() {
 
   // Bot WhatsApp Terpusat (F-39 & F-42 dari tim WA)
   const [waConn, setWaConn] = useState<WhatsAppConnectionInfo | null>(null);
+  const [waConfigured, setWaConfigured] = useState(true);
+  const [akuntanActiveFromSettings, setAkuntanActiveFromSettings] = useState(true);
   const [waPhone, setWaPhone] = useState("");
   const [editingWaPhone, setEditingWaPhone] = useState(false);
   const [waBusy, setWaBusy] = useState<"connect" | "test" | "disconnect" | null>(
@@ -173,6 +177,60 @@ export function SettingsContent() {
     let active = true;
 
     async function hydrateSettings() {
+      // Prioritaskan endpoint bundel GET /businesses/{id}/settings (1 request)
+      try {
+        const bundle = await fetchBusinessSettings(businessId!);
+        if (!active) return;
+
+        setLoadError(null);
+        setWaConfigured(bundle.wa_configured ?? true);
+        setAkuntanActiveFromSettings(bundle.akuntan_active ?? true);
+
+        if (bundle.whatsapp_connection) {
+          setWaConn(bundle.whatsapp_connection);
+          setWaPhone(bundle.whatsapp_connection.phone_number || "");
+        } else {
+          setWaConn(null);
+          setWaPhone("");
+        }
+
+        const prefs = bundle.preferences;
+        const ws = prefs?.work_start ? prefs.work_start.slice(0, 5) : "08:00";
+        const we = prefs?.work_end ? prefs.work_end.slice(0, 5) : "17:00";
+        setAutonomyMode(prefs?.autonomy_mode || "ask_first");
+        setAgentTone(prefs?.tone || "friendly");
+        setWorkStart(ws);
+        setWorkEnd(we);
+        setWorkHours({ start: ws, end: we });
+
+        if (bundle.report_schedule) {
+          setScheduleId(bundle.report_schedule.id || null);
+          setReportActive(Boolean(bundle.report_schedule.is_active));
+          setSendTime(
+            bundle.report_schedule.send_time
+              ? String(bundle.report_schedule.send_time).slice(0, 5)
+              : "20:00"
+          );
+        } else {
+          setScheduleId(null);
+          setReportActive(false);
+          setSendTime("20:00");
+        }
+
+        const safeOptions = bundle.problem_options || [];
+        setProblemOptions(safeOptions);
+        const safeProblems = bundle.problems || [];
+        setSelectedProblemIds(safeProblems.map((row) => row.problem_id));
+        setProblemCodes(safeProblems.map((row) => row.code));
+        const matchedOther = safeProblems.find((row) => row.code === "other");
+        setOtherProblemNote(matchedOther?.note || "");
+
+        setLoadedBusinessId(businessId);
+        return;
+      } catch {
+        // Fallback ke Supabase langsung bila backend orchestrator sedang offline
+      }
+
       const supabase = createClient();
       try {
         const [
@@ -240,15 +298,19 @@ export function SettingsContent() {
         }
 
         if (prefs) {
+          const ws = prefs.work_start ? prefs.work_start.slice(0, 5) : "08:00";
+          const we = prefs.work_end ? prefs.work_end.slice(0, 5) : "17:00";
           setAutonomyMode(prefs.autonomy_mode);
           setAgentTone(prefs.tone);
-          setWorkStart(prefs.work_start ? prefs.work_start.slice(0, 5) : "08:00");
-          setWorkEnd(prefs.work_end ? prefs.work_end.slice(0, 5) : "17:00");
+          setWorkStart(ws);
+          setWorkEnd(we);
+          setWorkHours({ start: ws, end: we });
         } else {
           setAutonomyMode("ask_first");
           setAgentTone("friendly");
           setWorkStart("08:00");
           setWorkEnd("17:00");
+          setWorkHours({ start: "08:00", end: "17:00" });
         }
 
         if (sched) {
@@ -265,29 +327,17 @@ export function SettingsContent() {
         setProblemOptions(safeOptions);
         const safeProblems = bizProblems || [];
         setSelectedProblemIds(safeProblems.map((row) => row.problem_id));
+        const optCodeById = new Map(safeOptions.map((o) => [o.id, o.code]));
+        setProblemCodes(
+          safeProblems
+            .map((row) => optCodeById.get(row.problem_id))
+            .filter((c): c is string => Boolean(c))
+        );
         const otherOpt = safeOptions.find((opt) => opt.code === "other");
         const matchedOther = otherOpt
           ? safeProblems.find((row) => row.problem_id === otherOpt.id)
           : null;
         setOtherProblemNote(matchedOther?.note || "");
-
-        // Sinkronisasi tambahan dari backend orchestrator jika sedang aktif
-        try {
-          const ctx = await fetchBusinessOrchestratorContext(businessId!);
-          if (!active) return;
-          if (ctx.whatsapp_connection) {
-            setWaConn(ctx.whatsapp_connection);
-            setWaPhone(ctx.whatsapp_connection.phone_number || "");
-          }
-          if (ctx.report_schedule) {
-            setReportActive(Boolean(ctx.report_schedule.is_active));
-            if (ctx.report_schedule.send_time) {
-              setSendTime(String(ctx.report_schedule.send_time).slice(0, 5));
-            }
-          }
-        } catch {
-          // Backend offline: nilai Supabase sudah termuat aman
-        }
 
         setLoadedBusinessId(businessId);
       } catch {
@@ -301,7 +351,7 @@ export function SettingsContent() {
     return () => {
       active = false;
     };
-  }, [businessId]);
+  }, [businessId, setProblemCodes, setWorkHours]);
 
   const isLoading =
     authLoading || (Boolean(businessId) && loadedBusinessId !== businessId);
@@ -327,10 +377,23 @@ export function SettingsContent() {
     return currentNorm === normalized ? null : { raw, normalized };
   }, [business?.phone, waPhone]);
 
+  const akuntanCatalogAgent = catalogAgents.find((a) => a.code === "akuntan_agent");
+  const isAkuntanActive = akuntanCatalogAgent
+    ? akuntanCatalogAgent.is_active
+    : akuntanActiveFromSettings;
+
   const waStatus: WaStatus = waConn?.status ?? "disconnected";
-  const statusMeta = WA_STATUS_META[waStatus] ?? WA_STATUS_META.disconnected;
-  const isWaConnected = waStatus === "connected" && Boolean(waConn?.phone_number);
-  const isWaInputLocked = isWaConnected && !editingWaPhone;
+  const isWaSimulated =
+    !waConfigured && (waStatus === "pending" || waStatus === "connected") && Boolean(waConn?.phone_number);
+  const statusMeta = isWaSimulated
+    ? {
+        label: "Mode Simulasi",
+        className: "status-paused",
+        desc: "Nomor pemilik dicatat, namun WA_API_TOKEN di server belum diisi sehingga pesan hanya disimulasikan secara lokal.",
+      }
+    : WA_STATUS_META[waStatus] ?? WA_STATUS_META.disconnected;
+  const isWaConnected = waStatus === "connected" && waConfigured && Boolean(waConn?.phone_number);
+  const isWaInputLocked = (isWaConnected || isWaSimulated) && !editingWaPhone;
 
   // --- Handlers: Bot WhatsApp Terpusat ---
   const performConnectWa = async (normalized: string) => {
@@ -340,6 +403,7 @@ export function SettingsContent() {
       const res = await connectWhatsAppBot(businessId, normalized);
       setWaConn(res.connection);
       setWaPhone(res.connection.phone_number);
+      setWaConfigured(Boolean(res.wa_configured ?? !res.delivery?.simulated));
       setEditingWaPhone(false);
       setConfirmReplaceWaOpen(false);
       setPendingWaPhone(null);
@@ -437,8 +501,8 @@ export function SettingsContent() {
       setAgentError("Jam mulai dan jam selesai kerja agen wajib diisi.");
       return;
     }
-    if (workStart === workEnd) {
-      setAgentError("Jam mulai dan jam selesai kerja agen tidak boleh sama.");
+    if (workStart >= workEnd) {
+      setAgentError("Jam mulai operasional harus lebih awal dari jam selesai.");
       return;
     }
 
@@ -467,6 +531,7 @@ export function SettingsContent() {
         if (error) throw error;
       }
 
+      setWorkHours({ start: workStart, end: workEnd });
       showToast("Cara kerja & gaya bicara agen AI diperbarui");
     } catch (err) {
       setAgentError(
@@ -539,6 +604,7 @@ export function SettingsContent() {
     setRunningDailyReport(true);
     try {
       const res = await triggerDailyReportRun(businessId);
+      bumpDataSync();
       showToast(`Laporan "${res.title}" disimpan ke Arsip`);
     } catch (err) {
       setScheduleError(
@@ -570,42 +636,64 @@ export function SettingsContent() {
       setProblemsError("Pilih minimal satu prioritas masalah utama usaha.");
       return;
     }
+    if (isOtherSelected && !otherProblemNote.trim()) {
+      setProblemsError("Jelaskan masalah lainnya terlebih dahulu pada kolom catatan.");
+      return;
+    }
+
+    const codeById = new Map(problemOptions.map((opt) => [opt.id, opt.code]));
+    const selectedCodes = selectedProblemIds
+      .map((id) => codeById.get(id))
+      .filter((code): code is string => Boolean(code));
 
     setSavingProblems(true);
     try {
-      const supabase = createClient();
-      const { error: delErr } = await supabase
-        .from("business_problems")
-        .delete()
-        .eq("business_id", businessId);
+      try {
+        await updateBusinessProblems(
+          businessId,
+          selectedCodes,
+          isOtherSelected ? otherProblemNote.trim() : null
+        );
+      } catch {
+        const supabase = createClient();
+        const { error: delErr } = await supabase
+          .from("business_problems")
+          .delete()
+          .eq("business_id", businessId);
 
-      if (delErr) {
-        setProblemsError(delErr.message || "Gagal memperbarui daftar masalah.");
-        return;
-      }
+        if (delErr) {
+          setProblemsError(delErr.message || "Gagal memperbarui daftar masalah.");
+          return;
+        }
 
-      const rows = selectedProblemIds.map((problemId) => ({
-        business_id: businessId,
-        problem_id: problemId,
-        note:
-          otherOption && problemId === otherOption.id
-            ? otherProblemNote.trim() || null
-            : null,
-      }));
+        const rows = selectedProblemIds.map((problemId) => ({
+          business_id: businessId,
+          problem_id: problemId,
+          note:
+            otherOption && problemId === otherOption.id
+              ? otherProblemNote.trim() || null
+              : null,
+        }));
 
-      const { error: insErr } = await supabase
-        .from("business_problems")
-        .insert(rows);
+        const { error: insErr } = await supabase
+          .from("business_problems")
+          .insert(rows);
 
-      if (insErr) {
-        setProblemsError(insErr.message || "Gagal menyimpan prioritas masalah.");
-        return;
+        if (insErr) {
+          setProblemsError(insErr.message || "Gagal menyimpan prioritas masalah.");
+          return;
+        }
       }
 
       await refreshProblemCodes();
+      setProblemCodes(selectedCodes);
       showToast("Prioritas masalah UMKM berhasil diperbarui");
-    } catch {
-      setProblemsError("Terjadi kesalahan saat menyimpan prioritas masalah.");
+    } catch (err) {
+      setProblemsError(
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat menyimpan prioritas masalah."
+      );
     } finally {
       setSavingProblems(false);
     }
@@ -964,8 +1052,25 @@ export function SettingsContent() {
                     className="text-input"
                     value={`${tzShort} (${business?.timezone || "Asia/Jakarta"})`}
                   />
+                  <span className="settings-field-hint">
+                    Ingin mengubah zona waktu? Buka{" "}
+                    <Link href="/dashboard/profile" style={{ color: "var(--emerald-bright)", textDecoration: "underline" }}>
+                      halaman Profile
+                    </Link>
+                    .
+                  </span>
                 </div>
               </div>
+
+              {!isAkuntanActive ? (
+                <div className="settings-error-banner" role="status">
+                  Agen Akuntan sedang dinonaktifkan. Aktifkan di{" "}
+                  <Link href="/dashboard/katalog-agent" style={{ color: "inherit", textDecoration: "underline", fontWeight: 600 }}>
+                    Katalog Agent
+                  </Link>{" "}
+                  agar laporan harian otomatis & manual dapat berjalan.
+                </div>
+              ) : null}
 
               <div className="settings-info-box">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -995,7 +1100,7 @@ export function SettingsContent() {
                 <button
                   type="button"
                   className="btn btn-glass"
-                  disabled={savingSchedule || runningDailyReport}
+                  disabled={savingSchedule || runningDailyReport || !isAkuntanActive}
                   onClick={handleRunDailyReportNow}
                 >
                   {runningDailyReport ? "Memproses..." : "Jalankan Sekarang"}

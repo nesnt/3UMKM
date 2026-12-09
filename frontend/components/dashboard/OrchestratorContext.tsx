@@ -57,6 +57,9 @@ interface OrchestratorContextValue {
   errorMessage: string | null;
   catalogAgents: CatalogAgentMeta[];
   problemCodes: string[];
+  setProblemCodes: (codes: string[]) => void;
+  workHours: { start: string; end: string };
+  setWorkHours: (hours: { start: string; end: string }) => void;
   activeAgentCount: number;
   pendingTaskCount: number;
   pendingApprovals: PendingApprovalItem[];
@@ -140,6 +143,10 @@ export function OrchestratorProvider({
 
   const [catalogAgents, setCatalogAgents] = useState<CatalogAgentMeta[]>([]);
   const [problemCodes, setProblemCodes] = useState<string[]>([]);
+  const [workHours, setWorkHours] = useState<{ start: string; end: string }>({
+    start: "08:00",
+    end: "17:00",
+  });
   const [dbLiveMap, setDbLiveMap] = useState<Record<number, DbLiveRow>>({});
   const [pendingApprovals, setPendingApprovals] = useState<
     PendingApprovalItem[]
@@ -311,6 +318,7 @@ export function OrchestratorProvider({
           recentSessionsRes,
           bizProblemsRes,
           problemOptionsRes,
+          prefsRes,
         ] = await Promise.all([
           healthPromise,
           supabase
@@ -344,7 +352,19 @@ export function OrchestratorProvider({
             .select("problem_id")
             .eq("business_id", targetBusinessId),
           supabase.from("problem_options").select("id, code"),
+          supabase
+            .from("agent_preferences")
+            .select("work_start, work_end")
+            .eq("business_id", targetBusinessId)
+            .maybeSingle<{ work_start: string; work_end: string }>(),
         ]);
+
+        if (prefsRes.data) {
+          setWorkHours({
+            start: prefsRes.data.work_start ? prefsRes.data.work_start.slice(0, 5) : "08:00",
+            end: prefsRes.data.work_end ? prefsRes.data.work_end.slice(0, 5) : "17:00",
+          });
+        }
 
         const problemOptionCodeById = new Map<number, string>(
           (problemOptionsRes.data ?? []).map((p) => [p.id, p.code])
@@ -1799,6 +1819,9 @@ export function OrchestratorProvider({
       errorMessage,
       catalogAgents: scopedCatalog,
       problemCodes,
+      setProblemCodes,
+      workHours,
+      setWorkHours,
       activeAgentCount,
       pendingTaskCount,
       pendingApprovals: scopedPendingApprovals,
@@ -1845,6 +1868,7 @@ export function OrchestratorProvider({
       pendingTaskCount,
       problemCodes,
       refreshProblemCodes,
+      workHours,
       resetAgentsToIdle,
       retryConnection,
       scopedCatalog,

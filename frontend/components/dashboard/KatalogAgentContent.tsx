@@ -273,7 +273,11 @@ export function KatalogAgentContent() {
               } as React.CSSProperties
             }
           >
-            <AgentAvatar spec={agent.avatar} agentId={agent.id} />
+            <AgentAvatar
+              spec={agent.avatar}
+              agentId={agent.id}
+              inactive={!agent.aktif}
+            />
             {agent.aktif ? (
               <span className={`ka-status-badge st-${agent.kerja}`}>
                 {WORK_LABEL[agent.kerja]}

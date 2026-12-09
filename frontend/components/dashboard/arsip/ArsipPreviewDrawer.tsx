@@ -75,6 +75,38 @@ interface ArsipPreviewDrawerProps {
   onDelete: (item: ArchiveItemRecord) => void;
 }
 
+function renderInlineMarkdown(text: string): React.ReactNode {
+  const tokens = text.split(/(\*\*[\s\S]+?\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+  return tokens.map((token, idx) => {
+    if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
+      return (
+        <strong key={idx} style={{ color: "var(--ink-primary)", fontWeight: 600 }}>
+          {renderInlineMarkdown(token.slice(2, -2))}
+        </strong>
+      );
+    }
+    if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
+      return <em key={idx}>{token.slice(1, -1)}</em>;
+    }
+    if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
+      return (
+        <code
+          key={idx}
+          style={{
+            padding: "0.1rem 0.35rem",
+            borderRadius: "4px",
+            background: "rgba(255,255,255,0.08)",
+            fontSize: "0.86em",
+          }}
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    return token;
+  });
+}
+
 function renderFormattedLines(text: string) {
   const lines = text.split(/\r?\n/);
   return lines.map((line, index) => {
@@ -85,25 +117,65 @@ function renderFormattedLines(text: string) {
     if (trimmed.startsWith("# ")) {
       return (
         <h4 key={index} className="arsip-prose-h1">
-          {trimmed.slice(2)}
+          {renderInlineMarkdown(trimmed.slice(2))}
         </h4>
       );
     }
-    if (trimmed.startsWith("## ") || trimmed.startsWith("### ")) {
+    if (/^#{2,6}\s+/.test(trimmed)) {
       return (
         <h5 key={index} className="arsip-prose-h2">
-          {trimmed.replace(/^#{2,3}\s+/, "")}
+          {renderInlineMarkdown(trimmed.replace(/^#{2,6}\s+/, ""))}
         </h5>
+      );
+    }
+    if (trimmed === "---" || trimmed === "***") {
+      return (
+        <hr
+          key={index}
+          style={{
+            border: "none",
+            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+            margin: "0.45rem 0",
+          }}
+        />
+      );
+    }
+    if (trimmed === ">") {
+      return <div key={index} style={{ height: "0.3rem" }} aria-hidden="true" />;
+    }
+    if (trimmed.startsWith("> ")) {
+      return (
+        <p
+          key={index}
+          style={{
+            borderLeft: "2px solid rgba(16, 185, 129, 0.45)",
+            paddingLeft: "0.75rem",
+            color: "var(--ink-secondary)",
+          }}
+        >
+          {renderInlineMarkdown(trimmed.slice(2))}
+        </p>
       );
     }
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       return (
         <p key={index} className="arsip-prose-bullet">
-          {trimmed.slice(2)}
+          {renderInlineMarkdown(trimmed.slice(2))}
         </p>
       );
     }
-    return <p key={index}>{line}</p>;
+    const numberedMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+    if (numberedMatch) {
+      return (
+        <p key={index} style={{ paddingLeft: "0.5rem" }}>
+          <strong style={{ color: "var(--emerald-bright)", marginRight: "0.4rem" }}>
+            {numberedMatch[1]}
+          </strong>
+          {renderInlineMarkdown(numberedMatch[2])}
+        </p>
+      );
+    }
+    return <p key={index}>{renderInlineMarkdown(line)}</p>;
   });
 }
 

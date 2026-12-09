@@ -120,6 +120,7 @@ export function OfficeView() {
     submitCommand,
     decideApproval,
     openClarificationModal,
+    workHours,
   } = useOrchestrator();
   const [dismissedMissionId, setDismissedMissionId] = useState<string | null>(
     null
@@ -234,7 +235,8 @@ export function OfficeView() {
         urlFlags.alwaysWork,
         allOfficeAgents,
         laporan,
-        officeOverrides
+        officeOverrides,
+        workHours
       ),
     [
       currentDate,
@@ -243,6 +245,7 @@ export function OfficeView() {
       allOfficeAgents,
       laporan,
       officeOverrides,
+      workHours,
     ]
   );
 

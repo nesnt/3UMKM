@@ -216,6 +216,7 @@ export default function OfficeScene({
       renderer = new WebGLRenderer({ antialias: !touch || !!manual, alpha: true, powerPreference: manual ? 'high-performance' : 'low-power', preserveDrawingBuffer: !!manual });
     } catch {
       onFail?.();
+      window.dispatchEvent(new CustomEvent('nova:3d-ready'));
       return;
     }
     renderer.setPixelRatio(
@@ -1336,6 +1337,7 @@ export default function OfficeScene({
       office.setSleepMode(anySleeping);
     };
 
+    let readyFired = false;
     const draw = (t: number) => {
       placeCamera(t);
       applyState(t);
@@ -1343,6 +1345,11 @@ export default function OfficeScene({
       for (const a of actors) place(anchors.current?.get(a.key), labelAt.set(a.label.x, a.label.y + naik, a.label.z));
       place(boardAnchor.current, boardAt);
       live.current.dirty = false;
+      if (!readyFired) {
+        readyFired = true;
+        onReady?.();
+        window.dispatchEvent(new CustomEvent('nova:3d-ready'));
+      }
     };
     let lastT = 0;
     if (driveRef) driveRef.current = (t: number) => draw((lastT = t));
@@ -1377,10 +1384,13 @@ export default function OfficeScene({
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       onFail?.();
+      window.dispatchEvent(new CustomEvent('nova:3d-ready'));
     });
     if (manual) draw(0);
-    kick();
-    onReady?.();
+    else {
+      draw(0);
+      kick();
+    }
 
     return () => {
       running = false;

@@ -32,18 +32,29 @@ export const toMin = (hm: string) => {
 export const isoDay = (d: Date) => (d.getDay() === 0 ? 7 : d.getDay());
 
 /** Apa yang dikerjakan agen pada `hari` (1–7) jam `time` (HH:MM). `selaluKerja` = akhir pekan dianggap hari kerja. */
-export function agentDoing(key: string, hari: number, time: string, selaluKerja = false): Doing {
+export function agentDoing(
+  key: string,
+  hari: number,
+  time: string,
+  selaluKerja = false,
+  workHours?: { start: string; end: string }
+): Doing {
   const wd = selaluKerja && hari > 5 ? 4 : hari;
   const t = toMin(time);
+  const openMin = toMin(workHours?.start || JAM_KANTOR.buka);
+  const closeMin = toMin(workHours?.end || JAM_KANTOR.tutup);
+  const inHours = openMin <= closeMin ? t >= openMin && t < closeMin : t >= openMin || t < closeMin;
+  if (wd > 5 || !inHours) {
+    return { activity: 'pulang', label: wd > 5 ? 'libur akhir pekan' : 'di luar jam kerja' };
+  }
   for (const j of JADWAL) {
     if (j.agen !== '*' && !j.agen.includes(key)) continue;
     if (!j.hari.includes(wd)) continue;
     const s = toMin(j.mulai);
     if (t >= s && t < s + j.menit) return { activity: j.aktivitas, label: j.label };
   }
-  if (wd <= 5 && t >= toMin('12:00') && t < toMin('13:00')) return { activity: 'istirahat', label: 'istirahat siang' };
-  if (wd <= 5 && t >= toMin(JAM_KANTOR.buka) && t < toMin(JAM_KANTOR.tutup)) return { activity: 'siaga', label: 'siap menerima perintah' };
-  return { activity: 'pulang', label: wd > 5 ? 'libur akhir pekan' : 'di luar jam kerja' };
+  if (t >= toMin('12:00') && t < toMin('13:00')) return { activity: 'istirahat', label: 'istirahat siang' };
+  return { activity: 'siaga', label: 'siap menerima perintah' };
 }
 
 export const isNight = (time: string) => toMin(time) >= toMin('18:30') || toMin(time) < toMin('06:00');
@@ -65,12 +76,13 @@ export function officeDesks(
   selaluKerja = false,
   customAgents: readonly Agen[] = AGEN,
   customLaporan: Record<string, Laporan> = LAPORAN,
-  overrides?: Record<string, { activity: Activity; label: string; bubble?: string }>
+  overrides?: Record<string, { activity: Activity; label: string; bubble?: string }>,
+  workHours?: { start: string; end: string }
 ): DeskState[] {
   return customAgents.map((a) => {
     const r = customLaporan[a.key] ?? {};
     const ov = overrides?.[a.key];
-    const baseDoing = agentDoing(a.key, hari, time, selaluKerja);
+    const baseDoing = agentDoing(a.key, hari, time, selaluKerja, workHours);
     const bubbleRaw = ov?.bubble ?? r.ringkasan;
     return {
       desk: { key: a.key, room: a.ruang, color: a.warna, x: a.x, z: a.z },

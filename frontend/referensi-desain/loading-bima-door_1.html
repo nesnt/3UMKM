@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nova — Blueprint Isometrik 3D</title>
+<style>
+:root{--bg:#050507;--em:#10b981;--em2:#34d399;--em3:#6ee7b7;--white:#f8fafc;--muted:#8b8b95}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(circle at 50% 46%,rgba(16,185,129,.1),transparent 50%),var(--bg);color:var(--white);
+ font-family:"Plus Jakarta Sans","Inter",system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+.iso-loader{display:flex;flex-direction:column;align-items:center;gap:14px}
+.iso-stage{width:min(80vw,320px);aspect-ratio:160/156;animation:float 4.6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px rgba(16,185,129,.2))}
+.s{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
+.floor{stroke:rgba(255,255,255,.42);stroke-width:1.3}
+.grid{stroke:rgba(255,255,255,.11);stroke-width:.7}
+.wall{stroke:var(--em2);stroke-width:1.5}
+.rim{stroke:rgba(248,250,252,.92);stroke-width:1.4}
+.front{stroke:rgba(255,255,255,.22);stroke-width:.8}
+.win{stroke:var(--em2);stroke-width:1}
+.obj{stroke:var(--em3);stroke-width:1.1}
+.f{opacity:0}
+.ring{fill:none;stroke:var(--em3);stroke-width:.8}
+.core{fill:var(--em3)}
+.tip{fill:#fff;filter:drop-shadow(0 0 3px #6ee7b7)}
+.cap{display:flex;gap:10px;align-items:baseline;font-size:13px;letter-spacing:.02em;color:var(--muted);font-weight:500}
+.cap b{font-weight:600;color:var(--white);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.iso-stage{animation:none}}
+</style>
+</head>
+<body>
+<main class="iso-loader" id="loader" role="progressbar" aria-label="Merakit kantor virtual 3D" aria-valuemin="0" aria-valuemax="100">
+  <div class="iso-stage">
+    <svg id="svg" viewBox="30 24 160 156" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <radialGradient id="fg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#34d399" stop-opacity=".28"/><stop offset="1" stop-color="#34d399" stop-opacity=".02"/></radialGradient>
+        <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset="1" stop-color="#34d399" stop-opacity=".26"/></linearGradient>
+      </defs>
+      <g id="faces"></g><g id="strokes"></g><g id="steam"></g><g id="nodes"></g><circle class="tip" id="tip" r="2.3" cx="0" cy="0" opacity="0"/>
+    </svg>
+  </div>
+  <p class="cap"><span>Merakit kantor virtual 3D</span><b id="pct" hidden></b></p>
+</main>
+
+<script>
+/* API: NovaLoader.setProgress(0..100) memakai progres asli; onComplete / event "nova:complete" saat selesai.
+   Tanpa setProgress, animasi berulang terus (mode indeterminate). */
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>clamp((p-a)/(b-a)),ease=x=>x*x*(3-2*x);
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Proyeksi isometrik sejati (30°): x ke kanan-bawah, y ke kiri-bawah, z ke atas */
+const A=16.5,B=9.526,Z=19.05,OX=110,OY=90,N=4,H=2.8;
+const pt=([x,y,z=0])=>`${(OX+(x-y)*A).toFixed(1)} ${(OY+(x+y)*B-z*Z).toFixed(1)}`;
+const line=(...p)=>"M"+p.map(pt).join("L"), loop=(...p)=>line(...p)+"Z";
+const boxD=(x,y,z,w,d,h)=>{const t=z+h;return loop([x,y,t],[x+w,y,t],[x+w,y+d,t],[x,y+d,t])+[[x,y+d],[x+w,y+d],[x+w,y]].map(([a,b])=>line([a,b,t],[a,b,z])).join("")+line([x,y+d,z],[x+w,y+d,z],[x+w,y,z]);};
+const boxF=(x,y,z,w,d,h,a,b,o=1)=>{const t=z+h;return[
+ [loop([x,y,t],[x+w,y,t],[x+w,y+d,t],[x,y+d,t]),"#34d399",.2*o,a,b],
+ [loop([x,y+d,z],[x+w,y+d,z],[x+w,y+d,t],[x,y+d,t]),"#34d399",.1*o,a,b],
+ [loop([x+w,y+d,z],[x+w,y,z],[x+w,y,t],[x+w,y+d,t]),"#34d399",.04*o,a,b]];};
+
+/* Garis: [kelas, path, mulai, selesai, tip?] (u = 0..1 waktu perakitan) */
+const S=[["floor",loop([0,0],[N,0],[N,N],[0,N]),0,.16,1]];
+for(let i=1;i<4;i++){S.push(["grid",line([i,0],[i,N]),.05+i*.02,.2+i*.02],["grid",line([0,i],[N,i]),.06+i*.02,.21+i*.02]);}
+S.push(["wall",line([0,0],[0,0,H]),.14,.26,1],["wall",line([0,N],[0,N,H]),.16,.28,1],["wall",line([N,0],[N,0,H]),.18,.3,1],
+ ["rim",line([0,N,H],[0,0,H],[N,0,H]),.26,.42,1],
+ ["front",line([N,N],[N,N,H]),.3,.4],["front",line([0,N,H],[N,N,H],[N,0,H]),.34,.46],
+ ["win",loop([0,1,1.1],[0,3,1.1],[0,3,2.2],[0,1,2.2])+line([0,2,1.1],[0,2,2.2])+line([0,1,1.65],[0,3,1.65]),.44,.56],
+ ["obj",boxD(1,.4,0,2.2,1.2,.75),.5,.64],["obj",boxD(1.8,1,.75,.6,.25,.03),.58,.64],
+ ["obj",boxD(2,.62,.75,.2,.08,.15),.6,.66],["obj",boxD(1.7,.6,.9,.8,.12,.55),.62,.72],
+ ["obj",boxD(2,2.25,0,.2,.2,.38),.66,.72],["obj",boxD(1.7,1.95,.38,.8,.8,.1),.68,.76],["obj",boxD(1.7,2.65,.48,.8,.1,.7),.72,.8]);
+/* Objek tambahan (kecil, tanpa memakan lantai): kubus model 3D melayang, mug kopi, tanaman mungil, jam dinding */
+const xy=p=>pt(p).split(" ").map(Number);
+S.push(["obj",boxD(2.75,.9,.75,.2,.2,.2),.6,.68],["obj",boxD(.25,3.25,0,.4,.4,.35),.62,.7]);
+const [lx,ly]=xy([.45,3.45,.35]),LEAF=[[-13,-13,-7,-24],[11,-15,13,-24],[0,-17,-1,-29]].map(([cx,cy,ex,ey])=>`M${lx} ${ly}Q${lx+cx} ${ly+cy} ${lx+ex} ${ly+ey}Q${lx+ex-cx} ${ly+ey-cy} ${lx} ${ly}Z`);
+LEAF.forEach((d,i)=>S.push(["obj",d,.68+i*.02,.76+i*.02]));
+const CK=[3,2,.38],ring=r=>loop(...Array.from({length:28},(_,i)=>[CK[0]+r*Math.cos(i*Math.PI/14.0),0,CK[1]+r*Math.sin(i*Math.PI/14.0)]));
+const handD=t=>line([CK[0],0,CK[1]],[CK[0]+.28*Math.sin(t*.9),0,CK[1]+.28*Math.cos(t*.9)]);
+S.push(["win",ring(CK[2]),.5,.58],["obj",line([CK[0],0,CK[1]],[CK[0]+.1,0,CK[1]+.12]),.56,.6]);
+for(let i=0;i<4;i++){const a=i*Math.PI/2;S.push(["obj",line([CK[0]+CK[2]*.8*Math.sin(a),0,CK[1]+CK[2]*.8*Math.cos(a)],[CK[0]+CK[2]*Math.sin(a),0,CK[1]+CK[2]*Math.cos(a)]),.54,.58]);}
+const CH=S.length;S.push(["wall",handD(0),.56,.6]);
+/* Bidang isi: [path, warna, opasitas, mulai, selesai, layar?] */
+const F=[[loop([0,0],[N,0],[N,N],[0,N]),"url(#fg)",1,.02,.2],
+ [loop([0,0],[0,N],[0,N,H],[0,0,H]),"url(#wg)",1,.34,.5],[loop([0,0],[N,0],[N,0,H],[0,0,H]),"url(#wg)",.7,.36,.52],
+ [loop([0,1,1.1],[0,3,1.1],[0,3,2.2],[0,1,2.2]),"#fff",.07,.52,.6],
+ ...boxF(1,.4,0,2.2,1.2,.75,.54,.66),...boxF(1.7,.6,.9,.8,.12,.55,.66,.74,.6),...boxF(1.7,1.95,.38,.8,.8,.1,.7,.78,.7),
+ [loop([1.7,.72,.9],[2.5,.72,.9],[2.5,.72,1.45],[1.7,.72,1.45]),"#6ee7b7",.6,.72,.8,1]];
+F.push(...boxF(2.75,.9,.75,.2,.2,.2,.62,.7,.8),...boxF(.25,3.25,0,.4,.4,.35,.64,.72,.8),[ring(CK[2]),"#6ee7b7",.08,.5,.58]);
+LEAF.forEach((d,i)=>F.push([d,"#34d399",.35,.72+i*.02,.8+i*.02]));
+const NODES=[[[0,0,H],.4],[[0,N,H],.42],[[N,0,H],.44],[[3.2,1.6,.75],.62],[[2.5,.72,1.45],.74],[[2.5,2.75,1.18],.8]];
+
+const $=id=>document.getElementById(id);
+$("faces").innerHTML=F.map(f=>`<path class="f" d="${f[0]}" fill="${f[1]}"/>`).join("");
+$("strokes").innerHTML=S.map(s=>`<path class="s ${s[0]}" d="${s[1]}" pathLength="1"/>`).join("");
+$("nodes").innerHTML=NODES.map(n=>{const [x,y]=pt(n[0]).split(" ");return`<g><circle class="ring" cx="${x}" cy="${y}" r="0"/><circle class="core" cx="${x}" cy="${y}" r="0"/></g>`;}).join("");
+const fEl=[...$("faces").children],sEl=[...$("strokes").children],nEl=[...$("nodes").children],tip=$("tip"),pctEl=$("pct"),loader=$("loader");
+const lens=sEl.map(e=>e.getTotalLength());
+const [mx,my]=xy([2.85,1,.97]);
+$("steam").innerHTML=[-2,2].map(o=>`<path d="M${mx+o} ${my}q-3 -4 0 -7t0 -7" fill="none" stroke="#e5fff5" stroke-width=".8" stroke-linecap="round" opacity="0"/>`).join("");
+const stEl=[...$("steam").children];
+
+function render(u,t){
+  const out=ease(seg(u,.9,.97)),n=sEl.length;let tipI=-1,tipD=0;
+  sEl.forEach((el,i)=>{const s=S[i],d=ease(seg(u,s[2],s[3])),e=ease(seg(u,.9+.04*i/n,.96+.04*i/n));
+    el.style.strokeDashoffset=1-d-e; el.style.opacity=d>.001&&e<.999?1:0;
+    if(s[4]&&d>.001&&d<.999&&e===0){tipI=i;tipD=d;}});
+  sEl[CH].setAttribute("d",handD(t));
+  const sa=ease(seg(u,.68,.74))*(1-out);
+  stEl.forEach((el,k)=>{const ph=(t*.45+k*.5)%1;el.style.transform=`translate(0px,${-ph*6}px)`;el.style.opacity=(1-ph)*.75*sa;});
+  if(tipI>=0){const p=sEl[tipI].getPointAtLength(tipD*lens[tipI]);tip.setAttribute("cx",p.x);tip.setAttribute("cy",p.y);tip.setAttribute("opacity",1);}else tip.setAttribute("opacity",0);
+  fEl.forEach((el,i)=>{const f=F[i];el.style.opacity=ease(seg(u,f[3],f[4]))*(1-out)*f[2]*(f[5]?.85+.15*Math.sin(t*6):1);});
+  nEl.forEach((g,i)=>{const [,a]=NODES[i],rt=seg(u,a,a+.1),c=ease(seg(u,a,a+.04))*(1-out),pulse=u>.8&&!calm?.35*Math.sin(t*3+i):0;
+    g.children[1].setAttribute("r",(2.3*c+pulse*c).toFixed(2));
+    g.children[0].setAttribute("r",(2+9*rt).toFixed(2));g.children[0].style.opacity=rt>0&&rt<1?(1-rt)*.8:0;});
+}
+
+/* Pengendali waktu */
+const CYCLE=6.4;
+let mode="loop",ext=0,sm=0,clock=0,last=performance.now(),done=false,hold=0,running=false;
+function finish(){if(done)return;done=true;window.dispatchEvent(new CustomEvent("nova:complete"));if(typeof NovaLoader.onComplete==="function")NovaLoader.onComplete();}
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;let u;           // dt dibatasi: tab di-background tidak bikin lompat
+  if(mode==="loop")u=(clock%CYCLE)/CYCLE;
+  else{sm+=(ext-sm)*(1-Math.exp(-dt*4));u=sm/100*.84;pctEl.textContent=Math.round(sm)+"%";loader.setAttribute("aria-valuenow",Math.round(sm));
+    if(sm>=99.5){hold+=dt;if(hold>.6)finish();}}
+  render(u,clock);
+  if(done){running=false;return;}
+  requestAnimationFrame(tick);
+}
+function kick(){if(!running){running=true;last=performance.now();requestAnimationFrame(tick);}}
+const NovaLoader=window.NovaLoader={onComplete:null,
+  setProgress(p){mode="ext";ext=clamp(p,0,100);pctEl.hidden=false;
+    if(calm){render(.84,0);pctEl.textContent=Math.round(ext)+"%";loader.setAttribute("aria-valuenow",Math.round(ext));if(ext>=100)finish();}else kick();},
+  replay(){mode="loop";done=false;hold=0;sm=0;ext=0;clock=0;pctEl.hidden=true;loader.removeAttribute("aria-valuenow");if(!calm)kick();}};
+if(calm)render(.84,0);else kick();   // reduced-motion: tampilkan hasil rakitan statis
+</script>
+</body>
+</html>

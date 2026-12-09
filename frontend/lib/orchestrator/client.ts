@@ -248,6 +248,7 @@ export async function connectWhatsAppBot(
   business_id: string;
   connection: WhatsAppConnectionInfo;
   delivery: { sent?: boolean; simulated?: boolean; reason?: string };
+  wa_configured?: boolean;
 }> {
   const authHeaders = await getAuthHeaders();
   const res = await fetch(
@@ -372,6 +373,105 @@ export async function triggerDailyReportRun(
     `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/reports/daily/run`,
     {
       method: "POST",
+      headers: {
+        ...authHeaders,
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export interface BusinessSettingsBundle {
+  business_id: string;
+  timezone: string;
+  preferences: {
+    autonomy_mode?: "ask_first" | "allow_all";
+    tone?: "casual" | "formal" | "friendly";
+    work_start?: string;
+    work_end?: string;
+  } | null;
+  report_schedule: ReportScheduleInfo | null;
+  whatsapp_connection: WhatsAppConnectionInfo | null;
+  wa_configured?: boolean;
+  akuntan_active?: boolean;
+  problems: Array<{
+    problem_id: number;
+    code: string;
+    label: string;
+    note?: string | null;
+  }>;
+  problem_options: Array<{
+    id: number;
+    code: string;
+    label: string;
+    sort_order: number;
+  }>;
+}
+
+export async function fetchBusinessSettings(
+  businessId: string
+): Promise<BusinessSettingsBundle> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/settings`,
+    {
+      headers: {
+        ...authHeaders,
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function updateBusinessProblems(
+  businessId: string,
+  problems: string[],
+  otherNote?: string | null
+): Promise<{
+  business_id: string;
+  problems: Array<{
+    problem_id: number;
+    code: string;
+    label: string;
+    note?: string | null;
+  }>;
+}> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/problems`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify({
+        problems,
+        other_note: otherNote ?? null,
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res));
+  }
+  return res.json();
+}
+
+export async function deleteArchiveItem(
+  businessId: string,
+  contentId: string
+): Promise<{ deleted_id: string; asset_deleted: boolean }> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(
+    `${ORCHESTRATOR_BASE_URL}/api/v1/businesses/${encodeURIComponent(businessId)}/archives/${encodeURIComponent(contentId)}`,
+    {
+      method: "DELETE",
       headers: {
         ...authHeaders,
       },

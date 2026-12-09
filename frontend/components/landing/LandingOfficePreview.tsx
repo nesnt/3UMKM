@@ -5,12 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AGEN, LAPORAN, PEMIMPIN_AGEN } from "@/components/office/config";
 import { officeDesks } from "@/components/office/office";
 import type { CameraMode, FocusPoint } from "@/components/office/OfficeScene";
+import { NovaIsometricLoader } from "@/components/ui/NovaLoadingOverlay";
 
 const OfficeScene = dynamic(() => import("@/components/office/OfficeScene"), {
   ssr: false,
   loading: () => (
     <div className="nl-office-fallback" aria-hidden="true">
-      Menyiapkan kantor 3D…
+      <NovaIsometricLoader inline label="Menyiapkan kantor 3D…" />
     </div>
   ),
 });
@@ -20,6 +21,7 @@ interface LandingOfficePreviewProps {
   externalZoom?: number;
   onZoomChange?: (zoom: number) => void;
   focusPoint?: FocusPoint | null;
+  onReady?: () => void;
 }
 
 const PREVIEW_AGENTS = [PEMIMPIN_AGEN, ...AGEN];
@@ -29,6 +31,7 @@ export function LandingOfficePreview({
   externalZoom,
   onZoomChange,
   focusPoint,
+  onReady,
 }: LandingOfficePreviewProps) {
   const [cameraMode, setCameraMode] = useState<CameraMode>(
     mode === "hero" ? "otomatis" : "bebas"
@@ -63,6 +66,7 @@ export function LandingOfficePreview({
   );
 
   if (failed) {
+    onReady?.();
     return (
       <div className="nl-office-fallback">
         Pratinjau 3D tidak tersedia pada perangkat ini.
@@ -73,7 +77,7 @@ export function LandingOfficePreview({
   if (!mounted) {
     return (
       <div ref={sentinelRef} className="nl-office-fallback" aria-hidden="true">
-        Menyiapkan kantor 3D…
+        <NovaIsometricLoader inline label="Menyiapkan kantor 3D…" />
       </div>
     );
   }
@@ -95,7 +99,11 @@ export function LandingOfficePreview({
       externalZoom={externalZoom}
       onZoomChange={onZoomChange}
       focusPoint={focusPoint}
-      onFail={() => setFailed(true)}
+      onReady={onReady}
+      onFail={() => {
+        setFailed(true);
+        onReady?.();
+      }}
     />
   );
 }

@@ -466,11 +466,13 @@ export function DashboardProvider({
   // Global keyboard shortcuts: Ctrl+K / Cmd+K and R
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (typeof e.key !== "string") return;
+      const key = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && key === "k") {
         e.preventDefault();
         setCmdDialogOpen((prev) => !prev);
       } else if (
-        e.key.toLowerCase() === "r" &&
+        key === "r" &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&

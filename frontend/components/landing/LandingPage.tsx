@@ -8,6 +8,10 @@ import {
   type PeranKatalog,
 } from "@/components/office/character";
 import type { FocusPoint } from "@/components/office/OfficeScene";
+import {
+  NovaIsometricLoader,
+  NovaLoadingOverlay,
+} from "@/components/ui/NovaLoadingOverlay";
 import { LandingOfficePreview } from "./LandingOfficePreview";
 import { CtaMeetingRoom3D, FaqHelpDesk3D } from "./LandingShowcase3D";
 import { Navbar } from "./Navbar";
@@ -19,7 +23,7 @@ const AgentSpotlight3D = dynamic(
     ssr: false,
     loading: () => (
       <div className="nl-id-stage3d-loading" aria-hidden="true">
-        Menyiapkan model 3D agent…
+        <NovaIsometricLoader inline label="Menyiapkan model 3D agent…" />
       </div>
     ),
   }
@@ -542,7 +546,13 @@ export function LandingPage() {
   const [activeModule, setActiveModule] = useState<WorkspaceModuleKey>("command");
   const [officeZoom, setOfficeZoom] = useState(0.98);
   const [focusPoint, setFocusPoint] = useState<FocusPoint | null>(null);
+  const [hero3dReady, setHero3dReady] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const fallback = window.setTimeout(() => setHero3dReady(true), 5000);
+    return () => window.clearTimeout(fallback);
+  }, []);
 
   const landingRootRef = useRef<HTMLDivElement | null>(null);
   const featuresGridRef = useRef<HTMLDivElement | null>(null);
@@ -797,6 +807,7 @@ export function LandingPage() {
 
   return (
     <div className="nova-landing" id="beranda" ref={landingRootRef}>
+      <NovaLoadingOverlay visible={!hero3dReady} label="Merakit kantor virtual 3D" />
       {/* ============================================================
           SCULPTED LIQUID-CHROME & OBSIDIAN SILK WAVES (100% CODE)
           ============================================================ */}
@@ -1002,7 +1013,10 @@ export function LandingPage() {
             <div className="nl-hero-stage">
               <div className="nl-hero-office-wrap" aria-label="Pratinjau Kantor 3D Nova">
                 <div className="nl-hero-office-canvas">
-                  <LandingOfficePreview mode="hero" />
+                  <LandingOfficePreview
+                    mode="hero"
+                    onReady={() => setHero3dReady(true)}
+                  />
                 </div>
                 <div className="nl-hero-3d-hint" aria-hidden="true">
                   <span>Geser 360°</span>

@@ -1,0 +1,130 @@
+.nova-loading-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(16, 185, 129, 0.1), transparent 50%),
+    #050507;
+  color: #f8fafc;
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), "Inter", system-ui, -apple-system, sans-serif;
+  opacity: 1;
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
+  will-change: opacity;
+}
+
+.nova-loading-backdrop.is-hiding {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.nova-iso-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.nova-iso-stage {
+  width: min(80vw, 320px);
+  aspect-ratio: 160 / 156;
+  animation: novaIsoFloat 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nova-iso-loader.is-inline .nova-iso-stage {
+  width: min(56vw, 150px);
+}
+
+@keyframes novaIsoFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.nova-iso-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nova-iso-svg .s {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+}
+
+.nova-iso-svg .floor {
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1.3;
+}
+
+.nova-iso-svg .grid {
+  stroke: rgba(255, 255, 255, 0.11);
+  stroke-width: 0.7;
+}
+
+.nova-iso-svg .wall {
+  stroke: #34d399;
+  stroke-width: 1.5;
+}
+
+.nova-iso-svg .rim {
+  stroke: rgba(248, 250, 252, 0.92);
+  stroke-width: 1.4;
+}
+
+.nova-iso-svg .front {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 0.8;
+}
+
+.nova-iso-svg .win {
+  stroke: #34d399;
+  stroke-width: 1;
+}
+
+.nova-iso-svg .obj {
+  stroke: #6ee7b7;
+  stroke-width: 1.1;
+}
+
+.nova-iso-svg .f {
+  opacity: 0;
+}
+
+.nova-iso-svg .ring {
+  fill: none;
+  stroke: #6ee7b7;
+  stroke-width: 0.8;
+}
+
+.nova-iso-svg .core {
+  fill: #6ee7b7;
+}
+
+.nova-iso-svg .tip {
+  fill: #ffffff;
+}
+
+.nova-iso-cap {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: #8b8b95;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-iso-stage {
+    animation: none;
+  }
+}

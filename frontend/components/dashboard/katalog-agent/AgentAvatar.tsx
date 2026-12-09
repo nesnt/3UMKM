@@ -20,12 +20,23 @@ const ALL_CATALOG_IDS = [
   "analis",
 ];
 
+const ALL_CATALOG_TARGETS = ALL_CATALOG_IDS.flatMap((id) =>
+  id === "pemimpin"
+    ? [{ id, inactive: false }]
+    : [
+        { id, inactive: false },
+        { id, inactive: true },
+      ]
+);
+
 export function AgentAvatar({
   spec,
   agentId,
+  inactive = false,
 }: {
   spec: CatalogAgentAvatarSpec;
   agentId?: string;
+  inactive?: boolean;
 }) {
   const { skin, hair, style, outfit, acc, accColor } = spec;
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
@@ -34,7 +45,8 @@ export function AgentAvatar({
   useEffect(() => {
     if (!agentId) return;
     let cancelled = false;
-    const cached = getCachedAgent3DThumb(agentId);
+    const isInactive = inactive && agentId !== "pemimpin";
+    const cached = getCachedAgent3DThumb(agentId, isInactive);
     if (cached) {
       const frame = requestAnimationFrame(() => {
         if (!cancelled) setThumbUrl(cached);
@@ -45,9 +57,9 @@ export function AgentAvatar({
       };
     }
 
-    void ensureAgent3DThumbs(ALL_CATALOG_IDS).then(() => {
+    void ensureAgent3DThumbs(ALL_CATALOG_TARGETS).then(() => {
       if (cancelled) return;
-      const rendered = getCachedAgent3DThumb(agentId);
+      const rendered = getCachedAgent3DThumb(agentId, isInactive);
       if (rendered) {
         setThumbUrl(rendered);
       } else if (isAgent3DUnavailable()) {
@@ -57,7 +69,7 @@ export function AgentAvatar({
     return () => {
       cancelled = true;
     };
-  }, [agentId]);
+  }, [agentId, inactive]);
 
   if (thumbUrl) {
     return (

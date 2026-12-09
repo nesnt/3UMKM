@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  busyLabel?: string;
+  tone?: "danger" | "primary";
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -19,6 +21,8 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Hapus",
   cancelLabel = "Batal",
+  busyLabel = "Menghapus…",
+  tone = "danger",
   busy = false,
   onConfirm,
   onCancel,
@@ -92,11 +96,11 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
-          className="btn btn-danger-ghost"
+          className={tone === "primary" ? "btn btn-primary" : "btn btn-danger-ghost"}
           disabled={busy}
           onClick={onConfirm}
         >
-          {busy ? "Menghapus…" : confirmLabel}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOrchestrator } from "./OrchestratorContext";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { CATALOG_AGENTS } from "./katalog-agent/agentCatalog";
 import { AgentAvatar } from "./katalog-agent/AgentAvatar";
 import { AgentDetailDialog } from "./katalog-agent/AgentDetailDialog";
@@ -44,6 +45,10 @@ export function KatalogAgentContent() {
   const [category, setCategory] = useState<CategoryFilter>("Semua");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyCode, setBusyCode] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<{
+    agent: ResolvedCatalogAgent;
+    nextActive: boolean;
+  } | null>(null);
   const [localActiveFallback, setLocalActiveFallback] = useState<
     Record<string, boolean>
   >({});
@@ -228,7 +233,7 @@ export function KatalogAgentContent() {
     [resolvedAgents, selectedId]
   );
 
-  const handleToggleActive = useCallback(
+  const executeToggleActive = useCallback(
     async (agent: ResolvedCatalogAgent, nextActive: boolean) => {
       setBusyCode(agent.backendCode);
       const existsInDb = catalogAgents.some(
@@ -259,6 +264,13 @@ export function KatalogAgentContent() {
       }
     },
     [catalogAgents, localActiveFallback, toggleAgentActive]
+  );
+
+  const handleToggleActive = useCallback(
+    (agent: ResolvedCatalogAgent, nextActive: boolean) => {
+      setConfirmTarget({ agent, nextActive });
+    },
+    []
   );
 
   const handleResetFilters = useCallback(() => {
@@ -546,8 +558,44 @@ export function KatalogAgentContent() {
         busy={busyCode !== null && busyCode === selectedAgent?.backendCode}
         onClose={() => setSelectedId(null)}
         onToggleActive={(agent, nextActive) =>
-          void handleToggleActive(agent, nextActive)
+          handleToggleActive(agent, nextActive)
         }
+      />
+
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        title={
+          confirmTarget
+            ? confirmTarget.nextActive
+              ? `Aktifkan ${confirmTarget.agent.nama}?`
+              : `Nonaktifkan ${confirmTarget.agent.nama}?`
+            : ""
+        }
+        description={
+          confirmTarget
+            ? confirmTarget.nextActive
+              ? `${confirmTarget.agent.nama} akan tampil di Beranda dan siap menerima tugas dari Command Center.`
+              : `${confirmTarget.agent.nama} akan berhenti menerima tugas baru dan tidak tampil di Beranda sampai diaktifkan kembali.`
+            : ""
+        }
+        confirmLabel={confirmTarget?.nextActive ? "Ya, Aktifkan" : "Ya, Nonaktifkan"}
+        cancelLabel="Tidak"
+        busyLabel="Menyimpan…"
+        tone={confirmTarget?.nextActive ? "primary" : "danger"}
+        busy={
+          confirmTarget !== null &&
+          busyCode === confirmTarget.agent.backendCode
+        }
+        onCancel={() => {
+          if (!busyCode) setConfirmTarget(null);
+        }}
+        onConfirm={() => {
+          if (!confirmTarget) return;
+          const target = confirmTarget;
+          void executeToggleActive(target.agent, target.nextActive).then(() => {
+            setConfirmTarget(null);
+          });
+        }}
       />
     </div>
   );

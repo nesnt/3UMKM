@@ -79,17 +79,42 @@ function formatAuthErrorMessage(
   if (lower.includes("invalid login credentials")) {
     return "Email atau kata sandi salah.";
   }
+  if (
+    lower.includes("unable to validate email address") ||
+    lower.includes("email address is invalid") ||
+    lower.includes("invalid email")
+  ) {
+    return "Format alamat email tidak valid. Periksa kembali penulisan email Anda.";
+  }
   if (lower.includes("email not confirmed")) {
     return "Email belum diverifikasi. Periksa kotak masuk Anda terlebih dahulu.";
+  }
+  if (lower.includes("user not found")) {
+    return "Akun dengan email ini tidak ditemukan.";
+  }
+  if (lower.includes("signup is disabled")) {
+    return "Pendaftaran akun baru sedang dinonaktifkan.";
+  }
+  if (lower.includes("token has expired") || lower.includes("otp_expired")) {
+    return "Tautan verifikasi sudah kedaluwarsa. Silakan kirim ulang.";
   }
   if (lower.includes("password should be at least")) {
     return "Kata sandi minimal 6 karakter.";
   }
-  if (lower.includes("new password should be different")) {
+  if (
+    lower.includes("new password should be different") ||
+    lower.includes("same_password")
+  ) {
     return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
   }
-  if (lower.includes("rate limit")) {
+  if (lower.includes("weak_password") || lower.includes("weak password")) {
+    return "Kata sandi terlalu lemah. Gunakan kombinasi huruf dan angka yang lebih kuat.";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Terlalu banyak percobaan. Silakan tunggu sebentar dan coba lagi.";
+  }
+  if (lower.includes("failed to fetch") || lower.includes("network")) {
+    return "Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.";
   }
   return msg;
 }
@@ -350,7 +375,12 @@ export async function sendPasswordResetEmail(email: string): Promise<void> {
   });
 
   if (error) {
-    throw new Error(error.message || "Gagal mengirim email reset kata sandi.");
+    throw new Error(
+      formatAuthErrorMessage(
+        error.message,
+        "Gagal mengirim email reset kata sandi."
+      )
+    );
   }
 }
 
@@ -366,7 +396,12 @@ export async function completePasswordRecovery(
   });
 
   if (error || !data.user) {
-    throw new Error(error?.message || "Gagal memperbarui kata sandi.");
+    throw new Error(
+      formatAuthErrorMessage(
+        error?.message,
+        "Gagal memperbarui kata sandi."
+      )
+    );
   }
 
   const status = await getUserBusinessStatus(data.user.id);

@@ -152,6 +152,17 @@ export function SettingsContent() {
   const [agentTone, setAgentTone] = useState<AgentTone>("friendly");
   const [workStart, setWorkStart] = useState("08:00");
   const [workEnd, setWorkEnd] = useState("17:00");
+  const [savedAgentPrefs, setSavedAgentPrefs] = useState<{
+    autonomyMode: AutonomyMode;
+    agentTone: AgentTone;
+    workStart: string;
+    workEnd: string;
+  }>({
+    autonomyMode: "ask_first",
+    agentTone: "friendly",
+    workStart: "08:00",
+    workEnd: "17:00",
+  });
   const [savingAgent, setSavingAgent] = useState(false);
   const [agentError, setAgentError] = useState<string | null>(null);
 
@@ -159,6 +170,13 @@ export function SettingsContent() {
   const [scheduleId, setScheduleId] = useState<string | null>(null);
   const [reportActive, setReportActive] = useState(false);
   const [sendTime, setSendTime] = useState("20:00");
+  const [savedSchedule, setSavedSchedule] = useState<{
+    reportActive: boolean;
+    sendTime: string;
+  }>({
+    reportActive: false,
+    sendTime: "20:00",
+  });
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [runningDailyReport, setRunningDailyReport] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -167,6 +185,13 @@ export function SettingsContent() {
   const [problemOptions, setProblemOptions] = useState<ProblemOptionItem[]>([]);
   const [selectedProblemIds, setSelectedProblemIds] = useState<number[]>([]);
   const [otherProblemNote, setOtherProblemNote] = useState("");
+  const [savedProblems, setSavedProblems] = useState<{
+    ids: number[];
+    otherNote: string;
+  }>({
+    ids: [],
+    otherNote: "",
+  });
   const [savingProblems, setSavingProblems] = useState(false);
   const [problemsError, setProblemsError] = useState<string | null>(null);
 
@@ -195,33 +220,49 @@ export function SettingsContent() {
         const prefs = bundle.preferences;
         const ws = prefs?.work_start ? prefs.work_start.slice(0, 5) : "08:00";
         const we = prefs?.work_end ? prefs.work_end.slice(0, 5) : "17:00";
-        setAutonomyMode(prefs?.autonomy_mode || "ask_first");
-        setAgentTone(prefs?.tone || "friendly");
+        const resolvedAutonomy = prefs?.autonomy_mode || "ask_first";
+        const resolvedTone = prefs?.tone || "friendly";
+        setAutonomyMode(resolvedAutonomy);
+        setAgentTone(resolvedTone);
         setWorkStart(ws);
         setWorkEnd(we);
+        setSavedAgentPrefs({
+          autonomyMode: resolvedAutonomy,
+          agentTone: resolvedTone,
+          workStart: ws,
+          workEnd: we,
+        });
         setWorkHours({ start: ws, end: we });
 
         if (bundle.report_schedule) {
+          const resolvedActive = Boolean(bundle.report_schedule.is_active);
+          const resolvedTime = bundle.report_schedule.send_time
+            ? String(bundle.report_schedule.send_time).slice(0, 5)
+            : "20:00";
           setScheduleId(bundle.report_schedule.id || null);
-          setReportActive(Boolean(bundle.report_schedule.is_active));
-          setSendTime(
-            bundle.report_schedule.send_time
-              ? String(bundle.report_schedule.send_time).slice(0, 5)
-              : "20:00"
-          );
+          setReportActive(resolvedActive);
+          setSendTime(resolvedTime);
+          setSavedSchedule({
+            reportActive: resolvedActive,
+            sendTime: resolvedTime,
+          });
         } else {
           setScheduleId(null);
           setReportActive(false);
           setSendTime("20:00");
+          setSavedSchedule({ reportActive: false, sendTime: "20:00" });
         }
 
         const safeOptions = bundle.problem_options || [];
         setProblemOptions(safeOptions);
         const safeProblems = bundle.problems || [];
-        setSelectedProblemIds(safeProblems.map((row) => row.problem_id));
+        const safeIds = safeProblems.map((row) => row.problem_id);
+        setSelectedProblemIds(safeIds);
         setProblemCodes(safeProblems.map((row) => row.code));
         const matchedOther = safeProblems.find((row) => row.code === "other");
-        setOtherProblemNote(matchedOther?.note || "");
+        const safeOtherNote = matchedOther?.note || "";
+        setOtherProblemNote(safeOtherNote);
+        setSavedProblems({ ids: safeIds, otherNote: safeOtherNote });
 
         setLoadedBusinessId(businessId);
         return;
@@ -302,29 +343,49 @@ export function SettingsContent() {
           setAgentTone(prefs.tone);
           setWorkStart(ws);
           setWorkEnd(we);
+          setSavedAgentPrefs({
+            autonomyMode: prefs.autonomy_mode,
+            agentTone: prefs.tone,
+            workStart: ws,
+            workEnd: we,
+          });
           setWorkHours({ start: ws, end: we });
         } else {
           setAutonomyMode("ask_first");
           setAgentTone("friendly");
           setWorkStart("08:00");
           setWorkEnd("17:00");
+          setSavedAgentPrefs({
+            autonomyMode: "ask_first",
+            agentTone: "friendly",
+            workStart: "08:00",
+            workEnd: "17:00",
+          });
           setWorkHours({ start: "08:00", end: "17:00" });
         }
 
         if (sched) {
+          const resolvedActive = Boolean(sched.is_active);
+          const resolvedTime = sched.send_time ? sched.send_time.slice(0, 5) : "20:00";
           setScheduleId(sched.id);
-          setReportActive(Boolean(sched.is_active));
-          setSendTime(sched.send_time ? sched.send_time.slice(0, 5) : "20:00");
+          setReportActive(resolvedActive);
+          setSendTime(resolvedTime);
+          setSavedSchedule({
+            reportActive: resolvedActive,
+            sendTime: resolvedTime,
+          });
         } else {
           setScheduleId(null);
           setReportActive(false);
           setSendTime("20:00");
+          setSavedSchedule({ reportActive: false, sendTime: "20:00" });
         }
 
         const safeOptions = options || [];
         setProblemOptions(safeOptions);
         const safeProblems = bizProblems || [];
-        setSelectedProblemIds(safeProblems.map((row) => row.problem_id));
+        const safeIds = safeProblems.map((row) => row.problem_id);
+        setSelectedProblemIds(safeIds);
         const optCodeById = new Map(safeOptions.map((o) => [o.id, o.code]));
         setProblemCodes(
           safeProblems
@@ -335,7 +396,9 @@ export function SettingsContent() {
         const matchedOther = otherOpt
           ? safeProblems.find((row) => row.problem_id === otherOpt.id)
           : null;
-        setOtherProblemNote(matchedOther?.note || "");
+        const safeOtherNote = matchedOther?.note || "";
+        setOtherProblemNote(safeOtherNote);
+        setSavedProblems({ ids: safeIds, otherNote: safeOtherNote });
 
         setLoadedBusinessId(businessId);
       } catch {
@@ -361,6 +424,27 @@ export function SettingsContent() {
   const isOtherSelected = otherOption
     ? selectedProblemIds.includes(otherOption.id)
     : false;
+
+  const isAgentDirty =
+    autonomyMode !== savedAgentPrefs.autonomyMode ||
+    agentTone !== savedAgentPrefs.agentTone ||
+    workStart !== savedAgentPrefs.workStart ||
+    workEnd !== savedAgentPrefs.workEnd;
+
+  const isScheduleDirty =
+    reportActive !== savedSchedule.reportActive ||
+    sendTime !== savedSchedule.sendTime;
+
+  const isProblemsDirty = useMemo(() => {
+    const currentSorted = [...selectedProblemIds].sort((a, b) => a - b);
+    const savedSorted = [...savedProblems.ids].sort((a, b) => a - b);
+    const idsChanged =
+      currentSorted.length !== savedSorted.length ||
+      currentSorted.some((id, idx) => id !== savedSorted[idx]);
+    const currentNote = isOtherSelected ? otherProblemNote.trim() : "";
+    const noteChanged = currentNote !== savedProblems.otherNote.trim();
+    return idsChanged || noteChanged;
+  }, [isOtherSelected, otherProblemNote, savedProblems, selectedProblemIds]);
 
   const selectedToneMeta = useMemo(
     () => TONE_OPTIONS.find((item) => item.value === agentTone) || TONE_OPTIONS[0],
@@ -529,6 +613,12 @@ export function SettingsContent() {
         if (error) throw error;
       }
 
+      setSavedAgentPrefs({
+        autonomyMode,
+        agentTone,
+        workStart,
+        workEnd,
+      });
       setWorkHours({ start: workStart, end: workEnd });
       showToast("Cara kerja & gaya bicara agen AI diperbarui");
     } catch (err) {
@@ -582,6 +672,7 @@ export function SettingsContent() {
         }
       }
 
+      setSavedSchedule({ reportActive, sendTime });
       showToast(
         reportActive
           ? `Laporan harian dijadwalkan pukul ${sendTime} ${tzShort}`
@@ -685,6 +776,10 @@ export function SettingsContent() {
 
       await refreshProblemCodes();
       setProblemCodes(selectedCodes);
+      setSavedProblems({
+        ids: [...selectedProblemIds],
+        otherNote: isOtherSelected ? otherProblemNote.trim() : "",
+      });
       showToast("Prioritas masalah UMKM berhasil diperbarui");
     } catch (err) {
       setProblemsError(
@@ -1072,7 +1167,7 @@ export function SettingsContent() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={savingSchedule || runningDailyReport}
+                  disabled={!isScheduleDirty || savingSchedule || runningDailyReport}
                 >
                   {savingSchedule ? "Menyimpan..." : "Simpan Jadwal"}
                 </button>
@@ -1209,7 +1304,7 @@ export function SettingsContent() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={savingAgent}
+                  disabled={!isAgentDirty || savingAgent}
                 >
                   {savingAgent ? "Menyimpan..." : "Simpan Preferensi Agen"}
                 </button>
@@ -1289,7 +1384,7 @@ export function SettingsContent() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={savingProblems}
+                  disabled={!isProblemsDirty || savingProblems}
                 >
                   {savingProblems ? "Menyimpan..." : "Simpan Prioritas Masalah"}
                 </button>

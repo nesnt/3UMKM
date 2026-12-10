@@ -1788,22 +1788,38 @@ export function LandingPage() {
               <article className="nl-step-item">
                 <svg className="nl-step-art" viewBox="0 0 320 164" fill="none" aria-hidden="true">
                   <rect x="26" y="10" width="268" height="144" rx="14" fill="#101217" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-                  <text x="42" y="29" fill="#ffffff" fontSize="8.6" fontWeight="700">Command Center &amp; Agent</text>
-                  <rect x="216" y="17" width="64" height="18" rx="9" fill="#f5f6f9" />
-                  <text x="227" y="29" fill="#0e1014" fontSize="7.8" fontWeight="700">Buka Arsip</text>
+                  <text x="42" y="29" fill="#ffffff" fontSize="8.6" fontWeight="700">Katalog &amp; Pantau Agent</text>
+                  <rect x="224" y="17" width="56" height="17" rx="8.5" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.38)" strokeWidth="0.8" />
+                  <circle cx="234" cy="25.5" r="2.5" fill="#10b981" />
+                  <text x="241" y="28.3" fill="#8be2b4" fontSize="7.5" fontWeight="600">7 Aktif</text>
                   <line x1="26" y1="41" x2="294" y2="41" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-                  <rect x="40" y="50" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
-                  <rect x="49" y="57" width="13" height="13" rx="4" fill="#2a9d8f" fillOpacity="0.22" stroke="#2a9d8f" strokeOpacity="0.6" strokeWidth="0.8" />
-                  <text x="69" y="66.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Kasir · Catatan penjualan</text>
-                  <text x="242" y="66.5" fill="#8be2b4" fontSize="7.8" fontWeight="600">Selesai</text>
-                  <rect x="40" y="83" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
-                  <rect x="49" y="90" width="13" height="13" rx="4" fill="#e4572e" fillOpacity="0.22" stroke="#e4572e" strokeOpacity="0.6" strokeWidth="0.8" />
-                  <text x="69" y="99.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Gudang · Pantau stok produk</text>
-                  <text x="244" y="99.5" fill="#8fa8ff" fontSize="7.8" fontWeight="600">Aktif</text>
-                  <rect x="40" y="116" width="240" height="27" rx="7" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
-                  <rect x="49" y="123" width="13" height="13" rx="4" fill="#ec4899" fillOpacity="0.22" stroke="#ec4899" strokeOpacity="0.6" strokeWidth="0.8" />
-                  <text x="69" y="132.5" fill="#ffffff" fontSize="8.6" fontWeight="600">Copywriter · Caption promo</text>
-                  <text x="236" y="132.5" fill="#a8adb9" fontSize="7.8" fontWeight="600">Tersimpan</text>
+
+                  <rect x="40" y="49" width="240" height="29" rx="8" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+                  <circle cx="56" cy="63.5" r="8" fill="#2a9d8f" fillOpacity="0.22" stroke="#2a9d8f" strokeOpacity="0.7" strokeWidth="0.9" />
+                  <circle cx="56" cy="61.5" r="2.4" fill="#d8f3ee" />
+                  <path d="M51.5 67.5C52.4 65.4 54 64.8 56 64.8C58 64.8 59.6 65.4 60.5 67.5" stroke="#d8f3ee" strokeWidth="1.2" strokeLinecap="round" />
+                  <text x="71" y="61.5" fill="#ffffff" fontSize="8.4" fontWeight="600">Kasir</text>
+                  <text x="71" y="71.5" fill="#8d93a3" fontSize="6.9">Catat nota &amp; transaksi</text>
+                  <rect x="226" y="55" width="44" height="16" rx="8" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.35)" strokeWidth="0.7" />
+                  <text x="235" y="65.5" fill="#8be2b4" fontSize="7.2" fontWeight="600">Selesai</text>
+
+                  <rect x="40" y="83" width="240" height="29" rx="8" fill="#161820" stroke="rgba(143,168,255,0.22)" strokeWidth="0.9" />
+                  <circle cx="56" cy="97.5" r="8" fill="#e4572e" fillOpacity="0.22" stroke="#e4572e" strokeOpacity="0.7" strokeWidth="0.9" />
+                  <circle cx="56" cy="95.5" r="2.4" fill="#ffd9cc" />
+                  <path d="M51.5 101.5C52.4 99.4 54 98.8 56 98.8C58 98.8 59.6 99.4 60.5 101.5" stroke="#ffd9cc" strokeWidth="1.2" strokeLinecap="round" />
+                  <text x="71" y="95.5" fill="#ffffff" fontSize="8.4" fontWeight="600">Gudang</text>
+                  <text x="71" y="105.5" fill="#8d93a3" fontSize="6.9">Pantau stok &amp; supplier</text>
+                  <rect x="224" y="89" width="46" height="16" rx="8" fill="rgba(59,130,246,0.16)" stroke="rgba(143,168,255,0.4)" strokeWidth="0.7" />
+                  <text x="233.5" y="99.5" fill="#9fb5ff" fontSize="7.2" fontWeight="600">Bekerja</text>
+
+                  <rect x="40" y="117" width="240" height="29" rx="8" fill="#161820" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+                  <circle cx="56" cy="131.5" r="8" fill="#ec4899" fillOpacity="0.22" stroke="#ec4899" strokeOpacity="0.7" strokeWidth="0.9" />
+                  <circle cx="56" cy="129.5" r="2.4" fill="#fbcfe8" />
+                  <path d="M51.5 135.5C52.4 133.4 54 132.8 56 132.8C58 132.8 59.6 133.4 60.5 135.5" stroke="#fbcfe8" strokeWidth="1.2" strokeLinecap="round" />
+                  <text x="71" y="129.5" fill="#ffffff" fontSize="8.4" fontWeight="600">Copywriter</text>
+                  <text x="71" y="139.5" fill="#8d93a3" fontSize="6.9">Caption &amp; desain poster</text>
+                  <rect x="228" y="123" width="42" height="16" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.16)" strokeWidth="0.7" />
+                  <text x="236" y="133.5" fill="#d1d5e0" fontSize="7.2" fontWeight="600">Standby</text>
                 </svg>
                 <div className="nl-step-meta">
                   <span className="nl-step-num">03</span>

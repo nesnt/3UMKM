@@ -521,8 +521,8 @@ export function buildChibiCharacter({ key, index, shirtColor, tampilan, track }:
       break;
     }
     case 'bob': {
-      // Cute chin-length bob with smooth rounded bangs & cheek-framing locks
-      const bang = add(new Mesh(geo(new CapsuleGeometry(0.068, 0.23, 6, 12)), hairMat), 0, 0.175, -0.225, head);
+      // Cute chin-length bob with neat high rounded bangs & cheek-framing locks
+      const bang = add(new Mesh(geo(new CapsuleGeometry(0.048, 0.22, 6, 12)), hairMat), 0, 0.205, -0.215, head);
       bang.rotation.z = Math.PI / 2;
       const lockL = add(new Mesh(geo(new CapsuleGeometry(0.075, 0.24, 6, 10)), hairMat), -0.265, -0.06, -0.06, head);
       lockL.rotation.z = -0.08;
@@ -546,8 +546,8 @@ export function buildChibiCharacter({ key, index, shirtColor, tampilan, track }:
       break;
     }
     case 'panjang': {
-      // Long flowing hair down the back + soft bangs + side locks
-      const bang = add(new Mesh(geo(new CapsuleGeometry(0.065, 0.24, 5, 10)), hairMat), 0, 0.18, -0.23, head);
+      // Long flowing hair down the back + soft high bangs + side locks
+      const bang = add(new Mesh(geo(new CapsuleGeometry(0.048, 0.23, 5, 10)), hairMat), 0, 0.205, -0.22, head);
       bang.rotation.z = Math.PI / 2;
       add(new Mesh(geo(new CapsuleGeometry(0.065, 0.28, 5, 10)), hairMat), -0.26, -0.11, -0.05, head);
       add(new Mesh(geo(new CapsuleGeometry(0.065, 0.28, 5, 10)), hairMat), 0.26, -0.11, -0.05, head);
@@ -934,7 +934,7 @@ export function animateChibi(
       rig.armL.position.y = rig.armR.position.y = 0.90 + bounce;
       rig.armL.rotation.set(1.12 + 0.14 * Math.sin(t * 16 + phase), 0, 0.16);
       rig.armR.rotation.set(1.12 + 0.14 * Math.sin(t * 16 + phase + 2), 0, -0.16);
-      rig.head.rotation.set(-0.08 - 0.04 * Math.sin(t * 3 + phase), 0.1 * Math.sin(t * 1.4 + phase), 0);
+      rig.head.rotation.set(0.04 + 0.025 * Math.sin(t * 3 + phase), 0.1 * Math.sin(t * 1.4 + phase), 0);
     } else if (activity === 'belajar') {
       const breathe = 0.008 * Math.sin(t * 1.8 + phase);
       rig.body.position.y = 0.76 + breathe;
@@ -942,7 +942,7 @@ export function animateChibi(
       rig.armL.position.y = rig.armR.position.y = 0.90 + breathe;
       rig.armL.rotation.set(0.92, 0, 0.18);
       rig.armR.rotation.set(0.92 + 0.18 * Math.max(0, Math.sin(t * 0.9 + phase)), 0, -0.18);
-      rig.head.rotation.set(-0.22 - 0.04 * Math.sin(t * 1.2 + phase), -0.22, 0);
+      rig.head.rotation.set(-0.04 - 0.02 * Math.sin(t * 1.2 + phase), -0.22, 0);
     } else {
       const breathe = 0.01 * Math.sin(t * 1.8 + phase);
       rig.body.position.y = 0.76 + breathe;

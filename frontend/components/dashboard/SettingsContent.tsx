@@ -822,9 +822,6 @@ export function SettingsContent() {
             ))}
           </div>
         </div>
-        <span className="panel-caption">
-          Usaha aktif: <strong style={{ color: "var(--ink-primary)" }}>{business?.name}</strong> ({tzShort})
-        </span>
       </div>
 
       <div className="settings-grid">

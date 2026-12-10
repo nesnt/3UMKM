@@ -23,7 +23,6 @@ import "./settings/settings.css";
 type AutonomyMode = Database["public"]["Enums"]["autonomy_mode"];
 type AgentTone = Database["public"]["Enums"]["agent_tone"];
 type WaStatus = Database["public"]["Enums"]["wa_status"];
-type SettingsSectionTab = "all" | "whatsapp" | "agent" | "problems";
 
 interface ProblemOptionItem {
   id: number;
@@ -131,7 +130,6 @@ export function SettingsContent() {
   const businessId = business?.id ?? null;
   const tzShort = TIMEZONE_LABELS[business?.timezone || "Asia/Jakarta"] || "WIB";
 
-  const [activeTab, setActiveTab] = useState<SettingsSectionTab>("all");
   const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -738,10 +736,6 @@ export function SettingsContent() {
     );
   }
 
-  const showWhatsappSection = activeTab === "all" || activeTab === "whatsapp";
-  const showAgentSection = activeTab === "all" || activeTab === "agent";
-  const showProblemsSection = activeTab === "all" || activeTab === "problems";
-
   return (
     <div className="settings-page">
       {loadError ? (
@@ -800,33 +794,8 @@ export function SettingsContent() {
         </div>
       </section>
 
-      {/* Filter Tab Kategori Pengaturan */}
-      <div className="settings-toolbar">
-        <div className="settings-segmented-wrap">
-          <div className="segmented" role="group" aria-label="Filter kategori pengaturan">
-            {[
-              { id: "all", label: "Semua" },
-              { id: "whatsapp", label: "Bot WhatsApp" },
-              { id: "agent", label: "Agen & Jadwal" },
-              { id: "problems", label: "Prioritas UMKM" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className="seg-btn"
-                aria-pressed={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id as SettingsSectionTab)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
       <div className="settings-grid">
         {/* F-39 & F-42: Bot WhatsApp Terpusat */}
-        {showWhatsappSection ? (
           <section className="glass-panel settings-card" aria-labelledby="settings-wa-heading">
             <div className="panel-header">
               <div>
@@ -979,10 +948,8 @@ export function SettingsContent() {
               </div>
             </form>
           </section>
-        ) : null}
 
         {/* F-41: Pengaturan Jadwal Laporan Harian */}
-        {showAgentSection ? (
           <section className="glass-panel settings-card" aria-labelledby="settings-schedule-heading">
             <div className="panel-header">
               <div>
@@ -1112,10 +1079,8 @@ export function SettingsContent() {
               </div>
             </form>
           </section>
-        ) : null}
 
         {/* F-40: Pengaturan Cara Kerja & Gaya Agen */}
-        {showAgentSection ? (
           <section className="glass-panel settings-card settings-card-full" aria-labelledby="settings-agent-heading">
             <div className="panel-header">
               <div>
@@ -1251,10 +1216,8 @@ export function SettingsContent() {
               </div>
             </form>
           </section>
-        ) : null}
 
         {/* F-43: Edit Prioritas Masalah UMKM */}
-        {showProblemsSection ? (
           <section
             className="glass-panel settings-card settings-card-full"
             aria-labelledby="settings-problems-heading"
@@ -1333,7 +1296,6 @@ export function SettingsContent() {
               </div>
             </form>
           </section>
-        ) : null}
       </div>
 
       {/* Konfirmasi Putuskan Koneksi WhatsApp */}

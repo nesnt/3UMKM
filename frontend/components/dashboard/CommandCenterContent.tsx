@@ -90,6 +90,32 @@ function ChatMarkdown({ content }: { content: string }) {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let listItems: { ordered: boolean; text: string }[] = [];
+  let quoteLines: string[] = [];
+
+  const flushQuote = (keyPrefix: number) => {
+    if (quoteLines.length === 0) return;
+    const collected = quoteLines;
+    quoteLines = [];
+    const paragraphs: string[][] = [[]];
+    for (const line of collected) {
+      const current = paragraphs[paragraphs.length - 1]!;
+      if (line.trim()) {
+        current.push(line);
+      } else if (current.length > 0) {
+        paragraphs.push([]);
+      }
+    }
+    const filled = paragraphs.filter((p) => p.length > 0);
+    blocks.push(
+      <blockquote key={`quote-${keyPrefix}`} className="cc-md-quote">
+        {filled.map((p, i) => (
+          <p key={i} className="cc-md-quote-p">
+            {renderInlineMarkdown(p.join("\n"))}
+          </p>
+        ))}
+      </blockquote>
+    );
+  };
 
   const flushList = (keyPrefix: number) => {
     if (listItems.length === 0) return;
@@ -115,12 +141,29 @@ function ChatMarkdown({ content }: { content: string }) {
     }
   };
 
+  let pendingQuoteBreak = false;
+
   lines.forEach((rawLine, idx) => {
     const trimmed = rawLine.trim();
     if (!trimmed) {
       flushList(idx);
+      if (quoteLines.length > 0) pendingQuoteBreak = true;
       return;
     }
+
+    const quoteMatch = trimmed.match(/^>\s?(.*)$/);
+    if (quoteMatch) {
+      flushList(idx);
+      if (pendingQuoteBreak) {
+        quoteLines.push("");
+        pendingQuoteBreak = false;
+      }
+      quoteLines.push(quoteMatch[1] ?? "");
+      return;
+    }
+
+    flushQuote(idx);
+    pendingQuoteBreak = false;
 
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       flushList(idx);
@@ -166,6 +209,7 @@ function ChatMarkdown({ content }: { content: string }) {
   });
 
   flushList(lines.length);
+  flushQuote(lines.length);
 
   return <div className="cc-reply-text">{blocks}</div>;
 }

@@ -246,6 +246,23 @@
   line-height: 1.6;
 }
 
+.cc-md-quote {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid #4f6b9c;
+  border-radius: 0 8px 8px 0;
+  background-color: #121622;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cc-md-quote-p {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
 .cc-md-list {
   margin: 0;
   padding-left: 1.25rem;

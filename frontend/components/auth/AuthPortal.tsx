@@ -72,6 +72,19 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
     }, 3200);
   }, []);
 
+  const clearToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  }, []);
+
+  const handleSetupStepChange = useCallback(
+    (step: number) => {
+      setHasSkipBar(step === 5);
+      clearToast();
+    },
+    [clearToast]
+  );
+
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
 
@@ -425,7 +438,7 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
             onCompleteToDashboard={handleSetupComplete}
             onNotify={showToast}
             scrollContainerRef={setupStageRef}
-            onStepChange={(step) => setHasSkipBar(step === 5)}
+            onStepChange={handleSetupStepChange}
           />
         </div>
       )}

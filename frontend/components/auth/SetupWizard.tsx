@@ -283,7 +283,13 @@ export function SetupWizard({
 
     const initialScope = getInitialScope();
     draftScopeRef.current = initialScope;
-    const instantDraft = !isEditMode ? readLocalDraft(initialScope) : null;
+    const initialLocalDraft = readLocalDraft(initialScope);
+    // In edit mode only the step is restored locally; all fields come from DB.
+    const instantDraft = isEditMode
+      ? initialLocalDraft
+        ? { step: initialLocalDraft.step }
+        : null
+      : initialLocalDraft;
     if (instantDraft) {
       Promise.resolve(instantDraft).then((draftVal) => {
         if (!cancelled) applyDraft(draftVal);
@@ -306,11 +312,18 @@ export function SetupWizard({
         // Ignore storage errors
       }
 
-      const userLocalDraft = !isEditMode && userId ? readLocalDraft(userId) : null;
+      const scopedLocalDraft = readLocalDraft(scope);
+      const userLocalDraft = !isEditMode ? scopedLocalDraft : null;
       const guestDraft = !isEditMode ? readLocalDraft("guest") : null;
-      const chosenDraft = isEditMode
+      const baseDraft = isEditMode
         ? dbDraft
         : userLocalDraft || dbDraft || guestDraft;
+      // Keep the step the user was on after a refresh in edit mode.
+      const savedStep = isEditMode ? scopedLocalDraft?.step : undefined;
+      const chosenDraft =
+        baseDraft && typeof savedStep === "number"
+          ? { ...baseDraft, step: savedStep }
+          : baseDraft;
       if (chosenDraft) {
         applyDraft(chosenDraft);
       } else if (initialScope !== scope) {

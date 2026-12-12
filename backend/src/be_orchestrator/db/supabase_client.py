@@ -175,12 +175,19 @@ class BusinessRepository:
     # Business, Preferences & Catalog Agents
     # ------------------------------------------------------------------
     def list_businesses(self) -> list[dict[str, Any]]:
-        res = (
-            self.db.table("businesses")
-            .select("id, name, description, city, timezone, agent_preferences(autonomy_mode, tone)")
-            .order("created_at")
-            .execute()
+        q = self.db.table("businesses").select(
+            "id, name, description, city, timezone, agent_preferences(autonomy_mode, tone)"
         )
+        if self.authenticated_user_id:
+            q = q.eq("owner_id", self.authenticated_user_id)
+        else:
+            settings = get_settings()
+            if not (
+                settings.allow_unauthenticated_dev
+                and settings.app_env.strip().lower() != "production"
+            ):
+                return []
+        res = q.order("created_at").execute()
         return res.data or []
 
     def get_business_context(self, business_id: str) -> dict[str, Any]:

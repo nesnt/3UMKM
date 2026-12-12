@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import base64
 from datetime import datetime, timedelta, timezone
+import hmac
 from pathlib import Path
 import re
 from typing import Any, Literal
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
@@ -39,6 +41,7 @@ from be_orchestrator.schemas import (
     WhatsAppTestRequest,
 )
 from be_orchestrator.services.daily_report import generate_and_archive_daily_report
+from be_orchestrator.validators import MAX_OUTBOUND_DOWNLOAD_BYTES, validate_safe_outbound_url
 from be_orchestrator.ws.event_bus import event_bus
 
 router = APIRouter(prefix="/api/v1", tags=["Orchestrator & Agents"])
@@ -283,9 +286,12 @@ async def download_archive_item(
         import httpx
 
         try:
-            async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-                resp = await client.get(body)
-            if resp.status_code == 200:
+            supa_host = (urlparse(get_settings().supabase_url).hostname or "").strip().lower()
+            allowed_hosts = {supa_host} if supa_host else None
+            safe_url = validate_safe_outbound_url(body, allowed_hosts=allowed_hosts)
+            async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
+                resp = await client.get(safe_url)
+            if resp.status_code == 200 and len(resp.content) <= MAX_OUTBOUND_DOWNLOAD_BYTES:
                 ct = resp.headers.get("content-type", "image/png").split(";")[0].strip()
                 ext = ".jpg" if "jpeg" in ct else ".png"
                 return Response(
@@ -512,8 +518,17 @@ async def decide_task(
     "/events/{business_id}/recent",
     summary="Riwayat event 3D terakhir di memori server",
 )
-async def get_recent_3d_events(business_id: str) -> dict[str, Any]:
-    events = event_bus.get_recent_events(business_id)
+async def get_recent_3d_events(
+    business_id: str,
+    repo: BusinessRepository = Depends(get_repo),
+) -> dict[str, Any]:
+    try:
+        resolved_id = await asyncio.to_thread(repo.resolve_business_id, business_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if repo.authenticated_user_id and resolved_id != business_id:
+        raise HTTPException(status_code=403, detail="Anda tidak memiliki akses ke event bisnis lain.")
+    events = event_bus.get_recent_events(resolved_id)
     return {"count": len(events), "events": events}
 
 
@@ -547,7 +562,13 @@ async def simulate_3d_choreography(
     business_id: str,
     repo: BusinessRepository = Depends(get_repo),
 ) -> dict[str, Any]:
-    ctx = await asyncio.to_thread(repo.get_business_context, business_id)
+    try:
+        resolved_id = await asyncio.to_thread(repo.resolve_business_id, business_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if repo.authenticated_user_id and resolved_id != business_id:
+        raise HTTPException(status_code=403, detail="Anda tidak memiliki akses ke simulasi bisnis lain.")
+    ctx = await asyncio.to_thread(repo.get_business_context, resolved_id)
     active = {a["code"]: a for a in ctx["active_agents"]}
     run_id = f"sim_{uuid4().hex[:8]}"
 
@@ -568,7 +589,7 @@ async def simulate_3d_choreography(
             await event_bus.emit(
                 Event3D(
                     run_id=run_id,
-                    business_id=business_id,
+                    business_id=resolved_id,
                     type="agent.handoff",
                     agent_code=prev_code,
                     room_node=active[prev_code]["room_node"],
@@ -581,7 +602,7 @@ async def simulate_3d_choreography(
         await event_bus.emit(
             Event3D(
                 run_id=run_id,
-                business_id=business_id,
+                business_id=resolved_id,
                 type="agent.state_changed",
                 agent_code=code,
                 agent_id=meta["id"],
@@ -594,14 +615,14 @@ async def simulate_3d_choreography(
         emitted += 1
         await asyncio.sleep(0.6)
         await asyncio.to_thread(
-            repo.update_agent_live_status, business_id, meta["id"], "idle", "Siap menerima tugas", None
+            repo.update_agent_live_status, resolved_id, meta["id"], "idle", "Siap menerima tugas", None
         )
         prev_code = code
 
     await event_bus.emit(
         Event3D(
             run_id=run_id,
-            business_id=business_id,
+            business_id=resolved_id,
             type="run.completed",
             state="idle",
             message="Simulasi koreografi 3D selesai.",
@@ -871,10 +892,34 @@ async def whatsapp_webhook_verify(
 ) -> PlainTextResponse:
     settings = get_settings()
     expected = (settings.wa_webhook_secret or "").strip()
-    if hub_mode == "subscribe" and hub_challenge is not None:
-        if not expected or hub_verify_token == expected:
-            return PlainTextResponse(content=hub_challenge)
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="WA_WEBHOOK_SECRET belum dikonfigurasi di server.",
+        )
+    if (
+        hub_mode == "subscribe"
+        and hub_challenge is not None
+        and hmac.compare_digest((hub_verify_token or "").strip(), expected)
+    ):
+        return PlainTextResponse(content=hub_challenge)
     raise HTTPException(status_code=403, detail="Webhook verification failed.")
+
+
+def _verify_whatsapp_webhook_secret(
+    x_webhook_secret: str | None = Header(default=None),
+    secret: str | None = Query(default=None),
+) -> None:
+    settings = get_settings()
+    expected_secret = (settings.wa_webhook_secret or "").strip()
+    if not expected_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="WA_WEBHOOK_SECRET belum dikonfigurasi di server.",
+        )
+    provided = (x_webhook_secret or secret or "").strip()
+    if not provided or not hmac.compare_digest(provided, expected_secret):
+        raise HTTPException(status_code=401, detail="Invalid WhatsApp webhook secret.")
 
 
 @router.post(
@@ -884,17 +929,10 @@ async def whatsapp_webhook_verify(
 async def whatsapp_webhook(
     request: Request,
     background_tasks: BackgroundTasks,
-    x_webhook_secret: str | None = Header(default=None),
-    secret: str | None = Query(default=None),
+    _: None = Depends(_verify_whatsapp_webhook_secret),
     repo: BusinessRepository = Depends(get_service_repo),
 ) -> dict[str, Any]:
     settings = get_settings()
-    expected_secret = (settings.wa_webhook_secret or "").strip()
-    if expected_secret:
-        provided = (x_webhook_secret or secret or "").strip()
-        if provided != expected_secret:
-            raise HTTPException(status_code=401, detail="Invalid WhatsApp webhook secret.")
-
     payload = await request.json()
     incoming = parse_incoming_webhook(settings.wa_provider, payload)
     if incoming.is_from_me or incoming.is_group or not incoming.sender_phone:

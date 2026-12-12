@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import ipaddress
+import socket
 from typing import Any
+from urllib.parse import urlparse
 
 # Keuangan limits (matching frontend TransactionDialog.tsx)
 MIN_TXN_AMOUNT = 1_000
@@ -258,3 +261,46 @@ def format_validation_warning(errors: list[str], context: str = "input") -> str:
         f"{bullets}\n\n"
         "Mohon lengkapi atau perbaiki data di atas lalu kirim ulang perintahnya ya."
     )
+
+
+MAX_OUTBOUND_DOWNLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def validate_safe_outbound_url(
+    raw_url: str,
+    *,
+    allowed_hosts: set[str] | None = None,
+) -> str:
+    """Validate an outbound URL against SSRF (HTTPS only, public routable IPs only)."""
+    url = (raw_url or "").strip()
+    parsed = urlparse(url)
+    if parsed.scheme != "https":
+        raise ValueError("URL eksternal harus menggunakan HTTPS.")
+    if parsed.username or parsed.password:
+        raise ValueError("URL eksternal tidak boleh mengandung kredensial.")
+
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname:
+        raise ValueError("Hostname URL eksternal tidak valid.")
+    if hostname in {"localhost", "0.0.0.0"} or hostname.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("Akses ke host internal tidak diizinkan.")
+
+    if allowed_hosts is not None and hostname not in {h.lower().rstrip(".") for h in allowed_hosts}:
+        raise ValueError("Host URL eksternal tidak termasuk dalam daftar yang diizinkan.")
+
+    port = parsed.port or 443
+    try:
+        addrinfos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError("Hostname URL eksternal tidak dapat diresolusi.") from exc
+
+    if not addrinfos:
+        raise ValueError("Hostname URL eksternal tidak memiliki alamat IP.")
+
+    for _, _, _, _, sockaddr in addrinfos:
+        ip_str = sockaddr[0]
+        ip_obj = ipaddress.ip_address(ip_str)
+        if not ip_obj.is_global:
+            raise ValueError("Akses ke alamat IP non-publik tidak diizinkan.")
+
+    return url

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi.testclient import TestClient
 
 from be_orchestrator.agents.llm import generate_poster_asset
-from be_orchestrator.api.deps import get_repo
+from be_orchestrator.api.deps import get_repo, get_ws_repo
 from be_orchestrator.main import app
 from be_orchestrator.schemas import (
     ExecutionPlan,
@@ -59,6 +59,8 @@ class FakeBusinessRepo:
         ]
 
     def resolve_business_id(self, requested_business_id: str | None = None) -> str:
+        if self.authenticated_user_id:
+            return self.business_id
         return requested_business_id or self.business_id
 
     def get_business_context(self, business_id: str) -> dict[str, Any]:
@@ -409,6 +411,7 @@ def test_poster_svg_fallback(tmp_path: Path) -> None:
 def test_langgraph_multi_agent_and_hitl_approval_and_ws() -> None:
     fake_repo = FakeBusinessRepo()
     app.dependency_overrides[get_repo] = lambda: fake_repo
+    app.dependency_overrides[get_ws_repo] = lambda: fake_repo
 
     fake_plan = ExecutionPlan(
         goal_summary="Catat penjualan kopi dan periksa stok gudang",
@@ -791,39 +794,51 @@ def test_whatsapp_connect_test_disconnect_and_webhook_flow() -> None:
     app.dependency_overrides[get_service_repo] = lambda: fake_repo
     client = TestClient(app)
 
-    res_verify = client.get(
-        "/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=challenge_xyz"
-    )
-    assert res_verify.status_code == 200
-    assert res_verify.text == "challenge_xyz"
+    fake_settings = MagicMock()
+    fake_settings.wa_webhook_secret = "test_secret_123"
+    fake_settings.wa_provider = "fonnte"
+    fake_settings.wa_api_token = ""
+    fake_settings.wa_api_base_url = "https://api.fonnte.com"
+    fake_settings.wa_meta_phone_number_id = ""
+    fake_settings.wa_meta_access_token = ""
+    fake_settings.wa_gateway_url = ""
+    fake_settings.wa_gateway_api_key = ""
 
-    res_conn = client.post(
-        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/connect",
-        json={"phone_number": "081234567890"},
-    )
-    assert res_conn.status_code == 200
-    body_conn = res_conn.json()
-    assert body_conn["connection"]["phone_number"] == "6281234567890"
-    assert body_conn["connection"]["status"] == "connected"
+    with patch("be_orchestrator.api.routes.get_settings", return_value=fake_settings):
+        res_verify = client.get(
+            "/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=challenge_xyz&hub.verify_token=test_secret_123"
+        )
+        assert res_verify.status_code == 200
+        assert res_verify.text == "challenge_xyz"
 
-    res_test = client.post(
-        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/test",
-        json={"message": "Tes WA"},
-    )
-    assert res_test.status_code == 200
+        res_conn = client.post(
+            f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/connect",
+            json={"phone_number": "081234567890"},
+        )
+        assert res_conn.status_code == 200
+        body_conn = res_conn.json()
+        assert body_conn["connection"]["phone_number"] == "6281234567890"
+        assert body_conn["connection"]["status"] == "connected"
 
-    res_wh_ignore = client.post(
-        "/api/v1/webhooks/whatsapp",
-        json={"sender": "6281234567890", "message": "self", "fromMe": True},
-    )
-    assert res_wh_ignore.status_code == 200
-    assert res_wh_ignore.json()["status"] == "ignored"
+        res_test = client.post(
+            f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/test",
+            json={"message": "Tes WA"},
+        )
+        assert res_test.status_code == 200
 
-    res_disc = client.delete(
-        f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/disconnect"
-    )
-    assert res_disc.status_code == 200
-    assert res_disc.json()["connection"]["status"] == "disconnected"
+        res_wh_ignore = client.post(
+            "/api/v1/webhooks/whatsapp",
+            headers={"X-Webhook-Secret": "test_secret_123"},
+            json={"sender": "6281234567890", "message": "self", "fromMe": True},
+        )
+        assert res_wh_ignore.status_code == 200
+        assert res_wh_ignore.json()["status"] == "ignored"
+
+        res_disc = client.delete(
+            f"/api/v1/businesses/{fake_repo.business_id}/whatsapp/disconnect"
+        )
+        assert res_disc.status_code == 200
+        assert res_disc.json()["connection"]["status"] == "disconnected"
 
     app.dependency_overrides.clear()
 
@@ -1311,3 +1326,123 @@ def test_empty_or_none_synthesizer_reply_returns_safe_fallback() -> None:
         assert "Stok Kopi Susu 48 botol." in body["final_reply"]
 
     app.dependency_overrides.clear()
+
+
+def test_security_audit_controls_fsec_01_to_06() -> None:
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
+    from be_orchestrator.config import Settings
+    from be_orchestrator.db.supabase_client import BusinessRepository
+    from be_orchestrator.validators import validate_safe_outbound_url
+
+    # F-SEC-06 & F-SEC-01: safe defaults (no wildcard CORS, no unauthenticated dev fallback)
+    default_settings = Settings(_env_file=None)
+    assert default_settings.cors_origin_list != ["*"]
+    assert default_settings.allow_unauthenticated_dev is False
+
+    app.dependency_overrides.clear()
+    client = TestClient(app)
+
+    # F-SEC-01 & F-SEC-02: fail-closed auth even when APP_ENV=development
+    dev_settings = Settings(_env_file=None, app_env="development", allow_unauthenticated_dev=False)
+    with patch("be_orchestrator.api.deps.get_settings", return_value=dev_settings):
+        res_biz = client.get("/api/v1/businesses")
+        assert res_biz.status_code == 401
+
+        res_recent = client.get("/api/v1/events/11111111-1111-1111-1111-111111111111/recent")
+        assert res_recent.status_code == 401
+
+        # Unauthenticated WS rejected
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/ws/3d-events/11111111-1111-1111-1111-111111111111"):
+                pass
+
+        # Wildcard /ws/3d-events no longer exists
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/ws/3d-events"):
+                pass
+
+    # F-SEC-02 & F-SEC-05: cross-tenant access to events, WS, and simulate-3d returns 403 / 4403
+    fake_repo = FakeBusinessRepo()
+    fake_repo.authenticated_user_id = "owner-aaa"
+    other_business_id = "99999999-9999-9999-9999-999999999999"
+    try:
+        app.dependency_overrides[get_repo] = lambda: fake_repo
+        app.dependency_overrides[get_ws_repo] = lambda: fake_repo
+
+        res_cross_recent = client.get(f"/api/v1/events/{other_business_id}/recent")
+        assert res_cross_recent.status_code == 403
+
+        res_cross_sim = client.post(
+            f"/api/v1/businesses/{other_business_id}/demo/simulate-3d",
+            json={"delay_seconds": 0.1},
+        )
+        assert res_cross_sim.status_code == 403
+
+        with pytest.raises(WebSocketDisconnect) as exc_info:
+            with client.websocket_connect(f"/ws/3d-events/{other_business_id}") as ws:
+                ws.receive_text()
+        assert exc_info.value.code == 4403
+    finally:
+        app.dependency_overrides.clear()
+
+    # F-SEC-03: BusinessRepository.list_businesses filters by owner_id when authenticated
+    mock_db = MagicMock()
+    mock_table = mock_db.table.return_value
+    mock_select = mock_table.select.return_value
+    mock_eq = mock_select.eq.return_value
+    mock_order = mock_eq.order.return_value
+    mock_order.execute.return_value.data = [{"id": fake_repo.business_id, "name": "Toko A"}]
+
+    scoped_repo = BusinessRepository(mock_db, authenticated_user_id="owner-123")
+    rows = scoped_repo.list_businesses()
+    assert len(rows) == 1
+    mock_select.eq.assert_called_once_with("owner_id", "owner-123")
+
+    # Unauthenticated repo returns empty list unless allow_unauthenticated_dev=True
+    with patch("be_orchestrator.db.supabase_client.get_settings", return_value=dev_settings):
+        anon_repo = BusinessRepository(mock_db, authenticated_user_id=None)
+        assert anon_repo.list_businesses() == []
+
+    # F-SEC-04: WhatsApp webhook fail-closed when secret is empty and rejects wrong secrets
+    empty_secret_settings = MagicMock(wa_webhook_secret="")
+    with patch("be_orchestrator.api.routes.get_settings", return_value=empty_secret_settings):
+        assert (
+            client.get("/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=abc").status_code
+            == 503
+        )
+        assert (
+            client.post("/api/v1/webhooks/whatsapp", json={"sender": "6281", "message": "hi"}).status_code
+            == 503
+        )
+
+    configured_secret_settings = MagicMock(wa_webhook_secret="super-secret-token")
+    with patch("be_orchestrator.api.routes.get_settings", return_value=configured_secret_settings):
+        assert (
+            client.get(
+                "/api/v1/webhooks/whatsapp?hub.mode=subscribe&hub.challenge=abc&hub.verify_token=wrong"
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/api/v1/webhooks/whatsapp",
+                headers={"X-Webhook-Secret": "wrong"},
+                json={"sender": "6281", "message": "hi"},
+            ).status_code
+            == 401
+        )
+
+    # F-SEC-04: SSRF URL guard rejects non-HTTPS, localhost, loopback, link-local metadata, private IPs
+    for blocked_url in [
+        "http://example.com/file.png",
+        "https://localhost/secret",
+        "https://127.0.0.1/admin",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://10.0.0.1/internal",
+        "https://192.168.1.1/router",
+        "https://user:pass@example.com/a.png",
+    ]:
+        with pytest.raises(ValueError):
+            validate_safe_outbound_url(blocked_url)

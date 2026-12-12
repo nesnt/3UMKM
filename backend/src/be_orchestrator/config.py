@@ -48,9 +48,10 @@ class Settings(BaseSettings):
 
     # Server
     app_env: str = "development"
+    allow_unauthenticated_dev: bool = False
     host: str = "0.0.0.0"
     port: int = 8000
-    cors_origins: str = "*"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # Centralized Platform WhatsApp Admin Bot
     wa_provider: str = "fonnte"

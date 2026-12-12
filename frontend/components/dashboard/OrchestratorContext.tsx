@@ -15,6 +15,7 @@ import {
   decideOrchestratorTask,
   fetchBusinessOrchestratorContext,
   getAgentDisplayName,
+  getOrchestratorAccessToken,
   getOrchestratorWsUrl,
   ORCHESTRATOR_BASE_URL,
   resetOrchestratorAgentsIdle,
@@ -1175,10 +1176,21 @@ export function OrchestratorProvider({
     let attempt = 0;
     let hasConnectedOnce = false;
 
-    const connect = () => {
+    const connect = async () => {
       if (disposed) return;
+      const accessToken = await getOrchestratorAccessToken();
+      if (disposed) return;
+      if (!accessToken) {
+        setWsConnected(false);
+        attempt += 1;
+        const delayMs = Math.min(10000, 2200 * attempt);
+        retryTimer = setTimeout(() => {
+          void connect();
+        }, delayMs);
+        return;
+      }
       try {
-        ws = new WebSocket(getOrchestratorWsUrl(businessId));
+        ws = new WebSocket(getOrchestratorWsUrl(businessId, accessToken));
       } catch {
         setWsConnected(false);
         return;
@@ -1218,11 +1230,13 @@ export function OrchestratorProvider({
         setWsConnected(false);
         attempt += 1;
         const delayMs = Math.min(10000, 2200 * attempt);
-        retryTimer = setTimeout(connect, delayMs);
+        retryTimer = setTimeout(() => {
+          void connect();
+        }, delayMs);
       };
     };
 
-    connect();
+    void connect();
 
     return () => {
       disposed = true;

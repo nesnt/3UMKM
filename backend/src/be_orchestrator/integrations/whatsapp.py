@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from be_orchestrator.config import get_settings
+from be_orchestrator.validators import MAX_OUTBOUND_DOWNLOAD_BYTES, validate_safe_outbound_url
 
 
 @dataclass
@@ -261,21 +262,27 @@ async def download_media_as_base64(media_url: str) -> tuple[str, str]:
     settings = get_settings()
     token = (settings.wa_api_token or "").strip()
 
-    async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=25.0, follow_redirects=False) as client:
         if media_url.startswith("meta_media:") and token:
-            media_id = media_url.split(":", 1)[1]
+            media_id = media_url.split(":", 1)[1].strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", media_id):
+                raise ValueError("Meta media ID tidak valid.")
             base_url = (settings.wa_api_base_url or "https://graph.facebook.com/v21.0").rstrip("/")
+            safe_meta_url = validate_safe_outbound_url(f"{base_url}/{media_id}")
             meta_info = await client.get(
-                f"{base_url}/{media_id}",
+                safe_meta_url,
                 headers={"Authorization": f"Bearer {token}"},
             )
             meta_info.raise_for_status()
-            real_url = meta_info.json().get("url")
+            real_url = validate_safe_outbound_url(str(meta_info.json().get("url") or ""))
             resp = await client.get(real_url, headers={"Authorization": f"Bearer {token}"})
         else:
-            resp = await client.get(media_url)
+            safe_url = validate_safe_outbound_url(media_url)
+            resp = await client.get(safe_url)
 
         resp.raise_for_status()
+        if len(resp.content) > MAX_OUTBOUND_DOWNLOAD_BYTES:
+            raise ValueError("Ukuran media melebihi batas maksimum 10 MB.")
         mime_type = (resp.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
         b64_str = base64.b64encode(resp.content).decode("ascii")
         return b64_str, mime_type

@@ -9,19 +9,16 @@ export const ORCHESTRATOR_BASE_URL = (
   process.env.NEXT_PUBLIC_ORCHESTRATOR_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
-export function getOrchestratorWsUrl(businessId: string): string {
+export function getOrchestratorWsUrl(
+  businessId: string,
+  accessToken?: string | null
+): string {
   const wsBase = ORCHESTRATOR_BASE_URL.replace(/^http/i, "ws");
-  return `${wsBase}/ws/3d-events/${encodeURIComponent(businessId)}`;
+  const base = `${wsBase}/ws/3d-events/${encodeURIComponent(businessId)}`;
+  return accessToken ? `${base}?token=${encodeURIComponent(accessToken)}` : base;
 }
 
-export function resolveOrchestratorAssetUrl(pathOrUrl: string): string {
-  if (!pathOrUrl) return "";
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  const clean = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
-  return `${ORCHESTRATOR_BASE_URL}${clean}`;
-}
-
-async function getAuthHeaders(): Promise<Record<string, string>> {
+export async function getOrchestratorAccessToken(): Promise<string | null> {
   try {
     const supabase = createClient();
     const {
@@ -35,20 +32,28 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     ) {
       const { data: refreshed } = await supabase.auth.refreshSession();
       if (refreshed.session?.access_token) {
-        return {
-          Authorization: `Bearer ${refreshed.session.access_token}`,
-        };
+        return refreshed.session.access_token;
       }
     }
     if (session?.access_token) {
-      return {
-        Authorization: `Bearer ${session.access_token}`,
-      };
+      return session.access_token;
     }
   } catch {
-    // Ignore session lookup failure and proceed without Bearer header
+    // Ignore session lookup failure
   }
-  return {};
+  return null;
+}
+
+export function resolveOrchestratorAssetUrl(pathOrUrl: string): string {
+  if (!pathOrUrl) return "";
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const clean = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  return `${ORCHESTRATOR_BASE_URL}${clean}`;
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const token = await getOrchestratorAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function parseErrorDetail(res: Response): Promise<string> {

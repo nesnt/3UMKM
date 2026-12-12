@@ -8,6 +8,7 @@ import type {
   ProblemOptionRow,
   SetupSubmissionPayload,
   WaProvider,
+  WaStatus,
 } from "./types";
 
 export interface SavedSetupDraft {
@@ -181,6 +182,14 @@ export async function signUpWithEmail(
     );
   }
 
+  // Supabase hides existing accounts on signUp: it returns a fake user with an
+  // empty identities array when the email is already registered.
+  if ((data.user.identities?.length ?? 0) === 0) {
+    throw new Error(
+      "Email ini sudah terdaftar. Silakan masuk atau gunakan email lain."
+    );
+  }
+
   // Ensure profile full_name is synced if session is active
   if (data.session) {
     const { error: profErr } = await supabase
@@ -350,6 +359,7 @@ export async function signInWithDemoAccount(): Promise<AuthActionResult> {
   const res = await fetch("/api/demo-login", {
     method: "POST",
     credentials: "same-origin",
+    headers: { "x-nova-demo-login": "1" },
   });
 
   const body = (await res.json().catch(() => null)) as
@@ -619,6 +629,7 @@ export interface DashboardWelcomeSummaryData {
   reportActive: boolean;
   sendTime: string | null;
   waProvider: WaProvider | null;
+  waStatus: WaStatus | null;
 }
 
 export async function getDashboardWelcomeSummary(
@@ -666,9 +677,9 @@ export async function getDashboardWelcomeSummary(
       .maybeSingle<{ is_active: boolean; send_time: string | null }>(),
     supabase
       .from("whatsapp_connections")
-      .select("provider")
+      .select("provider, status")
       .eq("business_id", business.id)
-      .maybeSingle<{ provider: WaProvider }>(),
+      .maybeSingle<{ provider: WaProvider; status: WaStatus }>(),
   ]);
 
   const matchedTpl =
@@ -701,6 +712,7 @@ export async function getDashboardWelcomeSummary(
     reportActive: Boolean(repSched?.is_active),
     sendTime: repSched?.send_time ? repSched.send_time.slice(0, 5) : null,
     waProvider: waConn?.provider || null,
+    waStatus: waConn?.status || null,
   };
 }
 

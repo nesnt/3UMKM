@@ -360,7 +360,7 @@ export function Navbar() {
                         Masuk
                       </Link>
                       <Link
-                        href="/login"
+                        href="/register"
                         className="nl-btn nl-btn-primary nl-nav-mobile-link"
                         onClick={() => setMobileOpen(false)}
                       >
@@ -474,7 +474,7 @@ export function Navbar() {
                 <Link href="/login" className="nl-nav-login-link">
                   Masuk
                 </Link>
-                <Link href="/login" className="nl-btn nl-btn-primary nl-btn-sm">
+                <Link href="/register" className="nl-btn nl-btn-primary nl-btn-sm">
                   <span>Mulai Gratis</span>
                   <svg
                     className="nl-arrow-right"

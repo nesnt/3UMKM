@@ -2688,6 +2688,185 @@ html:has(.nova-landing) {
   }
 }
 
+/* ============================================================
+   TABLET (761px - 1024px)
+   Desktop layout does not fit here: the navbar overflows and the
+   footer squeezes its brand column to one word per line.
+   ============================================================ */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .nl-navbar-inner.nl-container {
+    gap: 12px;
+    padding: 7px 8px 7px 18px;
+  }
+
+  /* Navbar: inline links become a dropdown card under the bar */
+  .nl-nav-links {
+    position: fixed;
+    top: 82px;
+    left: 24px;
+    right: 24px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 12px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0a0b0e;
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.62);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.2s var(--nl-ease),
+      transform 0.2s var(--nl-ease),
+      visibility 0s linear 0.2s;
+  }
+
+  .nl-nav-links.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      opacity 0.24s var(--nl-ease),
+      transform 0.24s var(--nl-ease),
+      visibility 0s;
+  }
+
+  .nl-nav-links > li {
+    list-style: none;
+  }
+
+  .nl-nav-indicator {
+    display: none;
+  }
+
+  .nl-nav-links .nl-nav-link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #dbe1ee;
+    transition: color 0.16s var(--nl-ease), background-color 0.16s var(--nl-ease);
+  }
+
+  .nl-nav-links .nl-nav-link::after {
+    display: none;
+  }
+
+  .nl-nav-links .nl-nav-link:hover,
+  .nl-nav-links .nl-nav-link.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .nl-nav-links .nl-nav-link-desc {
+    display: none;
+  }
+
+  .nl-nav-mobile-only {
+    display: block;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .nl-nav-mobile-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .nl-nav-mobile-actions .nl-btn {
+    width: 100%;
+    height: 44px;
+    font-size: 0.9rem;
+    justify-content: center;
+  }
+
+  .nl-nav-mobile-actions .nl-btn-ghost-mobile {
+    border-color: var(--nl-border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+  }
+
+  .nl-nav-toggle {
+    display: inline-flex;
+  }
+
+  /* The full name chip does not fit next to the bar at this width */
+  .nl-nav-actions .nl-profile-wrap {
+    display: none;
+  }
+
+  /* Footer: stack brand, links and socials */
+  .nl-footer-top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding-bottom: 20px;
+  }
+
+  .nl-footer-tagline {
+    max-width: 52ch;
+  }
+
+  .nl-footer-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-items: start;
+    width: 100%;
+    gap: 12px 18px;
+  }
+
+  .nl-footer-socials {
+    justify-content: flex-start;
+  }
+
+  /* Steps: center the third card instead of leaving an empty cell */
+  .nl-steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nl-step-item:nth-child(3) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 10px);
+  }
+
+  /* Portrait 3D cards: a wide box makes the figures look tiny */
+  .nl-id-card {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .nl-faq-stage-3d,
+  .nl-cta-stage-3d {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  /* Tighter section spacing: desktop padding leaves big dead gaps */
+  .nl-agents-section,
+  .nl-faq-section {
+    padding-bottom: 56px;
+  }
+
+  .nl-cta-section {
+    padding: 32px 0 56px;
+  }
+}
+
 @media (max-width: 760px) {
   .nova-landing {
     overflow-x: clip;

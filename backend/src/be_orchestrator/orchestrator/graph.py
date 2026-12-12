@@ -110,7 +110,8 @@ async def manager_planner_node(
         for code, meta in active_agents.items()
     )
 
-    tone = state["preferences"].get("tone", "friendly")
+    tone = (state.get("preferences") or {}).get("tone", "friendly")
+    work_note = state.get("work_hours_note", "")
     planner_llm = get_structured_chat_model(ExecutionPlan, temperature=0.1)
     system_prompt = (
         "Kamu adalah **Manager Orchestrator** untuk ekosistem kerja AI Agent UMKM.\n"
@@ -159,8 +160,9 @@ async def manager_planner_node(
     if biz.get("description"):
         biz_details.append(f"Deskripsi Usaha: {biz['description']}")
     biz_block = "\n".join(biz_details)
+    work_line = f"\nInfo Jam Kerja: {work_note}" if work_note else ""
     user_prompt = (
-        f"{biz_block}{problems_line}\n"
+        f"{biz_block}{problems_line}{work_line}\n"
         f"Lampiran Foto Nota: {'ADA (wajib libatkan kasir_agent bila aktif)' if has_image else 'TIDAK ADA'}\n\n"
         f"Riwayat Percakapan Sesi Ini:\n{history_block}\n\n"
         f"Pesan Terbaru User: {state['user_message']}"

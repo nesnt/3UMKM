@@ -95,9 +95,9 @@ export async function POST(request: Request) {
     const tone = rawTone;
     const workStart = payload?.preferences?.work_start || "08:00";
     const workEnd = payload?.preferences?.work_end || "17:00";
-    if (workStart >= workEnd) {
+    if (workStart === workEnd) {
       return NextResponse.json(
-        { error: "Jam selesai harus setelah jam mulai." },
+        { error: "Jam mulai dan jam selesai tidak boleh sama." },
         { status: 400 }
       );
     }

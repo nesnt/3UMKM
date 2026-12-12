@@ -357,8 +357,8 @@ class UpdatePreferencesRequest(BaseModel):
             raise ValueError("Format jam mulai operasional harus HH:MM (contoh 08:00).")
         if we is not None and not _HHMM_RE.match(we):
             raise ValueError("Format jam selesai operasional harus HH:MM (contoh 17:00).")
-        if ws is not None and we is not None and ws >= we:
-            raise ValueError("Jam mulai operasional harus lebih awal dari jam selesai.")
+        if ws is not None and we is not None and ws == we:
+            raise ValueError("Jam mulai dan jam selesai operasional tidak boleh sama.")
         self.work_start = ws
         self.work_end = we
         return self

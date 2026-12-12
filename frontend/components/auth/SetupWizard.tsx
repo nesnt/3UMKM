@@ -116,11 +116,17 @@ const TONE_OPTIONS: { value: AgentTone; title: string; desc: string }[] = [
   { value: "formal", title: "Formal", desc: "Baku dan profesional" },
 ];
 
-const WA_PROVIDERS: { value: WaProvider; title: string; desc: string }[] = [
-  { value: "fonnte", title: "Fonnte", desc: "Lokal, mudah disiapkan" },
-  { value: "meta_cloud", title: "Meta Cloud", desc: "API resmi WhatsApp" },
-  { value: "twilio", title: "Twilio", desc: "Platform komunikasi global" },
-];
+function normalizeWaPhoneDigits(raw: string): string | null {
+  let digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("0")) {
+    digits = `62${digits.slice(1)}`;
+  } else if (digits.startsWith("8")) {
+    digits = `62${digits}`;
+  }
+  if (digits.length < 10 || digits.length > 15) return null;
+  return digits;
+}
 
 const TEMPLATE_META: Record<
   BusinessTypeKind,
@@ -575,25 +581,25 @@ export function SetupWizard({
         onNotify("Pilih satu gaya bicara agen terlebih dahulu.", true);
         return;
       }
-      if (workStart >= workEnd) {
-        onNotify("Jam selesai harus setelah jam mulai.", true);
+      if (workStart === workEnd) {
+        onNotify("Jam mulai dan jam selesai tidak boleh sama.", true);
         return;
       }
     }
 
     if (step === 5) {
-      const digits = waNumber.replace(/\D/g, "");
-      if (digits.length < 10 || digits.length > 15) {
+      const normalizedWa = normalizeWaPhoneDigits(waNumber);
+      if (!normalizedWa) {
         setWaInvalid(true);
         waInputRef.current?.focus();
         onNotify(
-          "Masukkan nomor WhatsApp 10–15 digit yang valid, atau pilih Lewati dulu.",
+          "Masukkan nomor WhatsApp 10–15 digit yang valid (mis. 0812xxx atau 62812xxx), atau pilih Lewati dulu.",
           true
         );
         return;
       }
       setWaInvalid(false);
-      await persistSetup({ provider: waProvider, phone_number: digits });
+      await persistSetup({ provider: waProvider, phone_number: normalizedWa });
       return;
     }
 
@@ -792,12 +798,12 @@ export function SetupWizard({
                 required
                 inputMode="numeric"
                 pattern="[0-9]*"
-                maxLength={15}
+                maxLength={22}
                 className={phoneInvalid ? "invalid" : ""}
                 placeholder="08xxxxxxxxxx"
                 value={phone}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/\D/g, ""));
+                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 15));
                   setPhoneInvalid(false);
                 }}
               />
@@ -978,7 +984,7 @@ export function SetupWizard({
       {step === 4 && (
         <section key="step-4" className={panelClass}>
           <h1>Atur cara kerja agenmu</h1>
-          <p className="sub">Semua bisa diubah kapan saja dari pengaturan.</p>
+          <p className="sub">Semua preferensi ini bisa diubah kapan saja dari Pengaturan.</p>
 
           <div className="sec">Tingkat kemandirian</div>
           <div className="opts c2">
@@ -1101,29 +1107,6 @@ export function SetupWizard({
             nanti di Pengaturan.
           </p>
 
-          <div className="sec">Provider</div>
-          <div className="opts c3">
-            {WA_PROVIDERS.map((p) => (
-              <label
-                key={p.value}
-                className={`opt${waProvider === p.value ? " is-checked" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="prov"
-                  value={p.value}
-                  checked={waProvider === p.value}
-                  onChange={() => setWaProvider(p.value)}
-                />
-                <span>
-                  <b>{p.title}</b>
-                  <span className="d">{p.desc}</span>
-                </span>
-                <CheckIcon />
-              </label>
-            ))}
-          </div>
-
           <div className="field" style={{ marginTop: 18 }}>
             <label className="l" htmlFor="setup-wa-number">
               <span>Nomor WhatsApp pemilik / pribadi</span>
@@ -1134,12 +1117,12 @@ export function SetupWizard({
               type="tel"
               inputMode="numeric"
               pattern="[0-9]*"
-              maxLength={15}
+              maxLength={22}
               className={waInvalid ? "invalid" : ""}
-              placeholder="628xxxxxxxxxx"
+              placeholder="08xxxxxxxxxx atau 628xxxxxxxxxx"
               value={waNumber}
               onChange={(e) => {
-                setWaNumber(e.target.value.replace(/\D/g, ""));
+                setWaNumber(e.target.value.replace(/\D/g, "").slice(0, 15));
                 setWaInvalid(false);
               }}
               onKeyDown={(e) => {
@@ -1149,7 +1132,9 @@ export function SetupWizard({
                 }
               }}
             />
-            <p className="hint">Gunakan format internasional tanpa tanda plus.</p>
+            <p className="hint">
+              Boleh diawali 0, 62, atau +62 — otomatis disesuaikan ke format WhatsApp.
+            </p>
           </div>
         </section>
       )}

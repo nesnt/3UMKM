@@ -583,8 +583,8 @@ export function SettingsContent() {
       setAgentError("Jam mulai dan jam selesai kerja agen wajib diisi.");
       return;
     }
-    if (workStart >= workEnd) {
-      setAgentError("Jam mulai operasional harus lebih awal dari jam selesai.");
+    if (workStart === workEnd) {
+      setAgentError("Jam mulai dan jam selesai operasional tidak boleh sama.");
       return;
     }
 

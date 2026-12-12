@@ -50,14 +50,17 @@ export async function updateSession(request: NextRequest) {
   const isDashboardRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isSetupRoute = pathname === "/setup";
-  const isLoginRoute = pathname === "/login" || pathname === "/auth";
+  const isLoginRoute =
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/auth";
   const isRecoveryRoute =
     isLoginRoute && searchParams.get("recovery") === "1";
 
   // 1. Guard halaman anonim untuk /dashboard/* dan /setup
   if (!isAuthenticated && isDashboardRoute) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/auth";
+    loginUrl.pathname = "/login";
     loginUrl.search = "";
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     return redirectWithCookies(loginUrl, supabaseResponse);
@@ -65,7 +68,7 @@ export async function updateSession(request: NextRequest) {
 
   if (!isAuthenticated && isSetupRoute) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/auth";
+    loginUrl.pathname = "/login";
     loginUrl.search = "";
     return redirectWithCookies(loginUrl, supabaseResponse);
   }

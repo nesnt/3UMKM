@@ -32,12 +32,6 @@ const TONE_LABELS: Record<string, string> = {
   formal: "Formal",
 };
 
-const WA_PROVIDER_LABELS: Record<string, string> = {
-  fonnte: "Fonnte",
-  meta_cloud: "Meta Cloud",
-  twilio: "Twilio",
-};
-
 export function WelcomeSummaryModal() {
   const router = useRouter();
   const { business, profile, authLoading, dismissWelcomeModal, showToast } =
@@ -101,6 +95,7 @@ export function WelcomeSummaryModal() {
             reportActive: false,
             sendTime: null,
             waProvider: null,
+            waStatus: null,
           });
         }
       });
@@ -317,9 +312,11 @@ export function WelcomeSummaryModal() {
               <div className="welcome-kv">
                 WhatsApp
                 <b>
-                  {summary.waProvider
-                    ? `Terhubung (${WA_PROVIDER_LABELS[summary.waProvider] || summary.waProvider})`
-                    : "Belum terhubung"}
+                  {summary.waStatus === "connected"
+                    ? "Terhubung"
+                    : summary.waStatus === "pending"
+                      ? "Menunggu aktivasi"
+                      : "Belum terhubung"}
                 </b>
               </div>
             </div>

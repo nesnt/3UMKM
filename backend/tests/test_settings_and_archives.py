@@ -315,12 +315,20 @@ def test_settings_endpoints_f39_f40_f41_f43() -> None:
     assert res_pref.status_code == 200
     assert res_pref.json()["preferences"]["work_end"] == "21:00"
 
-    # Reject inverted work hours (work_start >= work_end)
-    res_bad_hours = client.patch(
+    # Overnight work hours (work_start > work_end) are allowed; equal hours are rejected
+    res_overnight = client.patch(
         f"/api/v1/businesses/{repo.business_id}/preferences",
         json={"work_start": "18:00", "work_end": "02:00"},
     )
-    assert res_bad_hours.status_code == 422
+    assert res_overnight.status_code == 200
+    assert res_overnight.json()["preferences"]["work_start"] == "18:00"
+    assert res_overnight.json()["preferences"]["work_end"] == "02:00"
+
+    res_same_hours = client.patch(
+        f"/api/v1/businesses/{repo.business_id}/preferences",
+        json={"work_start": "08:00", "work_end": "08:00"},
+    )
+    assert res_same_hours.status_code == 422
 
     # F-39 / F-42: centralized WA bot connect, test, disconnect
     with patch("be_orchestrator.integrations.whatsapp.get_settings") as mock_wa_settings:

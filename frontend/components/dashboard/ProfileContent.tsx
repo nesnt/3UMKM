@@ -501,10 +501,13 @@ export function ProfileContent() {
                     className="text-input"
                     value={formValues.phone}
                     onChange={(e) =>
-                      updateField("phone", e.target.value.replace(/\D/g, ""))
+                      updateField(
+                        "phone",
+                        e.target.value.replace(/\D/g, "").slice(0, 15)
+                      )
                     }
                     placeholder="Mis. 081234567890"
-                    maxLength={15}
+                    maxLength={22}
                     required
                   />
                 </div>

@@ -981,7 +981,7 @@ export function LandingPage() {
               </p>
 
               <div className="nl-hero-ctas">
-                <Link href="/login" className="nl-btn nl-btn-primary">
+                <Link href="/register" className="nl-btn nl-btn-primary">
                   <span>Mulai Gratis</span>
                   <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -1624,7 +1624,7 @@ export function LandingPage() {
                 ))}
               </ul>
 
-              <Link href="/login" className="nl-btn nl-btn-primary">
+              <Link href="/register" className="nl-btn nl-btn-primary">
                 <span>Mulai Sekarang</span>
                 <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -2137,7 +2137,7 @@ export function LandingPage() {
                 Mulai gratis dalam hitungan menit dan siapkan ruang kerja 3D Nova untuk operasional usaha Anda.
               </p>
               <div className="nl-cta-actions">
-                <Link href="/login" className="nl-btn nl-btn-primary">
+                <Link href="/register" className="nl-btn nl-btn-primary">
                   <span>Mulai Gratis Sekarang</span>
                   <svg className="nl-arrow-right" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

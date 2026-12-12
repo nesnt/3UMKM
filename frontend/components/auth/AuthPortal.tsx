@@ -117,13 +117,15 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
 
     const onPopState = () => {
       if (typeof window === "undefined") return;
-      if (window.location.pathname === "/auth") {
+      const path = window.location.pathname;
+      if (path === "/auth" || path === "/login" || path === "/register") {
         setupTimersRef.current.forEach(clearTimeout);
         setupTimersRef.current = [];
         setSetupActive(false);
         setSetupReady(false);
         setShowSetupWizard(false);
         setPause3DScene(false);
+        setRightPanelActive(path === "/register");
       }
     };
     window.addEventListener("popstate", onPopState);
@@ -138,6 +140,17 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
 
   const switchAuthMode = useCallback(
     (toRegister: boolean) => {
+      if (typeof window !== "undefined" && !setupActive) {
+        const targetUrl = `${toRegister ? "/register" : "/login"}${
+          window.location.search
+        }`;
+        if (
+          window.location.pathname + window.location.search !== targetUrl
+        ) {
+          window.history.replaceState(window.history.state, "", targetUrl);
+        }
+      }
+
       if (toRegister === rightPanelActive) return;
 
       const track = formsTrackRef.current;
@@ -170,7 +183,7 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
 
       setRightPanelActive(toRegister);
     },
-    [rightPanelActive]
+    [rightPanelActive, setupActive]
   );
 
   const expandIntoSetup = useCallback(() => {
@@ -402,22 +415,35 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
             <div
               ref={registerBoxRef}
               className="form-container register-container"
+              aria-hidden={!rightPanelActive}
+              inert={!rightPanelActive}
             >
               <RegisterForm
+                isActive={rightPanelActive}
                 onSuccess={handleRegisterSuccess}
                 onSwitchToLogin={() => switchAuthMode(false)}
               />
             </div>
 
-            <div ref={loginBoxRef} className="form-container login-container">
+            <div
+              ref={loginBoxRef}
+              className="form-container login-container"
+              aria-hidden={rightPanelActive}
+              inert={rightPanelActive}
+            >
               <LoginForm
+                isActive={!rightPanelActive}
                 recoveryMode={recoveryMode}
                 onSuccess={handleLoginSuccess}
                 onRecoveryComplete={handleRecoveryComplete}
                 onCancelRecovery={() => {
                   setRecoveryMode(false);
                   if (typeof window !== "undefined") {
-                    window.history.replaceState({}, "", "/auth");
+                    const authPath =
+                      window.location.pathname === "/register"
+                        ? "/register"
+                        : "/login";
+                    window.history.replaceState({}, "", authPath);
                   }
                 }}
                 onSwitchToRegister={() => switchAuthMode(true)}

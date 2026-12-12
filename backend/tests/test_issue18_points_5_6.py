@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from be_orchestrator.api.deps import get_repo, get_service_repo
+from be_orchestrator.api.routes import _verify_whatsapp_webhook_secret
 from be_orchestrator.integrations.whatsapp import normalize_phone_number
 from be_orchestrator.main import app
 from be_orchestrator.schemas import (
@@ -100,6 +101,7 @@ def _registered_repo(autonomy_mode: str = "ask_first") -> FakeBusinessRepo:
 def _wa_client(repo: FakeBusinessRepo) -> TestClient:
     app.dependency_overrides[get_repo] = lambda: repo
     app.dependency_overrides[get_service_repo] = lambda: repo
+    app.dependency_overrides[_verify_whatsapp_webhook_secret] = lambda: None
     return TestClient(app)
 
 

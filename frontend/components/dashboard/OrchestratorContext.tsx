@@ -1637,25 +1637,43 @@ export function OrchestratorProvider({
         setPendingApprovals((prev) => prev.filter((p) => p.task_id !== taskId));
         setPendingTaskTotalCount((prev) => Math.max(0, prev - 1));
         updateMissions((prev) =>
-          prev.map((m) => ({
-            ...m,
-            pendingApprovals: m.pendingApprovals.filter(
+          prev.map((m) => {
+            const hasStep = m.steps.some((s) => s.taskId === taskId);
+            if (!hasStep) return m;
+            const remainingApprovals = m.pendingApprovals.filter(
               (p) => p.task_id !== taskId
-            ),
-            steps: m.steps.map((s) =>
+            );
+            const nextSteps = m.steps.map((s) =>
               s.taskId === taskId
                 ? {
                     ...s,
                     requiresApproval: false,
-                    status: decision === "approve" ? "completed" : "rejected",
+                    status:
+                      decision === "approve"
+                        ? ("completed" as const)
+                        : ("rejected" as const),
                     summary:
                       decision === "reject" && note
                         ? `Ditolak oleh pemilik bisnis: ${note}`
                         : s.summary,
                   }
                 : s
-            ),
-          }))
+            );
+            const decisionLine =
+              decision === "approve"
+                ? "\n\n---\n**Keputusan Pemilik:** Disetujui dan perubahan telah disimpan ke sistem."
+                : `\n\n---\n**Keputusan Pemilik:** Permintaan ditolak${note ? ` (${note})` : ""}.`;
+            const nextFinalReply = m.finalReply.includes("**Keputusan Pemilik:**")
+              ? m.finalReply
+              : `${m.finalReply}${decisionLine}`;
+            return {
+              ...m,
+              status: remainingApprovals.length === 0 ? "completed" : m.status,
+              pendingApprovals: remainingApprovals,
+              steps: nextSteps,
+              finalReply: remainingApprovals.length === 0 ? nextFinalReply : m.finalReply,
+            };
+          })
         );
         await refreshStockCount();
         bumpDataSync();

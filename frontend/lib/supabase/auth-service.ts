@@ -1045,11 +1045,36 @@ export async function updateAccountEmail(
   };
 }
 
+const WEAK_PASSWORD_FRAGMENTS = [
+  "1234",
+  "password",
+  "qwerty",
+  "asdf",
+  "admin123",
+  "111111",
+  "000000",
+];
+
+export function validatePasswordStrength(password: string): string | null {
+  if (password.length < 8) {
+    return "Kata sandi minimal 8 karakter.";
+  }
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    return "Kata sandi harus mengandung huruf besar, huruf kecil, dan angka.";
+  }
+  const lower = password.toLowerCase();
+  if (WEAK_PASSWORD_FRAGMENTS.some((frag) => lower.includes(frag))) {
+    return "Kata sandi terlalu lemah atau mudah ditebak (hindari pola seperti 1234/password).";
+  }
+  return null;
+}
+
 export async function updateAccountPassword(
   newPassword: string
 ): Promise<void> {
-  if (newPassword.length < 6) {
-    throw new Error("Kata sandi baru minimal 6 karakter.");
+  const strengthError = validatePasswordStrength(newPassword);
+  if (strengthError) {
+    throw new Error(strengthError);
   }
 
   const supabase = getSupabaseBrowserClient();

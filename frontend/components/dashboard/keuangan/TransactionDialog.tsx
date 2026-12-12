@@ -126,6 +126,7 @@ export function TransactionDialog({
   const [amount, setAmount] = useState<string>(
     editing ? String(Math.round(Number(editing.amount) || 0)) : ""
   );
+  const [amountManuallyEdited, setAmountManuallyEdited] = useState(false);
   const [description, setDescription] = useState<string>(
     editing?.description ?? ""
   );
@@ -159,6 +160,20 @@ export function TransactionDialog({
     () => categories.filter((c) => c.type === "expense"),
     [categories]
   );
+  const selectedCategory = useMemo(
+    () => categories.find((c) => String(c.id) === categoryId) ?? null,
+    [categories, categoryId]
+  );
+  const isSalesCategory = useMemo(() => {
+    if (type !== "income") return false;
+    if (!selectedCategory) return true;
+    const name = selectedCategory.name.trim().toLowerCase();
+    return (
+      name.includes("penjualan") ||
+      name.includes("jual") ||
+      name.includes("omzet")
+    );
+  }, [type, selectedCategory]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,6 +235,11 @@ export function TransactionDialog({
     }
   };
 
+  const itemsTotal = useMemo(
+    () => items.reduce((sum, it) => sum + it.quantity * it.unit_price, 0),
+    [items]
+  );
+
   const handleAddItem = () => {
     if (products.length === 0) return;
     const first = products[0]!;
@@ -236,7 +256,10 @@ export function TransactionDialog({
       (sum, it) => sum + it.quantity * it.unit_price,
       0
     );
-    if (total > 0) setAmount(String(total));
+    if (total > 0 && (!amountManuallyEdited || !amount || amount === "0")) {
+      setAmount(String(total));
+      setAmountManuallyEdited(false);
+    }
   };
 
   const handleItemChange = (
@@ -257,17 +280,24 @@ export function TransactionDialog({
       (sum, it) => sum + it.quantity * it.unit_price,
       0
     );
-    if (total > 0) setAmount(String(total));
+    if (total > 0 && (!amountManuallyEdited || !amount || amount === "0")) {
+      setAmount(String(total));
+      setAmountManuallyEdited(false);
+    }
   };
 
   const handleRemoveItem = (idx: number) => {
     const nextItems = items.filter((_, i) => i !== idx);
     setItems(nextItems);
-    if (nextItems.length > 0) {
-      const total = nextItems.reduce(
-        (sum, it) => sum + it.quantity * it.unit_price,
-        0
-      );
+    if (nextItems.length === 0) {
+      setAmountManuallyEdited(false);
+      return;
+    }
+    const total = nextItems.reduce(
+      (sum, it) => sum + it.quantity * it.unit_price,
+      0
+    );
+    if (!amountManuallyEdited && total > 0) {
       setAmount(String(total));
     }
   };
@@ -317,7 +347,7 @@ export function TransactionDialog({
         amount: parsedAmount,
         description: cleanDescription,
         transaction_date: transactionDate,
-        items: type === "income" && mode === "create" ? items : [],
+        items: isSalesCategory && mode === "create" ? items : [],
       });
     } catch (err) {
       setFormError(
@@ -611,7 +641,18 @@ export function TransactionDialog({
                     className="select-input"
                     value={categoryId}
                     disabled={saving}
-                    onChange={(e) => setCategoryId(e.target.value)}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setCategoryId(nextId);
+                      const nextCat = categories.find((c) => String(c.id) === nextId);
+                      const nextName = nextCat?.name.trim().toLowerCase() ?? "";
+                      const nextIsSales =
+                        !nextCat ||
+                        nextName.includes("penjualan") ||
+                        nextName.includes("jual") ||
+                        nextName.includes("omzet");
+                      if (!nextIsSales) setItems([]);
+                    }}
                   >
                     <option value="">Tanpa kategori</option>
                     {type === "income" ? (
@@ -661,75 +702,7 @@ export function TransactionDialog({
                 </div>
               </div>
 
-              <div className="field">
-                <label htmlFor="txn-amount">Nominal (Rp)</label>
-                <input
-                  id="txn-amount"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  required
-                  className={`text-input${fieldErrors.amount ? " is-invalid" : ""}`}
-                  aria-invalid={Boolean(fieldErrors.amount)}
-                  placeholder="Contoh: 150000 (tanpa titik/koma)"
-                  value={amount}
-                  disabled={saving}
-                  onKeyDown={blockNonDigitKey}
-                  onChange={(e) => {
-                    const digits = sanitizeDigitsOnly(e.target.value);
-                    if (fieldErrors.amount) {
-                      setFieldErrors((prev) => ({ ...prev, amount: undefined }));
-                    }
-                    if (!digits) {
-                      setAmount("");
-                      return;
-                    }
-                    const num = Number(digits);
-                    setAmount(
-                      num > MAX_TXN_AMOUNT ? String(MAX_TXN_AMOUNT) : digits
-                    );
-                  }}
-                />
-                {fieldErrors.amount ? (
-                  <span className="keu-field-error" role="alert">
-                    {fieldErrors.amount}
-                  </span>
-                ) : (
-                  <span className="keu-field-hint">
-                    Min. Rp 1.000 · Maks. Rp 1M (angka saja)
-                  </span>
-                )}
-              </div>
-
-              <div className="field">
-                <label htmlFor="txn-desc">Deskripsi / Catatan *</label>
-                <textarea
-                  id="txn-desc"
-                  rows={4}
-                  required
-                  className={`text-input keu-textarea${fieldErrors.description ? " is-invalid" : ""}`}
-                  aria-invalid={Boolean(fieldErrors.description)}
-                  placeholder="Wajib diisi — contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
-                  value={description}
-                  disabled={saving}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
-                    if (fieldErrors.description) {
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        description: undefined,
-                      }));
-                    }
-                  }}
-                />
-                {fieldErrors.description && (
-                  <span className="keu-field-error" role="alert">
-                    {fieldErrors.description}
-                  </span>
-                )}
-              </div>
-
-              {type === "income" && mode === "create" && products.length > 0 && (
+              {isSalesCategory && mode === "create" && products.length > 0 && (
                 <div className="keu-items-box">
                   <div className="keu-items-head">
                     <div className="keu-items-head-copy">
@@ -807,6 +780,91 @@ export function TransactionDialog({
                   )}
                 </div>
               )}
+
+              <div className="field">
+                <label htmlFor="txn-amount">Nominal (Rp)</label>
+                <input
+                  id="txn-amount"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  required
+                  className={`text-input${fieldErrors.amount ? " is-invalid" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.amount)}
+                  placeholder="Contoh: 150000 (tanpa titik/koma)"
+                  value={amount}
+                  disabled={saving}
+                  onKeyDown={blockNonDigitKey}
+                  onChange={(e) => {
+                    const digits = sanitizeDigitsOnly(e.target.value);
+                    if (fieldErrors.amount) {
+                      setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+                    }
+                    if (!digits) {
+                      setAmount("");
+                      setAmountManuallyEdited(false);
+                      return;
+                    }
+                    const num = Number(digits);
+                    const capped = Math.min(num, MAX_TXN_AMOUNT);
+                    setAmount(String(capped));
+                    setAmountManuallyEdited(true);
+                  }}
+                />
+                {fieldErrors.amount ? (
+                  <span className="keu-field-error" role="alert">
+                    {fieldErrors.amount}
+                  </span>
+                ) : (
+                  <span className="keu-field-hint">
+                    Min. Rp 1.000 · Maks. Rp 1M (angka saja)
+                  </span>
+                )}
+                {items.length > 0 &&
+                  itemsTotal > 0 &&
+                  amountManuallyEdited &&
+                  Number(amount) !== itemsTotal && (
+                    <button
+                      type="button"
+                      className="filter-pill"
+                      style={{ alignSelf: "flex-start", marginTop: "0.35rem" }}
+                      onClick={() => {
+                        setAmount(String(itemsTotal));
+                        setAmountManuallyEdited(false);
+                      }}
+                    >
+                      Sesuaikan dengan total item ({formatRupiah(itemsTotal)})
+                    </button>
+                  )}
+              </div>
+
+              <div className="field">
+                <label htmlFor="txn-desc">Deskripsi / Catatan *</label>
+                <textarea
+                  id="txn-desc"
+                  rows={4}
+                  required
+                  className={`text-input keu-textarea${fieldErrors.description ? " is-invalid" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.description)}
+                  placeholder="Wajib diisi — contoh: Penjualan kopi susu 10 cup / Beli biji kopi"
+                  value={description}
+                  disabled={saving}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (fieldErrors.description) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        description: undefined,
+                      }));
+                    }
+                  }}
+                />
+                {fieldErrors.description && (
+                  <span className="keu-field-error" role="alert">
+                    {fieldErrors.description}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="keu-drawer-footer">

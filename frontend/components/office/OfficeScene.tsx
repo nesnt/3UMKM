@@ -210,15 +210,20 @@ export default function OfficeScene({
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    let renderer: WebGLRenderer;
-    const touch = window.matchMedia('(pointer: coarse)').matches;
-    try {
-      renderer = new WebGLRenderer({ antialias: !touch || !!manual, alpha: true, powerPreference: manual ? 'high-performance' : 'low-power', preserveDrawingBuffer: !!manual });
-    } catch {
-      onFail?.();
-      window.dispatchEvent(new CustomEvent('nova:3d-ready'));
-      return;
-    }
+    let disposed = false;
+    let initRaf = 0;
+    let cleanupScene: (() => void) | undefined;
+
+    const startScene = (): (() => void) | undefined => {
+      let renderer: WebGLRenderer;
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      try {
+        renderer = new WebGLRenderer({ antialias: !touch || !!manual, alpha: true, powerPreference: manual ? 'high-performance' : 'low-power', preserveDrawingBuffer: !!manual });
+      } catch {
+        onFail?.();
+        window.dispatchEvent(new CustomEvent('nova:3d-ready'));
+        return undefined;
+      }
     renderer.setPixelRatio(
       manual
         ? 1
@@ -1392,28 +1397,47 @@ export default function OfficeScene({
       kick();
     }
 
+      return () => {
+        running = false;
+        if (driveRef) driveRef.current = null;
+        if (raf) cancelAnimationFrame(raf);
+        window.clearInterval(poll);
+        window.clearTimeout(resizeTimer);
+        io.disconnect();
+        ro.disconnect();
+        document.removeEventListener('visibilitychange', onVis);
+        dom.removeEventListener('pointerdown', onPointerDown);
+        dom.removeEventListener('pointermove', onPointerMove);
+        dom.removeEventListener('pointerup', onPointerUp);
+        dom.removeEventListener('pointercancel', onPointerUp);
+        dom.removeEventListener('contextmenu', onContextMenu);
+        dom.removeEventListener('wheel', onWheel);
+        dom.removeEventListener('dblclick', onDblClick);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+        for (const d of disposables) d.dispose();
+        K.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+      };
+    };
+
+    if (manual) {
+      cleanupScene = startScene();
+    } else {
+      // Biarkan overlay loading menggambar 2 frame pertama dulu sebelum WebGL merakit scene 3D
+      initRaf = requestAnimationFrame(() => {
+        if (disposed) return;
+        initRaf = requestAnimationFrame(() => {
+          if (!disposed) cleanupScene = startScene();
+        });
+      });
+    }
+
     return () => {
-      running = false;
-      if (driveRef) driveRef.current = null;
-      if (raf) cancelAnimationFrame(raf);
-      window.clearInterval(poll);
-      window.clearTimeout(resizeTimer);
-      io.disconnect();
-      ro.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
-      dom.removeEventListener('pointerdown', onPointerDown);
-      dom.removeEventListener('pointermove', onPointerMove);
-      dom.removeEventListener('pointerup', onPointerUp);
-      dom.removeEventListener('pointercancel', onPointerUp);
-      dom.removeEventListener('contextmenu', onContextMenu);
-      dom.removeEventListener('wheel', onWheel);
-      dom.removeEventListener('dblclick', onDblClick);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      for (const d of disposables) d.dispose();
-      K.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      disposed = true;
+      if (initRaf) cancelAnimationFrame(initRaf);
+      cleanupScene?.();
     };
     // The scene is built once per set of desks; their state is read live from `live`.
     // eslint-disable-next-line react-hooks/exhaustive-deps

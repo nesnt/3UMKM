@@ -198,6 +198,11 @@ export function NovaIsometricLoader({
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const prevDash = new Array<string>(sEl.length).fill("");
     const prevOp = new Array<string>(sEl.length).fill("");
+    const prevFaceOp = new Array<string>(fEl.length).fill("");
+    const prevCoreR = new Array<string>(nEl.length).fill("");
+    const prevRingR = new Array<string>(nEl.length).fill("");
+    const prevRingOp = new Array<string>(nEl.length).fill("");
+    let prevTipOp = "";
 
     const renderFrame = (u: number, t: number) => {
       const out = ease(seg(u, 0.9, 0.97));
@@ -241,9 +246,13 @@ export function NovaIsometricLoader({
           const p = sEl[tipI].getPointAtLength(tipD * lens[tipI]);
           tip.setAttribute("cx", p.x.toFixed(2));
           tip.setAttribute("cy", p.y.toFixed(2));
-          tip.setAttribute("opacity", "1");
-        } else {
+          if (prevTipOp !== "1") {
+            tip.setAttribute("opacity", "1");
+            prevTipOp = "1";
+          }
+        } else if (prevTipOp !== "0") {
           tip.setAttribute("opacity", "0");
+          prevTipOp = "0";
         }
       }
 
@@ -251,7 +260,11 @@ export function NovaIsometricLoader({
         const f = facesSpec[i];
         if (!f) return;
         const flicker = f[5] ? 0.85 + 0.15 * Math.sin(t * 6) : 1;
-        el.style.opacity = (ease(seg(u, f[3], f[4])) * (1 - out) * f[2] * flicker).toFixed(3);
+        const val = (ease(seg(u, f[3], f[4])) * (1 - out) * f[2] * flicker).toFixed(3);
+        if (prevFaceOp[i] !== val) {
+          el.style.opacity = val;
+          prevFaceOp[i] = val;
+        }
       });
 
       nEl.forEach((g, i) => {
@@ -263,10 +276,24 @@ export function NovaIsometricLoader({
         const pulse = u > 0.8 && !calm ? 0.35 * Math.sin(t * 3 + i) : 0;
         const ringEl = g.children[0] as SVGCircleElement | undefined;
         const coreEl = g.children[1] as SVGCircleElement | undefined;
-        if (coreEl) coreEl.setAttribute("r", (2.3 * c + pulse * c).toFixed(2));
+        if (coreEl) {
+          const cr = (2.3 * c + pulse * c).toFixed(2);
+          if (prevCoreR[i] !== cr) {
+            coreEl.setAttribute("r", cr);
+            prevCoreR[i] = cr;
+          }
+        }
         if (ringEl) {
-          ringEl.setAttribute("r", (2 + 9 * rt).toFixed(2));
-          ringEl.style.opacity = rt > 0 && rt < 1 ? ((1 - rt) * 0.8).toFixed(3) : "0";
+          const rr = (2 + 9 * rt).toFixed(2);
+          const rop = rt > 0 && rt < 1 ? ((1 - rt) * 0.8).toFixed(3) : "0";
+          if (prevRingR[i] !== rr) {
+            ringEl.setAttribute("r", rr);
+            prevRingR[i] = rr;
+          }
+          if (prevRingOp[i] !== rop) {
+            ringEl.style.opacity = rop;
+            prevRingOp[i] = rop;
+          }
         }
       });
     };

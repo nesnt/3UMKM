@@ -4,12 +4,14 @@ import { useState, type FormEvent } from "react";
 import {
   resendSignUpConfirmation,
   signUpWithEmail,
+  validatePasswordStrength,
   type AuthActionResult,
 } from "@/lib/supabase/auth-service";
 import {
   AuthInlineAlert,
   type AuthInlineFeedback,
 } from "./AuthInlineAlert";
+import { PasswordStrength } from "@/components/ui/password-strength";
 
 interface RegisterFormProps {
   onSuccess: (result: AuthActionResult) => void;
@@ -50,9 +52,10 @@ export function RegisterForm({
       setFeedback({ message: "Format email belum benar.", tone: "error" });
       return;
     }
-    if (password.length < 6) {
+    const strengthError = validatePasswordStrength(password);
+    if (strengthError) {
       setFeedback({
-        message: "Kata sandi minimal 6 karakter.",
+        message: strengthError,
         tone: "error",
       });
       return;
@@ -202,9 +205,9 @@ export function RegisterForm({
           type={showPassword ? "text" : "password"}
           name="password"
           aria-label="Kata sandi"
-          placeholder="Kata sandi (min. 6 karakter)"
+          placeholder="Kata sandi (min. 8 karakter, huruf besar/kecil & angka)"
           autoComplete="new-password"
-          minLength={6}
+          minLength={8}
           value={password}
           onChange={(e) => {
             setFeedback(null);
@@ -255,6 +258,12 @@ export function RegisterForm({
         </button>
       </div>
 
+      {password.length > 0 && (
+        <div className="input-group !mt-0.5 !mb-2 text-left">
+          <PasswordStrength value={password} />
+        </div>
+      )}
+
       <div className="input-group">
         <input
           type={showPassword ? "text" : "password"}
@@ -262,7 +271,7 @@ export function RegisterForm({
           aria-label="Ulangi kata sandi"
           placeholder="Ulangi kata sandi"
           autoComplete="new-password"
-          minLength={6}
+          minLength={8}
           value={confirmPassword}
           onChange={(e) => {
             setFeedback(null);
@@ -271,6 +280,23 @@ export function RegisterForm({
           required
         />
       </div>
+
+      {confirmPassword.length > 0 && (
+        <div className="input-group !mt-0 !mb-2 text-left">
+          <p
+            className={`text-[11.5px] sm:text-[12px] font-medium ${
+              confirmPassword === password
+                ? "text-emerald-400"
+                : "text-red-400"
+            }`}
+            aria-live="polite"
+          >
+            {confirmPassword === password
+              ? "Kata sandi cocok."
+              : "Kata sandi belum sama."}
+          </p>
+        </div>
+      )}
 
       <button type="submit" className="btn-primary" disabled={isSubmitting}>
         <span>{isSubmitting ? "Membuat akun..." : "Daftar"}</span>

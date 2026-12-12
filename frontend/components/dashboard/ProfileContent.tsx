@@ -8,8 +8,10 @@ import {
   updateAccountEmail,
   updateAccountPassword,
   updateUserProfileAndBusiness,
+  validatePasswordStrength,
 } from "@/lib/supabase/auth-service";
 import type { BusinessTypeKind } from "@/lib/supabase/types";
+import { PasswordStrength } from "@/components/ui/password-strength";
 import { useDashboard } from "./DashboardContext";
 import "./profile/profile.css";
 
@@ -262,8 +264,9 @@ export function ProfileContent() {
     if (isDemoAccount || savingPassword) return;
 
     setPasswordError(null);
-    if (newPassword.length < 6) {
-      setPasswordError("Kata sandi baru minimal 6 karakter.");
+    const strengthError = validatePasswordStrength(newPassword);
+    if (strengthError) {
+      setPasswordError(strengthError);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -689,7 +692,7 @@ export function ProfileContent() {
                             setPasswordError(null);
                             setNewPassword(e.target.value);
                           }}
-                          placeholder="Minimal 6 karakter"
+                          placeholder="Min. 8 karakter (huruf besar, kecil & angka)"
                           disabled={savingPassword}
                           autoComplete="new-password"
                           autoFocus
@@ -730,6 +733,7 @@ export function ProfileContent() {
                           </svg>
                         </button>
                       </div>
+                      <PasswordStrength value={newPassword} className="mt-2.5" />
                     </div>
 
                     <div className="field">
@@ -786,6 +790,20 @@ export function ProfileContent() {
                           </svg>
                         </button>
                       </div>
+                      {confirmPassword.length > 0 && (
+                        <p
+                          className={`mt-1.5 text-[11.5px] sm:text-[12px] font-medium ${
+                            confirmPassword === newPassword
+                              ? "text-emerald-400"
+                              : "text-red-400"
+                          }`}
+                          aria-live="polite"
+                        >
+                          {confirmPassword === newPassword
+                            ? "Kata sandi cocok."
+                            : "Kata sandi belum sama."}
+                        </p>
+                      )}
                     </div>
 
                     <div className="profile-inline-actions">

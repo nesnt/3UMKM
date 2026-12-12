@@ -56,6 +56,53 @@ function getPreviewSnippet(item: ArchiveItemRecord): string {
   return clean;
 }
 
+function formatArchiveTextForDownload(rawBody: string, title?: string | null): string {
+  const lines = rawBody.split(/\r?\n/);
+  const cleanedLines = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return "";
+
+    const stripInline = (s: string) =>
+      s
+        .replace(/\*\*([\s\S]+?)\*\*/g, "$1")
+        .replace(/\*([^*\n]+)\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1");
+
+    const h1 = trimmed.match(/^#\s+(.*)$/);
+    if (h1) {
+      const heading = stripInline(h1[1] || "").toUpperCase();
+      return `${heading}\n${"=".repeat(Math.min(48, Math.max(8, heading.length)))}`;
+    }
+    const hSub = trimmed.match(/^#{2,6}\s+(.*)$/);
+    if (hSub) {
+      const heading = stripInline(hSub[1] || "");
+      return `\n${heading}\n${"-".repeat(Math.min(40, Math.max(6, heading.length)))}`;
+    }
+    if (trimmed === "---" || trimmed === "***") {
+      return "----------------------------------------";
+    }
+    if (trimmed === ">") return "";
+    if (trimmed.startsWith("> ")) {
+      return `  ${stripInline(trimmed.slice(2))}`;
+    }
+    if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+      return `• ${stripInline(trimmed.slice(2))}`;
+    }
+    return stripInline(line);
+  });
+
+  const bodyClean = cleanedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const cleanTitle = (title || "").trim();
+  if (
+    cleanTitle &&
+    !bodyClean.toLowerCase().startsWith(cleanTitle.toLowerCase())
+  ) {
+    const upper = cleanTitle.toUpperCase();
+    return `${upper}\n${"=".repeat(Math.min(48, Math.max(8, upper.length)))}\n\n${bodyClean}\n`;
+  }
+  return `${bodyClean}\n`;
+}
+
 function renderTypeGlyph(type: ArchiveContentType) {
   if (type === "image") {
     return (
@@ -406,18 +453,13 @@ export function ArsipContent() {
       return;
     }
 
-    const isMarkdown = item.type === "document" || item.type === "report";
-    const ext = isMarkdown ? "md" : "txt";
-    const mime = isMarkdown
-      ? "text/markdown;charset=utf-8"
-      : "text/plain;charset=utf-8";
-    const fullText =
-      isMarkdown && item.title && !contentText.startsWith("#")
-        ? `# ${item.title}\n\n${contentText}\n`
-        : `${contentText}\n`;
+    const fullText = formatArchiveTextForDownload(contentText, item.title);
 
-    triggerBlobDownload(new Blob([fullText], { type: mime }), `${baseName}.${ext}`);
-    showToast(`Berkas .${ext} berhasil diunduh`);
+    triggerBlobDownload(
+      new Blob([fullText], { type: "text/plain;charset=utf-8" }),
+      `${baseName}.txt`
+    );
+    showToast("Berkas .txt berhasil diunduh");
   };
 
   const handleConfirmDelete = async () => {

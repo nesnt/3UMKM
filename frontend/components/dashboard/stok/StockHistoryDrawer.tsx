@@ -58,6 +58,16 @@ export function StockHistoryDrawer({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filter, setFilter] = useState<HistoryFilter>("all");
+  const [dateFilter, setDateFilter] = useState<string>("");
+
+  const { minDateStr, maxDateStr } = useMemo(() => {
+    const now = new Date();
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const minD = new Date(now);
+    minD.setFullYear(minD.getFullYear() - 1);
+    return { minDateStr: fmt(minD), maxDateStr: fmt(now) };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -105,22 +115,32 @@ export function StockHistoryDrawer({
     };
   }, [productId]);
 
+  const dateFilteredRows = useMemo(() => {
+    if (!dateFilter) return rows;
+    return rows.filter((r) => {
+      const d = new Date(r.created_at);
+      if (Number.isNaN(d.getTime())) return false;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return key === dateFilter;
+    });
+  }, [dateFilter, rows]);
+
   const stats = useMemo(() => {
     let totalIn = 0;
     let totalOut = 0;
-    rows.forEach((r) => {
+    dateFilteredRows.forEach((r) => {
       const ch = Number(r.qty_change) || 0;
       if (ch > 0) totalIn += ch;
       else if (ch < 0) totalOut += Math.abs(ch);
     });
     return { totalIn, totalOut };
-  }, [rows]);
+  }, [dateFilteredRows]);
 
   const filteredRows = useMemo(() => {
-    if (filter === "in") return rows.filter((r) => (Number(r.qty_change) || 0) > 0);
-    if (filter === "out") return rows.filter((r) => (Number(r.qty_change) || 0) < 0);
-    return rows;
-  }, [filter, rows]);
+    if (filter === "in") return dateFilteredRows.filter((r) => (Number(r.qty_change) || 0) > 0);
+    if (filter === "out") return dateFilteredRows.filter((r) => (Number(r.qty_change) || 0) < 0);
+    return dateFilteredRows;
+  }, [dateFilteredRows, filter]);
 
   const outOfStock = product ? isProductOutOfStock(product) : false;
   const lowStock = product ? isProductLowStock(product) : false;
@@ -201,6 +221,7 @@ export function StockHistoryDrawer({
             className="stok-history-filters"
             role="group"
             aria-label="Filter riwayat stok"
+            style={{ flexWrap: "wrap", alignItems: "center" }}
           >
             {(
               [
@@ -219,6 +240,40 @@ export function StockHistoryDrawer({
                 {label}
               </button>
             ))}
+            <input
+              type="date"
+              aria-label="Filter tanggal riwayat stok"
+              className="text-input"
+              min={minDateStr}
+              max={maxDateStr}
+              value={dateFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) {
+                  setDateFilter("");
+                  return;
+                }
+                if (v > maxDateStr) setDateFilter(maxDateStr);
+                else if (v < minDateStr) setDateFilter(minDateStr);
+                else setDateFilter(v);
+              }}
+              style={{
+                width: "auto",
+                minHeight: "32px",
+                padding: "0.25rem 0.6rem",
+                fontSize: "0.8rem",
+                marginLeft: "auto",
+              }}
+            />
+            {dateFilter ? (
+              <button
+                type="button"
+                className="filter-pill"
+                onClick={() => setDateFilter("")}
+              >
+                Reset
+              </button>
+            ) : null}
           </div>
 
           {errorMsg && (

@@ -1487,7 +1487,7 @@
     top: auto;
     left: auto;
     width: 100%;
-    height: clamp(155px, 21dvh, 205px);
+    height: clamp(205px, 28dvh, 260px);
     flex-shrink: 0;
     z-index: 1;
     border: 0;

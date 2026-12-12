@@ -63,7 +63,13 @@ async function parseErrorDetail(res: Response): Promise<string> {
   } catch {
     // Ignore JSON parse error
   }
-  return `Permintaan gagal dengan kode HTTP ${res.status}.`;
+  if (res.status === 503 || res.status === 502 || res.status === 504) {
+    return "Layanan asisten AI sedang sibuk atau lambat merespons. Silakan coba lagi sebentar.";
+  }
+  if (res.status >= 500) {
+    return "Maaf, terjadi kendala sementara di sistem kami. Silakan coba lagi.";
+  }
+  return "Permintaan belum dapat diproses. Silakan periksa kembali pesan atau data Anda.";
 }
 
 export async function checkOrchestratorHealth(): Promise<OrchestratorHealth> {

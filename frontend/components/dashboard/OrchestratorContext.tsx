@@ -108,6 +108,46 @@ function getStorageKey(businessId: string): string {
   return `umkm_missions_v1_${businessId}`;
 }
 
+function humanizeSystemError(rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("be_orchestrator")
+  ) {
+    return "Koneksi ke asisten AI sedang terganggu. Silakan periksa internet Anda dan coba lagi sebentar.";
+  }
+  if (
+    lower.includes("timeout") ||
+    lower.includes("timed out") ||
+    lower.includes("aborterror") ||
+    lower.includes("deadline")
+  ) {
+    return "Asisten AI butuh waktu lebih lama dari biasanya. Silakan coba kirim ulang pesan Anda.";
+  }
+  if (
+    lower.includes("429") ||
+    lower.includes("quota") ||
+    lower.includes("resource_exhausted") ||
+    lower.includes("rate limit")
+  ) {
+    return "Asisten AI sedang menerima banyak permintaan. Mohon tunggu sebentar lalu coba lagi.";
+  }
+  if (
+    lower.includes("http 5") ||
+    lower.includes("internal server error") ||
+    lower.includes("unexpected token") ||
+    lower.includes("syntaxerror") ||
+    lower.includes("typeerror") ||
+    lower.includes("traceback") ||
+    lower.includes("exception")
+  ) {
+    return "Maaf, terjadi kendala sementara saat memproses pesan Anda. Silakan coba lagi.";
+  }
+  return rawMessage;
+}
+
 export function OrchestratorProvider({
   children,
 }: {
@@ -1094,17 +1134,20 @@ export function OrchestratorProvider({
             ) {
               return m;
             }
+            const safeErrMsg = evt.message
+              ? humanizeSystemError(evt.message)
+              : m.errorMessage;
             return {
               ...m,
               status: "failed",
-              errorMessage: evt.message || m.errorMessage,
+              errorMessage: safeErrMsg,
               steps: m.steps.map((s) =>
                 s.status === "working" || s.status === "queued"
                   ? {
                       ...s,
                       status: "failed",
                       requiresApproval: false,
-                      summary: evt.message || s.summary,
+                      summary: safeErrMsg || s.summary,
                     }
                   : s
               ),
@@ -1577,11 +1620,8 @@ export function OrchestratorProvider({
         const msg =
           err instanceof Error
             ? err.message
-            : "Tidak dapat terhubung ke server orchestrator.";
-        const friendlyMsg =
-          msg.includes("Failed to fetch") || msg.includes("NetworkError")
-            ? `Tidak dapat menghubungi server be_orchestrator di ${ORCHESTRATOR_BASE_URL}. Pastikan backend sedang berjalan.`
-            : msg;
+            : "Tidak dapat terhubung ke asisten AI saat ini.";
+        const friendlyMsg = humanizeSystemError(msg);
 
         if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
           setBackendOnline(false);

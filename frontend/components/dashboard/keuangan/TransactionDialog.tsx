@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import {
   formatRupiah,
   formatShortDate,
@@ -359,6 +360,11 @@ export function TransactionDialog({
   const numericAmount = Number(amount) || 0;
   const isView = mode === "view" && Boolean(editing);
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(
+    onClose,
+    !saving
+  );
+
   return (
     <div
       className={`drawer-backdrop${open ? " is-open" : ""}`}
@@ -366,9 +372,8 @@ export function TransactionDialog({
       aria-modal="true"
       aria-labelledby="txn-dialog-title"
       hidden={!open}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <aside className="drawer-panel keu-drawer-panel">
         <div className="drawer-header">

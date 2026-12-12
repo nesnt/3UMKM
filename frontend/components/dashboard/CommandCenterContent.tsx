@@ -232,6 +232,9 @@ export function CommandCenterContent() {
     activeSessionId,
     selectChatSession,
     submitCommand,
+    pendingBlockedCommand,
+    activateAgentsAndResume,
+    dismissPendingBlockedCommand,
     decideApproval,
     openClarificationModal,
     resetAgentsToIdle,
@@ -667,7 +670,24 @@ export function CommandCenterContent() {
                             );
                           })()}
                           {turn.errorMessage === "NO_ACTIVE_AGENT" && (
-                            <div style={{ marginTop: "0.75rem" }}>
+                            <div
+                              style={{
+                                marginTop: "0.75rem",
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "0.5rem",
+                              }}
+                            >
+                              {pendingBlockedCommand?.missionId === turn.id && (
+                                <button
+                                  type="button"
+                                  className="cc-btn cc-btn-primary"
+                                  disabled={isRunning}
+                                  onClick={() => void activateAgentsAndResume()}
+                                >
+                                  Aktifkan &amp; Jalankan
+                                </button>
+                              )}
                               <Link
                                 href="/dashboard/katalog-agent"
                                 className="cc-btn"
@@ -767,6 +787,49 @@ export function CommandCenterContent() {
 
         <div ref={feedEndRef} />
       </div>
+
+      {/* Pending inactive-agent banner */}
+      {pendingBlockedCommand && !isRunning && (
+        <div
+          role="status"
+          style={{
+            margin: "0 0 0.5rem",
+            padding: "0.6rem 0.85rem",
+            borderRadius: "12px",
+            border: "1px solid rgba(251, 191, 36, 0.35)",
+            background: "rgba(251, 191, 36, 0.08)",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.5rem 0.75rem",
+            fontSize: "0.8rem",
+            color: "#fde68a",
+          }}
+        >
+          <span style={{ flex: "1 1 240px", lineHeight: 1.4 }}>
+            Menunggu aktivasi <strong>{pendingBlockedCommand.label}</strong>{" "}
+            untuk melanjutkan: &ldquo;{pendingBlockedCommand.command}&rdquo;.
+            Mengirim pesan baru akan menggantikan tugas tertunda ini.
+          </span>
+          <div style={{ display: "flex", gap: "0.45rem", flexShrink: 0 }}>
+            <button
+              type="button"
+              className="cc-btn cc-btn-primary"
+              onClick={() => void activateAgentsAndResume()}
+            >
+              Aktifkan &amp; Jalankan
+            </button>
+            <button
+              type="button"
+              className="cc-btn"
+              onClick={dismissPendingBlockedCommand}
+            >
+              Batalkan
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Chat Composer */}
       <form

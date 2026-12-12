@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import {
   formatDateTime,
   formatQty,
@@ -206,6 +207,11 @@ export function ProductDrawer({
     ? GOODS_UNITS
     : [unit, ...GOODS_UNITS];
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(
+    onClose,
+    !saving
+  );
+
   return (
     <div
       className={`drawer-backdrop${open ? " is-open" : ""}`}
@@ -213,9 +219,8 @@ export function ProductDrawer({
       aria-modal="true"
       aria-labelledby="stok-drawer-title"
       hidden={!open}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <aside className="drawer-panel stok-drawer-panel">
         <div className="drawer-header">

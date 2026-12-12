@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { agentCodeToOfficeKey, getAgentDisplayName } from "@/lib/orchestrator";
 import { createClient } from "@/lib/supabase";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import { useDashboard } from "./DashboardContext";
 import { useOrchestrator } from "./OrchestratorContext";
 import { AgentAvatar } from "./katalog-agent/AgentAvatar";
@@ -446,6 +447,17 @@ export function DaftarTugasContent() {
     [decideApproval]
   );
 
+  const {
+    onBackdropMouseDown: onRejectBackdropMouseDown,
+    onBackdropClick: onRejectBackdropClick,
+  } = useBackdropClose(
+    () => {
+      setRejectTarget(null);
+      setRejectNote("");
+    },
+    Boolean(rejectTarget) && decidingTaskId !== rejectTarget?.id
+  );
+
   return (
     <div className="dt-root">
       <div className="dt-kpi-grid">
@@ -740,12 +752,8 @@ export function DaftarTugasContent() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="dt-reject-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && decidingTaskId !== rejectTarget.id) {
-              setRejectTarget(null);
-              setRejectNote("");
-            }
-          }}
+          onMouseDown={onRejectBackdropMouseDown}
+          onClick={onRejectBackdropClick}
         >
           <div className="glass-panel dt-reject-modal">
             <h2 id="dt-reject-modal-title" className="dt-reject-title">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ClarificationFormPayload } from "@/lib/orchestrator/types";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import { useOrchestrator } from "./OrchestratorContext";
 import "./clarification-modal.css";
 
@@ -261,17 +262,19 @@ function ClarificationModalBody({
     }
   };
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(
+    closeClarificationModal,
+    !isRunning
+  );
+
   return (
     <div
       className="cm-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cm-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isRunning) {
-          closeClarificationModal();
-        }
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <div className="cm-card">
         <div className="cm-head">

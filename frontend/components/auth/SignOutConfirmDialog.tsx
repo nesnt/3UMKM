@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useDialogBackdropClose } from "@/lib/useBackdropClose";
 
 interface SignOutConfirmDialogProps {
   open: boolean;
@@ -27,16 +28,10 @@ export function SignOutConfirmDialog({
     }
   }, [open]);
 
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
-    if (isLoading) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inside =
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY <= rect.bottom;
-    if (!inside) onCancel();
-  };
+  const { onDialogMouseDown, onDialogClick } = useDialogBackdropClose(
+    onCancel,
+    !isLoading
+  );
 
   return (
     <dialog
@@ -45,7 +40,8 @@ export function SignOutConfirmDialog({
       aria-labelledby="signout-dialog-title"
       aria-describedby="signout-dialog-desc"
       onClose={onCancel}
-      onClick={handleBackdropClick}
+      onMouseDown={onDialogMouseDown}
+      onClick={onDialogClick}
     >
       <div className="nova-signout-card">
         <div className="nova-signout-head">

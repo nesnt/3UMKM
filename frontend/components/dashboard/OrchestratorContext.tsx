@@ -49,6 +49,14 @@ export interface ChatSessionSummary {
   turns: MissionRunItem[];
 }
 
+export interface PendingBlockedCommand {
+  missionId: string;
+  sessionId: string | null;
+  command: string;
+  requiredCodes: string[];
+  label: string;
+}
+
 interface OrchestratorContextValue {
   backendOnline: boolean | null;
   wsConnected: boolean;
@@ -86,6 +94,9 @@ interface OrchestratorContextValue {
   markClarificationSubmitted: (missionId: string) => void;
   selectMission: (id: string) => void;
   submitCommand: (command: string) => Promise<MissionRunItem | null>;
+  pendingBlockedCommand: PendingBlockedCommand | null;
+  activateAgentsAndResume: () => Promise<void>;
+  dismissPendingBlockedCommand: () => void;
   refreshProblemCodes: () => Promise<void>;
   toggleAgentActive: (
     backendCode: string,
@@ -207,6 +218,9 @@ export function OrchestratorProvider({
     Record<string, OfficeAgentOverride>
   >({});
   const [reconnectTick, setReconnectTick] = useState(0);
+  const [pendingBlockedCommand, setPendingBlockedCommand] =
+    useState<PendingBlockedCommand | null>(null);
+  const autoResumingBlockedIdRef = useRef<string | null>(null);
 
   const agentIdToCodeRef = useRef<Map<number, { code: string; name: string }>>(
     new Map()
@@ -1341,11 +1355,38 @@ export function OrchestratorProvider({
 
   const submitCommand = useCallback(
     async (rawCommand: string): Promise<MissionRunItem | null> => {
-      const trimmed = rawCommand.trim();
-      if (!trimmed || isRunning) return null;
+      const initialTrimmed = rawCommand.trim();
+      if (!initialTrimmed || isRunning) return null;
       if (!businessId) {
         showToast("Data bisnis belum siap. Tunggu sinkronisasi akun selesai.");
         return null;
+      }
+
+      let trimmed = initialTrimmed;
+      const isContinuePhrase =
+        /^(?:ok(?:e|ee|ay)?\s+)?(?:(?:sudah|udah)\s+(?:aktif|nyala|selesai|siap)[\s,.!]*)?(?:lanjut(?:kan)?|jalan(?:kan)?|proses(?:\s+lagi)?|eksekusi|gas)\b/i.test(
+          initialTrimmed
+        ) || /^(?:ok(?:e|ee|ay)?\s+)?(?:sudah|udah)\s+(?:aktif|nyala)\b/i.test(initialTrimmed);
+
+      if (pendingBlockedCommand) {
+        const activeNow = new Set(
+          catalogAgents.filter((a) => a.is_active).map((a) => a.code)
+        );
+        const nowReady = pendingBlockedCommand.requiredCodes.some((c) =>
+          activeNow.has(c)
+        );
+        if (isContinuePhrase && nowReady) {
+          trimmed = pendingBlockedCommand.command;
+          const oldBlockedId = pendingBlockedCommand.missionId;
+          setPendingBlockedCommand(null);
+          updateMissions((prev) =>
+            prev.map((m) =>
+              m.id === oldBlockedId ? { ...m, errorMessage: null } : m
+            )
+          );
+        } else {
+          setPendingBlockedCommand(null);
+        }
       }
 
       if (catalogAgents.length > 0) {
@@ -1357,10 +1398,14 @@ export function OrchestratorProvider({
         );
 
         let missingAgentNotice: string | null = null;
+        let blockedCodes: string[] = [];
+        let blockedLabel = "AI Agent";
 
         if (activeCodes.size === 0) {
+          blockedCodes = catalogAgents.map((a) => a.code);
+          blockedLabel = "Semua Agent";
           missingAgentNotice =
-            "Saat ini **tidak ada agent yang aktif** untuk mengerjakan perintah Anda.\n\nSilakan aktifkan minimal satu agent terlebih dahulu di halaman **Katalog Agent** agar tim AI bisa memproses tugas.";
+            "Saat ini **tidak ada agent yang aktif** untuk mengerjakan perintah Anda.\n\nSilakan aktifkan lewat tombol di bawah atau di halaman **Katalog Agent** — tugas ini akan otomatis dilanjutkan begitu agent aktif.";
         } else {
           const domainChecks: Array<{
             pattern: RegExp;
@@ -1430,7 +1475,9 @@ export function OrchestratorProvider({
               const requiredNames = availableInCatalog
                 .map((c) => catalogCodeMap.get(c) || getAgentDisplayName(c))
                 .join(" atau ");
-              missingAgentNotice = `Tidak ada agent aktif yang dapat menangani tugas **${check.label}**.\n\nAgent yang diperlukan (**${requiredNames}**) saat ini sedang **Tidak Aktif**. Silakan aktifkan di halaman **Katalog Agent** lalu kirim ulang perintah Anda.`;
+              blockedCodes = availableInCatalog;
+              blockedLabel = requiredNames;
+              missingAgentNotice = `Tidak ada agent aktif yang dapat menangani tugas **${check.label}**.\n\nAgent yang diperlukan (**${requiredNames}**) saat ini sedang **Tidak Aktif**. Silakan aktifkan lewat tombol di bawah atau di halaman **Katalog Agent** — tugas ini akan otomatis dilanjutkan begitu agent aktif.`;
               break;
             }
           }
@@ -1454,6 +1501,13 @@ export function OrchestratorProvider({
           };
           updateMissions((prev) => [blockedMission, ...prev]);
           setSelectedMissionId(blockedId);
+          setPendingBlockedCommand({
+            missionId: blockedId,
+            sessionId,
+            command: trimmed,
+            requiredCodes: blockedCodes,
+            label: blockedLabel,
+          });
           return blockedMission;
         }
       }
@@ -1668,6 +1722,7 @@ export function OrchestratorProvider({
       catalogAgents,
       isRunning,
       loadPendingTasksFromSupabase,
+      pendingBlockedCommand,
       refreshStockCount,
       refreshWorkspace,
       sessionId,
@@ -1675,6 +1730,76 @@ export function OrchestratorProvider({
       updateMissions,
     ]
   );
+
+  const dismissPendingBlockedCommand = useCallback(() => {
+    setPendingBlockedCommand(null);
+  }, []);
+
+  const activateAgentsAndResume = useCallback(async () => {
+    if (!pendingBlockedCommand || isRunning) return;
+    const pending = pendingBlockedCommand;
+    const targetCode =
+      pending.requiredCodes.find((code) =>
+        catalogAgents.some((a) => a.code === code && !a.is_active)
+      ) ?? pending.requiredCodes[0];
+    if (!targetCode) return;
+
+    autoResumingBlockedIdRef.current = pending.missionId;
+    const ok = await toggleAgentActive(targetCode, true);
+    if (!ok) {
+      autoResumingBlockedIdRef.current = null;
+      return;
+    }
+
+    setPendingBlockedCommand(null);
+    updateMissions((prev) =>
+      prev.map((m) =>
+        m.id === pending.missionId ? { ...m, errorMessage: null } : m
+      )
+    );
+    await submitCommand(pending.command);
+    autoResumingBlockedIdRef.current = null;
+  }, [
+    catalogAgents,
+    isRunning,
+    pendingBlockedCommand,
+    submitCommand,
+    toggleAgentActive,
+    updateMissions,
+  ]);
+
+  useEffect(() => {
+    if (!pendingBlockedCommand || isRunning) return;
+    if (autoResumingBlockedIdRef.current === pendingBlockedCommand.missionId) {
+      return;
+    }
+    const activeNow = new Set(
+      catalogAgents.filter((a) => a.is_active).map((a) => a.code)
+    );
+    const ready = pendingBlockedCommand.requiredCodes.some((c) =>
+      activeNow.has(c)
+    );
+    if (!ready) return;
+
+    const pending = pendingBlockedCommand;
+    autoResumingBlockedIdRef.current = pending.missionId;
+    void (async () => {
+      setPendingBlockedCommand(null);
+      updateMissions((prev) =>
+        prev.map((m) =>
+          m.id === pending.missionId ? { ...m, errorMessage: null } : m
+        )
+      );
+      await submitCommand(pending.command);
+      autoResumingBlockedIdRef.current = null;
+    })();
+  }, [
+    catalogAgents,
+    isRunning,
+    pendingBlockedCommand,
+    submitCommand,
+    updateMissions,
+  ]);
 
   const decideApproval = useCallback(
     async (taskId: string, decision: "approve" | "reject", note?: string) => {
@@ -1800,6 +1925,7 @@ export function OrchestratorProvider({
     setSelectedMissionId(null);
     setSessionId(null);
     setErrorMessage(null);
+    setPendingBlockedCommand(null);
     if (businessId && typeof window !== "undefined") {
       try {
         window.sessionStorage.removeItem(getStorageKey(businessId));
@@ -1932,6 +2058,9 @@ export function OrchestratorProvider({
       markClarificationSubmitted,
       selectMission: setSelectedMissionId,
       submitCommand,
+      pendingBlockedCommand,
+      activateAgentsAndResume,
+      dismissPendingBlockedCommand,
       refreshProblemCodes,
       toggleAgentActive,
       decideApproval,
@@ -1957,6 +2086,9 @@ export function OrchestratorProvider({
       officeOverrides,
       openClarificationModal,
       pendingTaskCount,
+      pendingBlockedCommand,
+      activateAgentsAndResume,
+      dismissPendingBlockedCommand,
       problemCodes,
       refreshProblemCodes,
       workHours,

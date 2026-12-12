@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import { formatNumber } from "./data";
 import { StatusBadge } from "./StatusBadge";
 import type { ProjectItem } from "./types";
@@ -41,6 +42,8 @@ export function InspectorDrawer({
     };
   }, [onClose, open]);
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(onClose);
+
   return (
     <div
       className={`drawer-backdrop${open ? " is-open" : ""}`}
@@ -49,9 +52,8 @@ export function InspectorDrawer({
       aria-modal="true"
       aria-labelledby="drawer-title"
       hidden={!project}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <div className="drawer-panel">
         <div className="drawer-header">

@@ -266,6 +266,44 @@ export function ArsipContent() {
           file: row.file_id ? filesById.get(row.file_id) || null : null,
         }));
 
+        const pathByItemId = new Map<string, string>();
+        for (const row of enriched) {
+          if (row.type !== "image") continue;
+          const filePath = row.file?.storage_path?.trim();
+          if (filePath) {
+            pathByItemId.set(row.id, filePath);
+            continue;
+          }
+          const bodyVal = row.body?.trim() || "";
+          const m = bodyVal.match(/\/storage\/v1\/object\/(?:public|sign)\/archives\/([^?]+)/);
+          if (m?.[1]) {
+            pathByItemId.set(row.id, decodeURIComponent(m[1]));
+          }
+        }
+
+        if (pathByItemId.size > 0) {
+          const uniquePaths = Array.from(new Set(pathByItemId.values()));
+          const { data: signedList } = await supabase.storage
+            .from("archives")
+            .createSignedUrls(uniquePaths, 3600);
+          if (!active) return;
+          if (signedList && signedList.length > 0) {
+            const signedByPath = new Map<string, string>();
+            for (const entry of signedList) {
+              if (entry.path && entry.signedUrl) {
+                signedByPath.set(entry.path, entry.signedUrl);
+              }
+            }
+            for (const row of enriched) {
+              const sp = pathByItemId.get(row.id);
+              const signed = sp ? signedByPath.get(sp) : undefined;
+              if (signed) {
+                row.body = signed;
+              }
+            }
+          }
+        }
+
         setErrorMsg(null);
         setItems(enriched);
         setLoadedKey(targetKey);

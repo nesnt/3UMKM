@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { resolveOrchestratorAssetUrl } from "@/lib/orchestrator";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import type { Database } from "@/lib/supabase/database.types";
 
 export type ArchiveContentType = Database["public"]["Enums"]["content_type"];
@@ -194,15 +195,17 @@ export function ArsipPreviewDrawer({
   const imageUrl = item && item.type === "image" ? resolveArchiveImageUrl(item) : "";
   const hasImageFailed = item ? Boolean(failedImages[item.id]) : false;
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(
+    onClose,
+    !busyDelete
+  );
+
   return (
     <div
       className={`drawer-backdrop${open ? " is-open" : ""}`}
       aria-hidden={!open}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busyDelete) {
-          onClose();
-        }
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <aside
         className="drawer-panel arsip-drawer-panel"

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useDialogBackdropClose } from "@/lib/useBackdropClose";
 
 export type LandingDialogKind = "get-started" | "see-demo" | null;
 
@@ -63,18 +64,14 @@ export function LandingDialogs({
     onClose();
   };
 
-  const handleDialogBackdropClick = (
-    e: React.MouseEvent<HTMLDialogElement>,
-    closeFn: () => void
-  ) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inside =
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY <= rect.bottom;
-    if (!inside) closeFn();
-  };
+  const {
+    onDialogMouseDown: onStartDialogMouseDown,
+    onDialogClick: onStartDialogClick,
+  } = useDialogBackdropClose(handleCloseStart);
+  const {
+    onDialogMouseDown: onDemoDialogMouseDown,
+    onDialogClick: onDemoDialogClick,
+  } = useDialogBackdropClose(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,7 +102,8 @@ export function LandingDialogs({
         id="dialog-get-started"
         aria-labelledby="dialog-start-title"
         onClose={handleCloseStart}
-        onClick={(e) => handleDialogBackdropClick(e, handleCloseStart)}
+        onMouseDown={onStartDialogMouseDown}
+        onClick={onStartDialogClick}
       >
         <div className="dialog-inner">
           <div className="dialog-header">
@@ -204,7 +202,8 @@ export function LandingDialogs({
         id="dialog-see-demo"
         aria-labelledby="dialog-demo-title"
         onClose={onClose}
-        onClick={(e) => handleDialogBackdropClick(e, onClose)}
+        onMouseDown={onDemoDialogMouseDown}
+        onClick={onDemoDialogClick}
       >
         <div className="dialog-inner">
           <div className="dialog-header">

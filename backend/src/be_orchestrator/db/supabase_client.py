@@ -1522,7 +1522,7 @@ class BusinessRepository:
                 storage.get_bucket(bucket_name)
             except Exception:
                 try:
-                    storage.create_bucket(bucket_name, options={"public": True})
+                    storage.create_bucket(bucket_name, options={"public": False})
                 except Exception:
                     pass
 
@@ -1531,7 +1531,16 @@ class BusinessRepository:
                 raw_bytes,
                 file_options={"content-type": mime_type, "upsert": "true"},
             )
-            public_url = storage.from_(bucket_name).get_public_url(storage_path)
+            signed_res = storage.from_(bucket_name).create_signed_url(storage_path, 3600)
+            signed_url = ""
+            if isinstance(signed_res, dict):
+                signed_url = str(
+                    signed_res.get("signedURL")
+                    or signed_res.get("signedUrl")
+                    or signed_res.get("signed_url")
+                    or ""
+                )
+            public_url = signed_url or storage.from_(bucket_name).get_public_url(storage_path)
             file_res = (
                 self.db.table("files")
                 .insert(

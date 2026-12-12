@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { useBackdropClose } from "@/lib/useBackdropClose";
 import {
   formatDateTime,
   formatQty,
@@ -146,6 +147,8 @@ export function StockHistoryDrawer({
   const lowStock = product ? isProductLowStock(product) : false;
   const unit = product?.unit || "pcs";
 
+  const { onBackdropMouseDown, onBackdropClick } = useBackdropClose(onClose);
+
   return (
     <div
       className={`drawer-backdrop${open ? " is-open" : ""}`}
@@ -153,9 +156,8 @@ export function StockHistoryDrawer({
       aria-modal="true"
       aria-labelledby="stok-history-title"
       hidden={!open}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onMouseDown={onBackdropMouseDown}
+      onClick={onBackdropClick}
     >
       <aside className="drawer-panel stok-drawer-panel">
         <div className="drawer-header">

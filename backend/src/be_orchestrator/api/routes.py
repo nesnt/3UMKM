@@ -282,6 +282,36 @@ async def download_archive_item(
     content_type = item.get("type")
     body = (item.get("body") or "").strip()
 
+    if content_type == "image":
+        storage_path = ""
+        file_meta = item.get("file")
+        if isinstance(file_meta, dict) and file_meta.get("storage_path"):
+            storage_path = str(file_meta["storage_path"]).strip()
+        if not storage_path and "/storage/v1/object/" in body:
+            m = re.search(r"/storage/v1/object/(?:public|sign)/archives/([^?]+)", body)
+            if m:
+                storage_path = m.group(1).strip()
+
+        if storage_path:
+            try:
+                raw_bytes = await asyncio.to_thread(
+                    lambda: repo.db.storage.from_("archives").download(storage_path)
+                )
+                if raw_bytes:
+                    ct = (
+                        str(file_meta.get("mime_type"))
+                        if isinstance(file_meta, dict) and file_meta.get("mime_type")
+                        else "image/png"
+                    )
+                    ext = ".jpg" if "jpeg" in ct else ".svg" if "svg" in ct else ".png"
+                    return Response(
+                        content=raw_bytes,
+                        media_type=ct,
+                        headers={"Content-Disposition": f'attachment; filename="{slug}{ext}"'},
+                    )
+            except Exception:
+                pass
+
     if content_type == "image" and body.startswith("http"):
         import httpx
 

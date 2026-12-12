@@ -623,7 +623,12 @@ export function CommandCenterContent() {
                             </details>
                           )}
 
-                          <ChatMarkdown content={humanizeAgentText(turn.finalReply)} />
+                          <ChatMarkdown
+                            content={
+                              humanizeAgentText(turn.finalReply).trim() ||
+                              "Perintah selesai diproses, namun tidak ada ringkasan teks tambahan dari asisten."
+                            }
+                          />
                           {(() => {
                             const clarStep = turn.steps.find(
                               (st) =>

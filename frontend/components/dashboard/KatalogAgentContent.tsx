@@ -7,13 +7,16 @@ import { CATALOG_AGENTS } from "./katalog-agent/agentCatalog";
 import { AgentAvatar } from "./katalog-agent/AgentAvatar";
 import { AgentDetailDialog } from "./katalog-agent/AgentDetailDialog";
 import type {
-  CatalogAgentCategory,
   CatalogAgentWorkState,
   ResolvedCatalogAgent,
 } from "./katalog-agent/types";
+import {
+  countByCategory,
+  filterAgents,
+  normalizeQuery,
+  type CategoryFilter,
+} from "./katalog-agent/filter";
 import "./katalog-agent/katalog-agent.css";
-
-type CategoryFilter = "Semua" | CatalogAgentCategory;
 
 const CATEGORIES: readonly CategoryFilter[] = [
   "Semua",
@@ -172,50 +175,16 @@ export function KatalogAgentContent() {
     waitingByOfficeKey,
   ]);
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = normalizeQuery(query);
 
-  const matchesQuery = useCallback(
-    (agent: ResolvedCatalogAgent) => {
-      if (!normalizedQuery) return true;
-      const haystack = [
-        agent.nama,
-        agent.kategori,
-        agent.ringkas,
-        ...agent.tugas,
-        ...agent.keahlian,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(normalizedQuery);
-    },
-    [normalizedQuery]
+  const categoryCounts = useMemo(
+    () => countByCategory(resolvedAgents, CATEGORIES, normalizedQuery),
+    [normalizedQuery, resolvedAgents]
   );
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<CategoryFilter, number> = {
-      Semua: 0,
-      Manajemen: 0,
-      Keuangan: 0,
-      Operasional: 0,
-      Pemasaran: 0,
-      Analisis: 0,
-    };
-    for (const agent of resolvedAgents) {
-      if (!matchesQuery(agent)) continue;
-      counts.Semua += 1;
-      counts[agent.kategori] += 1;
-    }
-    return counts;
-  }, [matchesQuery, resolvedAgents]);
-
   const filteredAgents = useMemo(
-    () =>
-      resolvedAgents.filter(
-        (agent) =>
-          (category === "Semua" || agent.kategori === category) &&
-          matchesQuery(agent)
-      ),
-    [category, matchesQuery, resolvedAgents]
+    () => filterAgents(resolvedAgents, category, normalizedQuery),
+    [category, normalizedQuery, resolvedAgents]
   );
 
   const activeAgents = useMemo(

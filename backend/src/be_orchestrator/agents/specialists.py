@@ -78,9 +78,21 @@ async def _fail_agent_task(
         pass
 
 TONE_GUIDANCE: dict[str, str] = {
-    "friendly": "ramah, hangat, sopan, dan mudah dipahami",
-    "casual": "santai, akrab, dan ringan seperti rekan kerja harian",
-    "formal": "profesional, ringkas, sopan, dan baku",
+    "friendly": (
+        "ramah, hangat, sopan, dan suportif; gunakan sapaan 'Anda' atau 'Kak' "
+        "secara konsisten, bahasa Indonesia sehari-hari yang positif, tanpa slang kasar, "
+        "dan boleh memakai maksimal 1 emoji relevan bila sesuai"
+    ),
+    "casual": (
+        "santai, akrab, dan ringan seperti rekan kerja harian; gunakan sapaan "
+        "'aku'/'kamu' atau gaya ngobrol santai (misalnya 'nih', 'yuk', 'sip', 'oke'), "
+        "dan hindari kalimat kaku atau birokratis"
+    ),
+    "formal": (
+        "profesional, ringkas, sopan, dan baku sesuai EYD; wajib gunakan sapaan "
+        "'Saya' dan 'Anda', hindari kata santai atau slang ('aku', 'kamu', 'nih', "
+        "'dong', 'yuk', 'banget', 'kak'), dan dilarang memakai emoji"
+    ),
 }
 
 INDONESIA_TZ_OFFSETS: dict[str, int] = {

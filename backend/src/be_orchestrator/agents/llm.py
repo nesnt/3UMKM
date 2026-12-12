@@ -34,17 +34,19 @@ def _require_gemini_key() -> str:
 
 def extract_text_content(content: object) -> str:
     """Menormalisasi output content dari LangChain (str atau list content block) menjadi teks bersih."""
+    if content is None:
+        return ""
     if isinstance(content, str):
-        return content
+        return content.strip()
     if isinstance(content, list):
         parts: list[str] = []
         for item in content:
             if isinstance(item, str):
                 parts.append(item)
-            elif isinstance(item, dict) and "text" in item:
+            elif isinstance(item, dict) and "text" in item and item["text"] is not None:
                 parts.append(str(item["text"]))
         return "\n".join(parts).strip()
-    return str(content)
+    return str(content).strip()
 
 
 def _build_single_chat_model(model_name: str, temperature: float) -> ChatGoogleGenerativeAI:

@@ -4,6 +4,7 @@ import asyncio
 import base64
 from datetime import datetime, timedelta, timezone
 import hmac
+import json
 from pathlib import Path
 import re
 from typing import Any, Literal
@@ -963,7 +964,24 @@ async def whatsapp_webhook(
     repo: BusinessRepository = Depends(get_service_repo),
 ) -> dict[str, Any]:
     settings = get_settings()
-    payload = await request.json()
+    content_type = (request.headers.get("content-type") or "").lower()
+    payload: dict[str, Any]
+    if "application/json" in content_type:
+        payload = await request.json()
+    elif "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
+        form_data = await request.form()
+        payload = {k: v for k, v in form_data.items() if isinstance(v, str)}
+    else:
+        raw_body = (await request.body()).decode("utf-8", errors="ignore").strip()
+        if not raw_body:
+            payload = {}
+        else:
+            try:
+                parsed = json.loads(raw_body)
+                payload = parsed if isinstance(parsed, dict) else {}
+            except json.JSONDecodeError:
+                form_data = await request.form()
+                payload = {k: v for k, v in form_data.items() if isinstance(v, str)}
     incoming = parse_incoming_webhook(settings.wa_provider, payload)
     if incoming.is_from_me or incoming.is_group or not incoming.sender_phone:
         return {"status": "ignored"}

@@ -593,6 +593,19 @@
   flex-direction: column;
 }
 
+.workspace-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-h));
+}
+
+.workspace-stage.is-transitioning {
+  overflow: hidden;
+  max-height: calc(100dvh - var(--topbar-h));
+}
+
 /* Frosted Sticky Topbar */
 .topbar {
   position: sticky;

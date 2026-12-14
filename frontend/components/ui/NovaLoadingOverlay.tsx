@@ -397,9 +397,11 @@ export function NovaIsometricLoader({
 export function NovaLoadingOverlay({
   visible,
   label = "Merakit kantor virtual 3D",
+  contained = false,
 }: {
   visible: boolean;
   label?: string;
+  contained?: boolean;
 }) {
   const [phase, setPhase] = useState<"enter" | "exit" | "done">(() =>
     visible ? "enter" : "done"
@@ -421,7 +423,7 @@ export function NovaLoadingOverlay({
 
   return (
     <div
-      className={`nova-loading-backdrop${phase === "exit" ? " is-exiting" : ""}`}
+      className={`nova-loading-backdrop${contained ? " is-contained" : ""}${phase === "exit" ? " is-exiting" : ""}`}
       aria-hidden={!visible}
       aria-busy={visible}
       aria-live="polite"

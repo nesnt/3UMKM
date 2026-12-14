@@ -22,6 +22,19 @@
   pointer-events: none;
 }
 
+.nova-loading-backdrop.is-contained {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.nova-loading-backdrop.is-contained.is-exiting {
+  opacity: 0;
+  transform: translate3d(0, -14px, 0);
+  pointer-events: none;
+}
+
 .nova-iso-loader {
   display: flex;
   flex-direction: column;

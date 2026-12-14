@@ -401,22 +401,28 @@ export function NovaLoadingOverlay({
   visible: boolean;
   label?: string;
 }) {
-  const [rendered, setRendered] = useState(visible);
+  const [phase, setPhase] = useState<"enter" | "exit" | "done">(() =>
+    visible ? "enter" : "done"
+  );
 
   useEffect(() => {
     if (visible) {
-      const raf = window.requestAnimationFrame(() => setRendered(true));
-      return () => window.cancelAnimationFrame(raf);
+      setPhase("enter");
+      return;
     }
-    const timer = window.setTimeout(() => setRendered(false), 380);
-    return () => window.clearTimeout(timer);
-  }, [visible]);
+    if (phase === "done") return;
 
-  if (!rendered && !visible) return null;
+    setPhase("exit");
+    const tDone = window.setTimeout(() => setPhase("done"), 680);
+    return () => window.clearTimeout(tDone);
+  }, [visible, phase]);
+
+  if (phase === "done") return null;
 
   return (
     <div
-      className={`nova-loading-backdrop${!visible ? " is-hiding" : ""}`}
+      className={`nova-loading-backdrop${phase === "exit" ? " is-exiting" : ""}`}
+      aria-hidden={!visible}
       aria-busy={visible}
       aria-live="polite"
     >

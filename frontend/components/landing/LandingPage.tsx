@@ -547,18 +547,73 @@ export function LandingPage() {
   const [officeZoom, setOfficeZoom] = useState(0.98);
   const [focusPoint, setFocusPoint] = useState<FocusPoint | null>(null);
   const [hero3dReady, setHero3dReady] = useState(false);
+  const [renderLandingContent, setRenderLandingContent] = useState(false);
+  const [pageAssetsReady, setPageAssetsReady] = useState(false);
+  const [mountBelowFold3d, setMountBelowFold3d] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
+  // Prioritaskan render loading state dulu agar animasi sempat berjalan mulus sebelum mount konten landing di latar belakang.
   useEffect(() => {
-    const fallback = window.setTimeout(() => setHero3dReady(true), 5000);
-    return () => window.clearTimeout(fallback);
+    const timer = window.setTimeout(() => {
+      setRenderLandingContent(true);
+    }, 6200);
+    return () => window.clearTimeout(timer);
   }, []);
+
+  // Tunggu seluruh dokumen, font, dan frame render landing page selesai di latar belakang.
+  useEffect(() => {
+    if (!renderLandingContent) return;
+    let cancelled = false;
+
+    const markReady = () => {
+      if (cancelled) return;
+      window.requestAnimationFrame(() => {
+        if (!cancelled) setPageAssetsReady(true);
+      });
+    };
+
+    const waitForPage = async () => {
+      if (document.readyState !== "complete") {
+        await new Promise<void>((resolve) => {
+          window.addEventListener("load", () => resolve(), { once: true });
+        });
+      }
+      if (document.fonts?.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
+      markReady();
+    };
+
+    void waitForPage();
+
+    const fallback = window.setTimeout(() => {
+      if (!cancelled) {
+        setHero3dReady(true);
+        setPageAssetsReady(true);
+      }
+    }, 8000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+    };
+  }, [renderLandingContent]);
+
+  const isLandingLoading = !(hero3dReady && pageAssetsReady);
+
+  // Tunda mount scene 3D di bawah layar agar tidak memblokir animasi loading awal.
+  useEffect(() => {
+    if (isLandingLoading) return;
+    const timer = window.setTimeout(() => setMountBelowFold3d(true), 200);
+    return () => window.clearTimeout(timer);
+  }, [isLandingLoading]);
 
   const landingRootRef = useRef<HTMLDivElement | null>(null);
   const featuresGridRef = useRef<HTMLDivElement | null>(null);
   const spotRafRef = useRef<number>(0);
 
   useEffect(() => {
+    if (!renderLandingContent) return;
     const root = landingRootRef.current;
     if (!root) return;
 
@@ -629,7 +684,7 @@ export function LandingPage() {
       cancelAnimationFrame(heroRaf);
       io.disconnect();
     };
-  }, []);
+  }, [renderLandingContent]);
 
   useEffect(() => {
     let raf = 0;
@@ -807,7 +862,9 @@ export function LandingPage() {
 
   return (
     <div className="nova-landing" id="beranda" ref={landingRootRef}>
-      <NovaLoadingOverlay visible={!hero3dReady} label="Merakit kantor virtual 3D" />
+      <NovaLoadingOverlay visible={isLandingLoading} label="Merakit kantor virtual 3D" />
+      {renderLandingContent && (
+        <>
       {/* ============================================================
           SCULPTED LIQUID-CHROME & OBSIDIAN SILK WAVES (100% CODE)
           ============================================================ */}
@@ -1375,11 +1432,13 @@ export function LandingPage() {
                     </div>
 
                     <div className="nl-id-stage-frame">
-                      <AgentSpotlight3D
-                        agentKey={activeAgent.id}
-                        color={activeAgent.color}
-                        tampilan={activeAgentPreset?.tampilan}
-                      />
+                      {mountBelowFold3d && (
+                        <AgentSpotlight3D
+                          agentKey={activeAgent.id}
+                          color={activeAgent.color}
+                          tampilan={activeAgentPreset?.tampilan}
+                        />
+                      )}
                     </div>
 
                     <div key={`${activeAgent.id}-body`} className="nl-id-card-body nl-id-fade">
@@ -2096,7 +2155,7 @@ export function LandingPage() {
                 Jawaban singkat untuk pertanyaan yang paling sering ditanyakan pemilik usaha sebelum mulai memakai Nova.
               </p>
 
-              <FaqHelpDesk3D />
+              {mountBelowFold3d && <FaqHelpDesk3D />}
             </div>
 
             <FaqAccordion />
@@ -2150,7 +2209,7 @@ export function LandingPage() {
             </div>
 
             <div className="nl-cta-visual">
-              <CtaMeetingRoom3D />
+              {mountBelowFold3d && <CtaMeetingRoom3D />}
             </div>
           </div>
         </section>
@@ -2220,6 +2279,8 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+        </>
+      )}
     </div>
   );
 }

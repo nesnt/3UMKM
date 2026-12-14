@@ -11,15 +11,15 @@
     #050507;
   color: #f8fafc;
   font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), "Inter", system-ui, -apple-system, sans-serif;
-  opacity: 1;
-  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
-  will-change: opacity;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1);
+  pointer-events: auto;
+  will-change: transform;
 }
 
-.nova-loading-backdrop.is-hiding {
-  opacity: 0;
+.nova-loading-backdrop.is-exiting {
+  transform: translate3d(0, -100%, 0);
   pointer-events: none;
-  visibility: hidden;
 }
 
 .nova-iso-loader {

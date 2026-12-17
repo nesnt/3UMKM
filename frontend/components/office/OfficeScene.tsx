@@ -106,8 +106,8 @@ const SLEEP_SPOTS: readonly {
   { x: -0.95, z: -0.05, y: 0.06, rot: 0.12, action: 'sleepLay', labelY: 1.18 },          // Matras Lantai Hub 1
   { x: -0.95, z: 2.05, y: 0.06, rot: -0.15, action: 'sleepCurl', labelY: 1.18 },         // Matras Lantai Hub 2
   { x: 2.95, z: 0.45, y: 0.06, rot: 0.35, action: 'sleepCurl', labelY: 1.18 },           // Matras Lantai Hub 3
+  { x: 7.36, z: 8.28, y: 0.32, rot: Math.PI / 2, action: 'sleepLay', labelY: 1.48 },     // Sofa Teras Lounge (Balas Chat / index 8)
   { x: 3.5, z: 2.9, y: 0.0, rot: 0, action: 'sleepDesk', labelY: 1.65 },                 // Ketiduran di Meja Kantin 1 (duduk pas di stool!)
-  { x: 7.36, z: 8.28, y: 0.32, rot: Math.PI / 2, action: 'sleepLay', labelY: 1.48 },     // Sofa Teras Lounge
   { x: 4.4, z: 2.9, y: 0.0, rot: 0, action: 'sleepDesk', labelY: 1.65 },                 // Ketiduran di Meja Kantin 2
 ];
 

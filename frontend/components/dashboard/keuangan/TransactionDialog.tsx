@@ -660,48 +660,12 @@ export function TransactionDialog({
                     }}
                   >
                     <option value="">Tanpa kategori</option>
-                    {type === "income" ? (
-                      <>
-                        {incomeCategories.length > 0 && (
-                          <optgroup label="Pemasukan">
-                            {incomeCategories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        {expenseCategories.length > 0 && (
-                          <optgroup label="Pengeluaran">
-                            {expenseCategories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {expenseCategories.length > 0 && (
-                          <optgroup label="Pengeluaran">
-                            {expenseCategories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        {incomeCategories.length > 0 && (
-                          <optgroup label="Pemasukan">
-                            {incomeCategories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                      </>
+                    {(type === "income" ? incomeCategories : expenseCategories).map(
+                      (cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      )
                     )}
                   </select>
                 </div>

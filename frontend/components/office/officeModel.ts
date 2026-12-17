@@ -1386,10 +1386,9 @@ export function buildFuturisticOffice({ parent, enableLights, track }: BuildOffi
     // Cozy pastel blanket draped across the lower half
     box(0.82, 0.06, 0.84, std({ color: blanketCol, roughness: 0.92 }), 0, 0.075, -0.28, g, false, true);
   };
-  // 3 Floor Sleeping Mats in open Central Hub carpet lanes (aligned dead-center under sleeping chibis!)
+  // 2 Floor Sleeping Mats in open Central Hub carpet lanes (aligned dead-center under sleeping chibis!)
   buildFloorMat(-0.95, -0.05, 0.12, '#2b3650', '#38bdf8');
   buildFloorMat(-0.95, 2.05, -0.15, '#2f324d', '#f472b6');
-  buildFloorMat(2.95, 0.45, 0.35, '#28394a', '#34d399');
   // Extra cozy sleeping pillows on North Sofa, South Sofa & Teras Lounge Sofa (inward from armrests!)
   box(0.46, 0.13, 0.34, pillowMat, 1.02, 0.43, -0.86, nightSleepGroup);
   box(0.46, 0.13, 0.34, pillowMat, 0.08, 0.43, 2.86, nightSleepGroup);

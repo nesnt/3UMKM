@@ -88,9 +88,31 @@ Mengelola 1 Manager AI + 8 Agent Spesialis dalam tampilan kartu 3D interaktif (*
                                                                      └──────────────────────────────┘
 ```
 
-- **Frontend (`frontend/`)**: Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, Three.js, Motion, ExcelJS, `@supabase/ssr` & `@supabase/supabase-js`, Playwright (E2E).
-- **Backend (`backend/`)**: Python >= 3.14, FastAPI, Uvicorn, LangGraph, `langchain-google-genai`, `google-genai`, Pydantic Settings, `supabase`, Pytest.
-- **Database & Auth**: Supabase (Postgres + Auth + SQL seeders di `backend/sql/`).
+### Tech Stack Detail
+
+#### 1. Frontend (`frontend/`)
+| Kategori | Teknologi / Paket | Kegunaan |
+| :--- | :--- | :--- |
+| **Core Framework** | Next.js `16.4.6` (App Router, Turbopack), React `19.3.0`, TypeScript `^5` | Rendering halaman publik, autentikasi, dashboard, dan API route handler |
+| **Styling & Animasi** | Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`), Motion `^15.0.2` | Tata letak responsif, desain UI gelap modern, dan transisi komponen |
+| **Visualisasi 3D** | Three.js `^0.170.0` | Render kantor virtual 3D interaktif, ruangan tiap divisi, dan karakter agent |
+| **Auth & Database** | `@supabase/ssr` `0.12.7`, `@supabase/supabase-js` `2.119.2` | Autentikasi sesi pengguna, akses Postgres, dan sinkronisasi data dashboard |
+| **Ekspor Data** | ExcelJS `4.4.0` | Ekspor laporan transaksi keuangan ke format Excel (`.xlsx`) |
+| **Quality & Testing** | ESLint `^9` (`eslint-config-next`), Playwright `^1.66.0` | Linting kode TypeScript/React dan pengujian E2E otomatis |
+
+#### 2. Backend (`backend/`)
+| Kategori | Teknologi / Paket | Kegunaan |
+| :--- | :--- | :--- |
+| **Runtime & API** | Python `>= 3.14`, FastAPI `>= 0.165.0`, Uvicorn `[standard]` `>= 0.55.0`, `uv` | REST API orchestrator, upload multipart nota/struk, dan manajemen proses asinkron |
+| **AI & Multi-Agent** | LangGraph `>= 1.2.24`, `langchain-core` `>= 1.8.5`, `langchain-google-genai` `>= 4.5.3`, `google-genai` `>= 3.6.1` | Orkestrasi graph Manager–Specialist, structured output, vision nota, dan model fallback Gemini |
+| **Validasi & Config** | Pydantic Settings `>= 2.16.3`, `python-multipart` `>= 0.0.34` | Validasi skema request/response, konfigurasi `.env`, dan parsing form/file |
+| **Database & Storage** | `supabase` `2.34.1` (Postgres) | Persistensi bisnis, produk, transaksi, riwayat chat, arsip, dan antrean approval |
+| **Integrasi & Media** | `httpx` `>= 0.28.1`, `pillow` `>= 11.0.0` | Komunikasi webhook/API WhatsApp (Fonnte, WAHA, Meta Cloud) serta pengolahan gambar/poster |
+| **Real-time & Testing** | WebSocket (`Event3D` bus), Pytest `>= 9.2.0` | Streaming status & animasi 3D agent secara live serta unit/integration testing |
+
+### Mekanisme Kontrol & Keamanan AI
+- **Human-in-the-Loop (HITL)**: Aksi penting (seperti persetujuan draf PO restock atau nilai yang diestimasi AI) masuk ke antrean **Daftar Tugas** dan menunggu keputusan `approve` / `reject` pemilik usaha (bisa juga lewat balasan `SETUJU` / `TOLAK` di WhatsApp).
+- **Validasi Input & Formulir Klarifikasi**: Jika perintah penambahan/perubahan stok atau transaksi kekurangan data wajib (misalnya harga atau jumlah awal), backend mengembalikan `clarification_form` agar frontend otomatis menampilkan formulir pengisian terstruktur.
 
 ---
 
@@ -177,6 +199,12 @@ Jalankan development server:
 npm run dev
 ```
 Buka `http://localhost:3000` di browser.
+
+*(Opsional) Menjalankan lint & test E2E frontend:*
+```bash
+npm run lint
+npm run test:e2e
+```
 
 ---
 
